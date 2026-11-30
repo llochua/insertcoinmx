@@ -28,8 +28,8 @@ const normalizeRecords=html=>html
  .replace('>POPULARIDAD</button>','>POP</button>')
  .replace('<span id="labRankHeader">RANK</span>','<span>RANK</span>');
 assert.equal(
- normalizeRecords(region(LAB_HTML,'<section class="view" id="scores">','<section class="view" id="profile">')),
- region(MAIN_HTML,'<section class="view" id="scores">','<section class="view" id="profile">'),
+ normalizeRecords(region(LAB_HTML,'<section class="view" id="scores">','<section class="view" id="profile"')),
+ region(MAIN_HTML,'<section class="view" id="scores">','<section class="view" id="profile"'),
  'Records LAB debe partir de la versión vigente de main');
 assert.equal(
  region(LAB_HTML,'<section class="view" id="torneo">','<section class="view" id="scores">'),
