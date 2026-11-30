@@ -1,0 +1,75 @@
+{
+  "id": "navidad-gamer-2026",
+  "name": "Navidad Gamer",
+  "timeZone": "America/Monterrey",
+  "startsAt": "2026-12-01T06:00:00Z",
+  "endsAt": "2027-01-01T06:00:00Z",
+  "enabled": false,
+  "assetRoot": "assets/events/navidad-gamer/",
+  "designs": [
+    {
+      "id": "gameoverhoodie",
+      "name": "Game Over Hoodie",
+      "assets": {
+        "b": "gameover_hoodie_base.webp",
+        "e": "gameover_hoodie_holo.webp",
+        "r": "gameover_hoodie_gold.webp",
+        "f": "gameover_hoodie_full.webp"
+      }
+    },
+    {
+      "id": "hyrulehoodie",
+      "name": "Hyrule Hoodie",
+      "assets": {
+        "b": "hyrule_hoodie_base.webp",
+        "e": "hyrule_hoodie_holo.webp",
+        "r": "hyrule_hoodie_gold.webp",
+        "f": "hyrule_hoodie_full.webp"
+      }
+    },
+    {
+      "id": "invaderhoodie",
+      "name": "Invaderhoodie",
+      "assets": {
+        "b": "invader_hoodie_base.webp",
+        "e": "invader_hoodie_holo.webp",
+        "r": "invader_hoodie_gold.webp",
+        "f": "invader_hoodie_full.webp"
+      }
+    },
+    {
+      "id": "mainstreamhoodie",
+      "name": "Mainstream Hoodie",
+      "assets": {
+        "b": "mainstream_hoodie_base.webp",
+        "e": "mainstream_hoodie_holo.webp",
+        "r": "mainstream_hoodie_gold.webp",
+        "f": "mainstream_hoodie_full.webp"
+      }
+    },
+    {
+      "id": "neohoodie",
+      "name": "Neo Hoodie",
+      "assets": {
+        "b": "neo_hoodie_base.webp",
+        "e": "neo_hoodie_holo.webp",
+        "r": "neo_hoodie_gold.webp",
+        "f": "neo_hoodie_full.webp"
+      }
+    }
+  ],
+  "existingDesign": {
+    "id": "navidadgamer",
+    "verifiedVariants": [
+      "b",
+      "e",
+      "r"
+    ],
+    "pendingVerification": [
+      "f"
+    ]
+  },
+  "packShare": null,
+  "countsForOriginalProgress": false,
+  "retainOwnedAfterEnd": true
+}
