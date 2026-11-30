@@ -1,0 +1,90 @@
+name: QA · Tier List
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'qa/design-system/index.html'
+      - '.github/workflows/qa-tier.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tier:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Tier móvil y escritorio, conservación de colección
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/icmx-tier-http.log 2>&1 &
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch();
+          const url='http://127.0.0.1:8765/qa/design-system/';
+          const sentinel='{"have":{"gatosamurai_f":777},"ini":"LIVE","seen":1}';
+          try {
+            for(const [width,height,mobile] of [[320,640,true],[390,844,true],[1280,900,false]]){
+              const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
+              await context.addInitScript(s=>{if(!localStorage.getItem('icmx-album2'))localStorage.setItem('icmx-album2',s)},sentinel);
+              const remote=[],errors=[];
+              await context.route(/https?:\/\/[^/]*supabase\.co\//,r=>{remote.push(r.request().url());return r.abort()});
+              const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
+              await p.goto(url,{waitUntil:'domcontentloaded'});
+              await p.locator('#home.on').waitFor();
+              const action=async selector=>{await p.locator('#icmxLabToggle').click();await p.locator(selector).click()};
+              await action('[data-lab-level-seed="24"]');
+              await action('[data-lab-action="tier"]');
+              await p.locator('#tier.on').waitFor();
+              assert.equal(await p.locator('#tProgressText').innerText(),'0 / 24');
+              const before=await p.evaluate(()=>JSON.stringify(S.have));
+              const initial=await p.locator('#tTray .chip.sel').getAttribute('data-k');
+              assert(await p.locator('#tPrev').isDisabled());
+              assert(!(await p.locator('#tNext').isDisabled()));
+              await p.locator('#tNext').click();
+              await p.waitForFunction(()=>document.getElementById('tTray').scrollLeft>10);
+              await p.locator('#tPrev').click();
+              await p.waitForFunction(()=>document.getElementById('tTray').scrollLeft<=2);
+              const choose=p.locator('#tTray .chip').nth(1),key=await choose.getAttribute('data-k');
+              if(mobile)await choose.tap();else await choose.click();
+              assert.notEqual(initial,key);
+              assert.equal(await choose.getAttribute('aria-pressed'),'true');
+              await p.locator('#tRates [data-r="0"]').click();
+              assert.equal(await p.evaluate(k=>S.rate[k],key),0);
+              assert.equal(await p.locator('#tProgressText').innerText(),'1 / 24');
+              assert.equal(await p.locator('#tTray .chip').count(),23);
+              assert.notEqual(await p.locator('#tTray .chip.sel').getAttribute('data-k'),key);
+              await p.locator('#tBoard .chip[data-k="'+key+'"]').click();
+              await p.locator('#tRates [data-r="2"]').click();
+              assert.equal(await p.evaluate(k=>S.rate[k],key),2);
+              assert.equal(await p.locator('#tProgressText').innerText(),'1 / 24');
+              await p.reload({waitUntil:'domcontentloaded'});
+              await p.locator('#home.on').waitFor();
+              await action('[data-lab-action="tier"]');
+              assert.equal(await p.evaluate(k=>S.rate[k],key),2);
+              await p.locator('#tBoard .chip[data-k="'+key+'"]').click();
+              await p.locator('#tClear').click();
+              assert.equal(await p.evaluate(k=>S.rate[k],key),undefined);
+              assert.equal(await p.locator('#tProgressText').innerText(),'0 / 24');
+              if(!mobile){
+                const chip=p.locator('#tTray .chip').first(),dragKey=await chip.getAttribute('data-k');
+                const source=await chip.boundingBox(),target=await p.locator('#tBoard .trow[data-r="1"] .z').boundingBox();
+                await p.mouse.move(source.x+source.width/2,source.y+source.height/2);
+                await p.mouse.down();await p.mouse.move(target.x+10,target.y+15,{steps:12});await p.mouse.up();
+                assert.equal(await p.evaluate(k=>S.rate[k],dragKey),1);
+              }
+              assert.equal(await p.evaluate(()=>JSON.stringify(S.have)),before,'Inventario intacto');
+              assert.equal(await p.evaluate(()=>localStorage.getItem('icmx-album2')),sentinel,'Partida real intacta');
+              assert.deepEqual(remote,[],'LAB no escribe en Supabase');
+              assert.deepEqual(errors,[],'Sin errores JavaScript');
+              console.log('PASS Tier '+width+'px: flechas, toque, reclasificar, persistencia, quitar y conservación');
+              await context.close();
+            }
+          } finally {await browser.close()}
+          NODE
