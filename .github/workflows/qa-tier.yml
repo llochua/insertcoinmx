@@ -81,6 +81,39 @@ jobs:
               }
               assert.equal(await p.evaluate(()=>JSON.stringify(S.have)),before,'Inventario intacto');
               assert.equal(await p.evaluate(()=>localStorage.getItem('icmx-album2')),sentinel,'Partida real intacta');
+              // Stress: all 24 designs in one tier, then inspect its last row.
+              await p.evaluate(()=>{S.rate={};for(const c of tierKeys())S.rate[c.k]=0;save();renderTier()});
+              const board=p.locator('#tBoard'),row=p.locator('#tierRow0'),fold=p.locator('.trow[data-r="0"] .lab');
+              assert.equal(await row.locator('.chip').count(),24);
+              assert.equal(await p.locator('#tProgressText').innerText(),'24 / 24');
+              assert.equal(await p.locator('#tCarousel').isVisible(),false);
+              assert.equal(await fold.locator('b').innerText(),'24');
+              const last=row.locator('.chip').last();
+              await last.scrollIntoViewIfNeeded();
+              await last.click();
+              const layout=await row.evaluate(el=>{
+                const last=el.lastElementChild.getBoundingClientRect(),r=el.parentElement.getBoundingClientRect(),b=el.closest('.board').getBoundingClientRect();
+                return {notClipped:last.bottom<=r.bottom+1,inBoard:last.top>=b.top-1&&last.bottom<=b.bottom+1};
+              });
+              assert(layout.notClipped&&layout.inBoard,'Last classified design is visible: '+JSON.stringify(layout));
+              assert.equal(await last.getAttribute('aria-pressed'),'true');
+              await fold.click();
+              assert.equal(await row.isVisible(),false);
+              await p.locator('.trow[data-r="0"] .tier-expand').click();
+              assert.equal(await row.isVisible(),true);
+              assert.equal(await row.locator('.chip').count(),24);
+              await last.scrollIntoViewIfNeeded();await last.click();
+              await p.locator('#tRates [data-r="1"]').click();
+              assert.equal(await p.locator('#tierRow1 .chip').count(),1);
+              await p.locator('#tierRow1 .chip').click();await p.locator('#tClear').click();
+              assert.equal(await p.locator('#tCarousel').isVisible(),true);
+              await p.locator('#tToggleTray').click();
+              assert.equal(await p.locator('#tCarousel').isVisible(),false);
+              await p.locator('#tToggleTray').click();
+              assert.equal(await p.locator('#tCarousel').isVisible(),true);
+              assert.equal(await p.evaluate(()=>JSON.stringify(S.have)),before,'Inventario intacto tras tablero lleno');
+              assert.equal(await p.evaluate(()=>localStorage.getItem('icmx-album2')),sentinel,'Partida real intacta tras tablero lleno');
+              console.log('PASS tablero lleno '+width+'px: sin recortes, plegar, expandir, reclasificar y consultar');
               assert.deepEqual(remote,[],'LAB no escribe en Supabase');
               assert.deepEqual(errors,[],'Sin errores JavaScript');
               console.log('PASS Tier '+width+'px: flechas, toque, reclasificar, persistencia, quitar y conservación');
