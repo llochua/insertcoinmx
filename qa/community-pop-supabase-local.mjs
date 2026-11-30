@@ -64,3 +64,7 @@ const replacement=['abuket','1up','aku','b','c','d','e'].map(loser=>({winner:'ar
 assert.ok((await rpc('icmx_community_reta',{p_day:day,p_matches:replacement},a.token)).ok);
 assert.deepEqual((await agg()).data.find(r=>r.id==='abuket').reta,{wins:0,matches:1});
 console.log('PASS: authenticated Reta replacement through REST');
+
+const history=()=>rpc('icmx_popularity_history',{});
+assert.equal((await history()).data,null,'sin histórico real no se inventan cambios');
+console.log('PASS: ranking nuevo compatible con votaciones existentes; histórico inicial vacío');

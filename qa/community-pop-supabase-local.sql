@@ -8,4 +8,5 @@ CREATE TABLE private_sync.pack_pool(card_key text PRIMARY KEY,variant text NOT N
 INSERT INTO private_sync.pack_pool
 SELECT d||'_'||v,v FROM unnest(ARRAY['abuket','arcade','1up','aku','b','c','d','e']) d CROSS JOIN unnest(ARRAY['b','e','r','f']) v;
 \ir ../supabase/sql/community_pop_STAGED.sql
+\ir ../supabase/sql/community_popularity_daily.sql
 NOTIFY pgrst,'reload schema';

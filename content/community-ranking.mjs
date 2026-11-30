@@ -1,6 +1,6 @@
-import {rankDesigns} from './community-value.mjs?v=20261125popv2';
+import {rankDesigns,popularityTrend} from './community-value.mjs?v=20261130rank';
 /** One request per refresh, never substitutes local votes for global data. */
-export function createCommunityRanking({request,onChange=()=>{}}){
+export function createCommunityRanking({request,historyRequest=null,onChange=()=>{}}){
  let sequence=0,state={status:'idle',rows:[],aggregates:[]};
  const publish=next=>{state=next;onChange(state)};
  return {
@@ -10,10 +10,11 @@ export function createCommunityRanking({request,onChange=()=>{}}){
    const seq=++sequence;
    if(state.status!=='ready')publish({...state,status:'loading'});
    try{
-    const rows=await request('icmx_community_aggregates');
+    const [rows,history]=await Promise.all([request('icmx_community_aggregates'),historyRequest?Promise.resolve().then(historyRequest).catch(()=>null):null]);
     if(!Array.isArray(rows))throw Error('Invalid ranking response');
-    const ranked=rankDesigns(rows);
-    if(seq===sequence)publish({status:rows.length?'ready':'disabled',rows:ranked,aggregates:rows});
+    const validHistory=!!history&&typeof history.day==='string'&&history.positions&&typeof history.positions==='object'&&!Array.isArray(history.positions)&&Object.values(history.positions).every(p=>Number.isSafeInteger(p)&&p>0);
+    const ranked=rankDesigns(rows).map(r=>({...r,trend:popularityTrend(r.position,validHistory?history.positions[r.id]:null,validHistory)}));
+    if(seq===sequence)publish({status:rows.length?'ready':'disabled',rows:ranked,aggregates:rows,historyDay:validHistory?history.day:null});
    }catch(e){if(seq===sequence)publish({...state,status:'offline'})}
    return state;
   },

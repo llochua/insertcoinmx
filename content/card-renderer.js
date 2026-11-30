@@ -45,8 +45,8 @@
       ? explicit : DEFAULT_POINTS[variant];
   }
   function popOf(options) {
-    return Number.isSafeInteger(options.pop) && options.pop >= 0 && options.pop <= 1000
-      ? String(options.pop) : '—';
+    return Number.isSafeInteger(options.pop) && options.pop > 0 && options.pop <= 1000
+      ? '#'+String(options.pop) : '—';
   }
   function el(name, attrs, content) {
     const node = document.createElementNS(NS,name);
@@ -144,7 +144,7 @@
       layerImage(layers,pill,50,48);
       layerText(layers,card.nombre,84,151,60,ink,{maxWidth:455});
       layerPopIcon(layers,685,158,ink);
-      layerText(layers,'POP',779,160,29,ink,{align:'end',maxWidth:58});
+      layerText(layers,'TOP',779,160,29,ink,{align:'end',maxWidth:58});
       layerText(layers,popOf(options),902,155,40,ink,
         {maxWidth:112,align:'end',field:'pop',clipBox:{x:786,y:132,width:127,height:88}});
       const [r1,r2]=splitRef(card),offset=r2?28:0;
@@ -180,7 +180,7 @@
       layerImage(layers,pill,32,30);
       layerText(layers,card.nombre,48,922,64,'#ffffff',{maxWidth:590});
       layerPopIcon(layers,685,951,'#ffffff');
-      layerText(layers,'POP',779,953,29,'#ffffff',{align:'end',maxWidth:58});
+      layerText(layers,'TOP',779,953,29,'#ffffff',{align:'end',maxWidth:58});
       layerText(layers,popOf(options),902,948,40,'#ffffff',
         {align:'end',maxWidth:112,field:'pop',clipBox:{x:786,y:922,width:128,height:100}});
       layerImage(layers,rootPath+'cartas/plantillas/etiqueta_habilidad.png',48,1006,{tint:'#ffffff',width:264,height:26});

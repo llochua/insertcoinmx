@@ -24,13 +24,11 @@ const region=(html,begin,end)=>{
 /* Paridad funcional: el laboratorio no puede recuperar versiones antiguas
    de Records o Reta. Las únicas diferencias permitidas en Records son
    los textos y el indicador de evolución de la propuesta de popularidad. */
-const normalizeRecords=html=>html
- .replace('>POPULARIDAD</button>','>POP</button>')
- .replace('<span id="labRankHeader">RANK</span>','<span>RANK</span>');
+const CANDIDATE_HTML=await readFile(resolve(ROOT,'index.html'),'utf8');
 assert.equal(
- normalizeRecords(region(LAB_HTML,'<section class="view" id="scores">','<section class="view" id="profile"')),
- region(MAIN_HTML,'<section class="view" id="scores">','<section class="view" id="profile"'),
- 'Records LAB debe partir de la versión vigente de main');
+ region(LAB_HTML,'<section class="view" id="scores">','<section class="view" id="profile"'),
+ region(CANDIDATE_HTML,'<section class="view" id="scores">','<section class="view" id="profile"'),
+ 'Records LAB debe partir de la versión candidata');
 assert.equal(
  region(LAB_HTML,'<section class="view" id="torneo">','<section class="view" id="scores">'),
  region(MAIN_HTML,'<section class="view" id="torneo">','<section class="view" id="scores">'),
