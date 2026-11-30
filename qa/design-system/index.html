@@ -520,6 +520,24 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
  #tier .tier-progress-fill{height:100%;background:#FFD400;border-radius:4px;transition:width .18s}
  #tier .trow .lab{width:66px!important;font-size:12px!important}
  #tier .trow .z{min-width:0;align-content:flex-start}
+ /* Tablero: altura natural, categorías plegables y desplazamiento vertical único. */
+ #tier .board{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#ffd40077 transparent;padding-top:3px}
+ #tier .trow{flex:0 0 auto;overflow:visible;align-items:stretch}
+ #tier .trow .z{padding:5px;gap:6px;align-items:flex-start}
+ #tier .trow .lab{border:0;border-radius:10px 0 0 10px;min-height:66px;flex-direction:column;gap:5px;padding:6px 3px}
+ #tier .trow .lab b{font-size:16px;line-height:1}
+ #tier .trow .lab svg{width:14px;height:14px;transition:transform .15s}
+ #tier .trow .lab[aria-expanded="false"] svg{transform:rotate(-90deg)}
+ #tier .trow.folded{min-height:56px!important}
+ #tier .trow.folded .lab{min-height:56px}
+ #tier .tier-folded-summary{display:flex;align-items:center;justify-content:space-between;flex:1;min-width:0;gap:6px;padding:8px 12px;color:#d9d5ed;font:600 12px AV,system-ui,sans-serif}
+ #tier .tier-expand{background:none;color:#FFD400;border:0;font:700 12px AV,system-ui,sans-serif;min-height:40px;padding:0 5px}
+ #tier .tier-tray-toggle{background:transparent;color:#FFD400;border:0;padding:0 3px;font:700 12px AV,system-ui,sans-serif;min-height:34px}
+ #tier .tray .h{align-items:center;flex-wrap:wrap}
+ #tier .tray .h #tHint{margin-left:auto}
+ #tier .tier-empty{align-self:center;font:600 12px AV,system-ui,sans-serif;color:#c6c1d8;padding:8px}
+ @media(max-width:480px){#tier .trow .chip{width:64px;aspect-ratio:4/5}}
+
  #tier .chip{border:0;padding:0;background:#17152b;touch-action:pan-y;position:relative}
  #tier .chip.sel{outline:2px solid #FFD400;outline-offset:1px}
  #tier .chip:focus-visible,#tier .tier-nav:focus-visible,#tier .tier-rate:focus-visible,#tier .tier-action:focus-visible{outline:2px solid #FFD400;outline-offset:2px}
@@ -2428,7 +2446,7 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
  <div class="tier-progress"><div class="tier-progress-line"><span>Diseños clasificados</span><span id="tProgressText" aria-live="polite"></span></div><div class="tier-progress-track"><div class="tier-progress-fill" id="tProgressFill"></div></div></div>
  <div class="board" id="tBoard"></div>
  <div class="tray">
-  <div class="h"><span>Por clasificar</span><span id="tHint"></span></div>
+  <div class="h"><span>Por clasificar</span><span id="tHint"></span><button class="tier-tray-toggle" type="button" id="tToggleTray" aria-controls="tCarousel" aria-expanded="true">Ocultar</button></div>
   <div class="tier-carousel" id="tCarousel">
    <button type="button" class="tier-nav" id="tPrev" aria-label="Diseños anteriores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
    <div class="z" id="tTray"></div>
@@ -4575,7 +4593,8 @@ $('zoom').addEventListener('close',()=>{
 /* ---------- tier ---------- */
 const mine=()=>CARDS.filter(c=>S.have[c.k]);
 const tierKeys=()=>[...new Set(mine().map(c=>c.d))].map(k=>({k}));
-let tierSelected=null;
+let tierSelected=null,tierTrayHidden=false;
+const tierFolded=new Set();
 const tierName=k=>cardFor(k)?.n||k;
 const tierPending=m=>m.filter(c=>S.rate[c.k]===undefined);
 function tierChip(c){return '<button type="button" class="chip" data-k="'+c.k+'"><img src="'+artOf(c.k)+'" alt="" loading="lazy" draggable="false"></button>'}
@@ -4587,12 +4606,24 @@ function tierSelect(k){
  $('tView').disabled=!k;$('tClear').hidden=!k||S.rate[k]===undefined;
  $('tRates').querySelectorAll('button').forEach(b=>{b.disabled=!k;b.setAttribute('aria-pressed',String(!!k&&S.rate[k]===+b.dataset.r))});
 }
+function tierPaintTray(){
+ const pending=$('tTray').childElementCount;
+ $('tCarousel').hidden=!pending||tierTrayHidden;
+ $('tToggleTray').hidden=!pending;
+ $('tToggleTray').textContent=tierTrayHidden?'Mostrar':'Ocultar';
+ $('tToggleTray').setAttribute('aria-expanded',String(!tierTrayHidden));
+ requestAnimationFrame(tierArrows);
+}
+function tierRow(n,i,cards){
+ const folded=tierFolded.has(i)&&cards.length>0, count=cards.length;
+ return '<div class="trow'+(folded?' folded':'')+'" data-r="'+i+'"><button type="button" class="lab" data-tier-fold="'+i+'" style="background:'+TC[i]+'" aria-controls="tierRow'+i+'" aria-expanded="'+!folded+'" aria-label="'+n+', '+count+' diseños"><span>'+n+'</span><b>'+count+'</b><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button><div class="z" id="tierRow'+i+'" '+(folded?'hidden':'')+'>'+ (count?cards.map(tierChip).join(''):'<span class="tier-empty">Sin diseños</span>') +'</div>'+(folded?'<div class="tier-folded-summary"><span>'+count+' diseños</span><button type="button" class="tier-expand" data-tier-fold="'+i+'">Ver todos</button></div>':'')+'</div>';
+}
 function renderTier(){
  const m=tierKeys(),t=tierPending(m),tray=$('tTray'),board=$('tBoard'),sx=tray.scrollLeft,sy=board.scrollTop;
- if(!m.some(c=>c.k===tierSelected))tierSelected=t[0]?.k||null;
- board.innerHTML=TN.map((n,i)=>'<div class="trow" data-r="'+i+'"><div class="lab" style="background:'+TC[i]+'">'+n+'</div><div class="z">'+m.filter(c=>S.rate[c.k]===i).map(tierChip).join('')+'</div></div>').join('');
+ if(!m.some(c=>c.k===tierSelected))tierSelected=t[0]?.k||m[0]?.k||null;
+ board.innerHTML=TN.map((n,i)=>tierRow(n,i,m.filter(c=>S.rate[c.k]===i))).join('');
  tray.innerHTML=t.map(tierChip).join('');
- $('tHint').textContent=t.length+' pendientes';$('tCarousel').hidden=!t.length;
+ $('tHint').textContent=t.length+' pendientes';tierPaintTray();
  $('tProgressText').textContent=(m.length-t.length)+' / '+m.length;
  $('tProgressFill').style.width=(m.length?(m.length-t.length)/m.length*100:0)+'%';
  tierSelect(tierSelected);tray.scrollLeft=sx;board.scrollTop=sy;tierArrows();requestAnimationFrame(tierArrows);
@@ -4612,10 +4643,19 @@ function tierApply(k,r){
  if(saved)communityVote(k,'tier',S.rate[k]??null);
  beep(r===null?330:[1319,1047,784,523][r],.08);
  const next=tierPending(tierKeys());
- tierSelected=idx>=0&&r!==null?(next[Math.min(idx,next.length-1)]?.k||null):k;
+ tierSelected=idx>=0&&r!==null?(next[Math.min(idx,next.length-1)]?.k||k):k;
  renderTier();tierRevealSelected();
 }
 $('tRates').innerHTML=TN.map((n,i)=>'<button class="tier-rate" type="button" data-r="'+i+'" style="background:'+TC[i]+'" aria-pressed="false">'+n+'</button>').join('');
+$('tBoard').addEventListener('click',e=>{
+ const b=e.target.closest('[data-tier-fold]');if(!b)return;
+ const i=+b.dataset.tierFold;if(tierFolded.has(i))tierFolded.delete(i);else tierFolded.add(i);
+ renderTier();
+ const row=$('tBoard').querySelector('.trow[data-r="'+i+'"]');
+ if(row){const a=$('tBoard').getBoundingClientRect(),z=row.getBoundingClientRect();if(z.top<a.top||z.top>a.bottom-48)$('tBoard').scrollTop+=z.top-a.top;}
+ row?.querySelector('.lab')?.focus({preventScroll:true});
+});
+$('tToggleTray').onclick=()=>{tierTrayHidden=!tierTrayHidden;tierPaintTray()};
 $('tRates').onclick=e=>{const b=e.target.closest('[data-r]');if(b)tierApply(tierSelected,+b.dataset.r)};
 $('tClear').onclick=()=>tierApply(tierSelected,null);
 $('tView').onclick=()=>{if(tierSelected)openCard(tierSelected)};
