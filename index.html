@@ -4851,9 +4851,9 @@ $('profileQuickLogin').onclick=()=>revealProfileAuth('login');
 /* ---------- arranque ---------- */
 // Popularidad: filas informativas, sin navegación.
  Promise.all([import('./content/community-ranking.mjs?v=20261130rank'),import('./content/auth-account.js?v=20261130rank'),import('./content/player-ranking.mjs?v=20261124cardcount')]).then(([mod,auth,players])=>{
-  playerRanking=players.createPlayerRanking({request:globalThis.icmxCommunityRequest,historyRequest:()=>globalThis.icmxCommunityRequest('icmx_popularity_history'),onChange:()=>{if(cur==='scores')renderScores();if(cur==='home'||cur==='title')refresh()}});
+  playerRanking=players.createPlayerRanking({request:globalThis.icmxCommunityRequest,onChange:()=>{if(cur==='scores')renderScores();if(cur==='home'||cur==='title')refresh()}});
   playerRanking.refresh();
-  communityRanking=mod.createCommunityRanking({request:globalThis.icmxCommunityRequest,onChange:()=>{
+  communityRanking=mod.createCommunityRanking({request:globalThis.icmxCommunityRequest,historyRequest:()=>globalThis.icmxCommunityRequest('icmx_popularity_history'),onChange:()=>{
    if(cur==='scores')renderCommunityBoard();
    if(cur==='album'&&!fd&&!$('zoom').open)renderAlbum();
    if(fd)renderFicha();

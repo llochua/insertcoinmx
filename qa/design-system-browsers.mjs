@@ -26,7 +26,7 @@ const region=(html,begin,end)=>{
    los textos y el indicador de evolución de la propuesta de popularidad. */
 const CANDIDATE_HTML=await readFile(resolve(ROOT,'index.html'),'utf8');
 assert.equal(
- region(LAB_HTML,'<section class="view" id="scores">','<section class="view" id="profile"'),
+ region(LAB_HTML,'<section class="view" id="scores">','<section class="view" id="profile"').replace('id="labRankHeader"','id="scoreRankHeader"'),
  region(CANDIDATE_HTML,'<section class="view" id="scores">','<section class="view" id="profile"'),
  'Records LAB debe partir de la versión candidata');
 assert.equal(

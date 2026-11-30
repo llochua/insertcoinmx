@@ -25,6 +25,7 @@ const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 try{
  await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());
+ await page.route('**/rest/v1/rpc/icmx_popularity_history',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'null'}));
  await page.route('**/rest/v1/rpc/icmx_community_aggregates',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'[]'}));
  await page.addInitScript(()=>{
   localStorage.setItem('icmx-guest-handle-v1','qa_guest');
@@ -49,13 +50,13 @@ try{
  await page.screenshot({path:resolve(ROOT,'qa/screenshots/value-profile-mobile.png'),fullPage:true});
  await page.evaluate(()=>go('scores'));
  await page.locator('#scores.on').waitFor();
- assert.deepEqual(await page.locator('#scores .arcade-ranking-switch button').allTextContents(),['COLECCIONISTAS','POP']);
+ assert.deepEqual(await page.locator('#scores .arcade-ranking-switch button').allTextContents(),['COLECCIONISTAS','POPULARIDAD']);
  assert.equal(await page.locator('#tbl .r').count(),10);
  assert.equal(await page.locator('#scoreRankColumn').innerText(),'PTS');
  assert.equal(Number(await page.locator('#sMine').innerText()),Number(pts.replace(/[^\d]/g,'')));
  assert.equal(await page.locator('#scores .arcade-bonus-stats, #scores #bkExp').count(),0);
- await page.getByRole('button',{name:'POP',exact:true}).click();
- assert.equal(await page.locator('#scoreRankColumn').innerText(),'POP');
+ await page.getByRole('button',{name:'POPULARIDAD',exact:true}).click();
+ assert.equal(await page.locator('#scoreRankColumn').innerText(),'CAMBIO');
  assert.equal(await page.locator('#communityRankEmpty').isVisible(),true);
  await page.getByRole('button',{name:'COLECCIONISTAS',exact:true}).click();
  assert.equal(await page.locator('#tbl').isVisible(),true);
