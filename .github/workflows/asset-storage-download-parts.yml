@@ -1,0 +1,72 @@
+name: Respaldo completo en partes descargables
+on:
+  push:
+    branches: [chore/asset-storage-audit-20261130]
+    paths: [.github/workflows/asset-storage-download-parts.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  split:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: insertcoinmx-full-backup
+          run-id: 46528832703
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original
+      - name: Verificar y dividir el respaldo original
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd original && sha256sum -c SHA256SUMS)
+          mkdir parts
+          split -b 300m -d -a 2 original/insertcoinmx-full.bundle parts/insertcoinmx-full.bundle.part-
+          cp original/refs.txt original/SHA256SUMS parts/
+          (cd parts && sha256sum insertcoinmx-full.bundle.part-* > PARTS-SHA256SUMS)
+          cat parts/insertcoinmx-full.bundle.part-* | sha256sum
+          sha256sum original/insertcoinmx-full.bundle
+          test "$(cat parts/insertcoinmx-full.bundle.part-* | sha256sum | cut -d' ' -f1)" = "$(sha256sum original/insertcoinmx-full.bundle | cut -d' ' -f1)"
+          ls -lh parts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-part-00
+          path: parts/insertcoinmx-full.bundle.part-00
+          retention-days: 14
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-part-01
+          path: parts/insertcoinmx-full.bundle.part-01
+          retention-days: 14
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-part-02
+          path: parts/insertcoinmx-full.bundle.part-02
+          retention-days: 14
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-part-03
+          path: parts/insertcoinmx-full.bundle.part-03
+          retention-days: 14
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-part-04
+          path: parts/insertcoinmx-full.bundle.part-04
+          retention-days: 14
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-checksums
+          path: |
+            parts/refs.txt
+            parts/SHA256SUMS
+            parts/PARTS-SHA256SUMS
+          retention-days: 14
+          if-no-files-found: error
