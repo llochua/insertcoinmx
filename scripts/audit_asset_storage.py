@@ -62,6 +62,10 @@ def main():
     current = {sha for files in snapshots.values() for sha, _, _ in files}
     objects = git("rev-list", "--objects", "--all")
     metadata = git("cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize) %(rest)", data=objects)
+    baseline = refs[0]
+    main_objects = {line.split(b" ", 1)[0].decode() for line in git("rev-list", "--objects", baseline).splitlines()}
+    merged_refs = git("for-each-ref", "--merged=" + baseline, "--format=%(refname:short)", "refs/remotes/origin").decode().splitlines()
+    unmerged_refs = git("for-each-ref", "--no-merged=" + baseline, "--format=%(refname:short)", "refs/remotes/origin").decode().splitlines()
     historical = []
     total_blob_bytes = 0
     total_blobs = 0
@@ -89,6 +93,14 @@ def main():
                 for sha, size, path in sorted(historical, key=lambda f: -f[1])[:50]
             ],
             "note": "Objects outside selected snapshots may still be needed by other branches or tags. Do not delete based on this report alone.",
+        },
+        "cleanup_classification": {
+            "baseline": baseline,
+            "outside_snapshots_reachable_from_baseline_bytes": sum(size for sha, size, _ in historical if sha in main_objects),
+            "outside_snapshots_not_reachable_from_baseline_bytes": sum(size for sha, size, _ in historical if sha not in main_objects),
+            "merged_remote_refs": [ref for ref in merged_refs if ref not in (baseline, "origin/HEAD")],
+            "unmerged_remote_refs": unmerged_refs,
+            "note": "Merged is ancestry only, not authorization to delete. Removing refs cannot remove objects still reachable from baseline, tags or PR refs. Byte totals are logical, not expected disk savings.",
         },
         "local_git_disk_stats": git("count-objects", "-vH").decode().strip(),
     }
