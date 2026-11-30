@@ -3,21 +3,192 @@
   "nombre": "Navidad Gamer",
   "etiqueta_pie": "Colección",
   "plantilla": "hoodie-v4",
-  "estado": "Propuesta · revisar",
-  "evento": { "activo": false, "inicio": "2026-12-01", "fin": "2026-12-31" },
-  "_numeracion": "Pendiente de aprobación. Si un diseño trae \"numero\" (p. ej. \"02/06\"), el pie dice «Colección 02/06»; con null dice «Colección».",
+  "estado": "LAB · revisar encuadres",
+  "evento": {
+    "activo": false,
+    "inicio": "2026-12-01",
+    "fin": "2026-12-31"
+  },
+  "_numeracion": "Cinco diseños de hoodies, numeración independiente 01/05 a 05/05; las cuatro rarezas comparten el número de su diseño.",
   "disenos": [
+    {
+      "id": "gameover",
+      "nombre": "Game Over Hoodie",
+      "categoria": "GAMER",
+      "historia": "One More Coin",
+      "numero": "01/05",
+      "cartas": {
+        "b": {
+          "fuente": "gameover_b.jpg",
+          "arte": "arte/gameover_b.webp",
+          "encuadre": "50% 10%",
+          "subtitulo": "Colección de temporada"
+        },
+        "e": {
+          "fuente": "gameover_e.png",
+          "arte": "arte/gameover_e.webp",
+          "encuadre": "50% 18%",
+          "capitulo": "01",
+          "titulo": "La última partida"
+        },
+        "r": {
+          "fuente": "gameover_r.png",
+          "arte": "arte/gameover_r.webp",
+          "encuadre": "50% 18%",
+          "capitulo": "02",
+          "titulo": "Sin monedas"
+        },
+        "f": {
+          "fuente": "gameover_f.png",
+          "arte": "arte/gameover_f.webp",
+          "encuadre": "50% 22%",
+          "capitulo": "03",
+          "titulo": "Continue?"
+        }
+      }
+    },
     {
       "id": "hyrule",
       "nombre": "Hyrule Hoodie",
       "categoria": "GAMER",
       "historia": "The Wrong Hero",
-      "numero": null,
+      "numero": "02/05",
       "cartas": {
-        "b": { "fuente": "hyrule_b.jpg", "arte": "arte/hyrule_b.webp", "encuadre": "50% 10%", "subtitulo": "Colección de temporada" },
-        "e": { "fuente": "hyrule_e.png", "arte": "arte/hyrule_e.webp", "encuadre": "50% 16%", "capitulo": "01", "titulo": "La espada" },
-        "r": { "fuente": "hyrule_r.png", "arte": "arte/hyrule_r.webp", "encuadre": "50% 18%", "capitulo": "02", "titulo": "Las gallinas" },
-        "f": { "fuente": "hyrule_f.png", "arte": "arte/hyrule_f.webp", "encuadre": "50% 28%", "capitulo": "03", "titulo": "El guardián" }
+        "b": {
+          "fuente": "hyrule_b.jpg",
+          "arte": "arte/hyrule_b.webp",
+          "encuadre": "50% 10%",
+          "subtitulo": "Colección de temporada"
+        },
+        "e": {
+          "fuente": "hyrule_e.png",
+          "arte": "arte/hyrule_e.webp",
+          "encuadre": "50% 16%",
+          "capitulo": "01",
+          "titulo": "La espada"
+        },
+        "r": {
+          "fuente": "hyrule_r.png",
+          "arte": "arte/hyrule_r.webp",
+          "encuadre": "50% 18%",
+          "capitulo": "02",
+          "titulo": "Las gallinas"
+        },
+        "f": {
+          "fuente": "hyrule_f.png",
+          "arte": "arte/hyrule_f.webp",
+          "encuadre": "50% 28%",
+          "capitulo": "03",
+          "titulo": "El guardián"
+        }
+      }
+    },
+    {
+      "id": "invaderhoodie",
+      "nombre": "Invaderhoodie",
+      "categoria": "GAMER",
+      "historia": "Mission Failed",
+      "numero": "03/05",
+      "cartas": {
+        "b": {
+          "fuente": "invaderhoodie_b.jpg",
+          "arte": "arte/invaderhoodie_b.webp",
+          "encuadre": "50% 10%",
+          "subtitulo": "Colección de temporada"
+        },
+        "e": {
+          "fuente": "invaderhoodie_e.png",
+          "arte": "arte/invaderhoodie_e.webp",
+          "encuadre": "50% 20%",
+          "capitulo": "01",
+          "titulo": "Primer contacto"
+        },
+        "r": {
+          "fuente": "invaderhoodie_r.png",
+          "arte": "arte/invaderhoodie_r.webp",
+          "encuadre": "50% 16%",
+          "capitulo": "02",
+          "titulo": "Falla mecánica"
+        },
+        "f": {
+          "fuente": "invaderhoodie_f.png",
+          "arte": "arte/invaderhoodie_f.webp",
+          "encuadre": "50% 20%",
+          "capitulo": "03",
+          "titulo": "En el tianguis"
+        }
+      }
+    },
+    {
+      "id": "mainstream",
+      "nombre": "Mainstream Hoodie",
+      "categoria": "GAMER",
+      "historia": "8-Bit Entertainment",
+      "numero": "04/05",
+      "cartas": {
+        "b": {
+          "fuente": "mainstream_b.jpg",
+          "arte": "arte/mainstream_b.webp",
+          "encuadre": "50% 10%",
+          "subtitulo": "Colección de temporada"
+        },
+        "e": {
+          "fuente": "mainstream_e.png",
+          "arte": "arte/mainstream_e.webp",
+          "encuadre": "50% 12%",
+          "capitulo": "01",
+          "titulo": "Navidad del 89"
+        },
+        "r": {
+          "fuente": "mainstream_r.png",
+          "arte": "arte/mainstream_r.webp",
+          "encuadre": "50% 15%",
+          "capitulo": "02",
+          "titulo": "El plomero y los patos"
+        },
+        "f": {
+          "fuente": "mainstream_f.png",
+          "arte": "arte/mainstream_f.webp",
+          "encuadre": "50% 10%",
+          "capitulo": "03",
+          "titulo": "NES Collection"
+        }
+      }
+    },
+    {
+      "id": "neo",
+      "nombre": "Neo Hoodie",
+      "categoria": "GAMER",
+      "historia": "100 Mega Shock",
+      "numero": "05/05",
+      "cartas": {
+        "b": {
+          "fuente": "neo_b.jpg",
+          "arte": "arte/neo_b.webp",
+          "encuadre": "50% 10%",
+          "subtitulo": "Colección de temporada"
+        },
+        "e": {
+          "fuente": "neo_e.png",
+          "arte": "arte/neo_e.webp",
+          "encuadre": "50% 65%",
+          "capitulo": "01",
+          "titulo": "Peso pesado"
+        },
+        "r": {
+          "fuente": "neo_r.png",
+          "arte": "arte/neo_r.webp",
+          "encuadre": "50% 20%",
+          "capitulo": "02",
+          "titulo": "Alta gama"
+        },
+        "f": {
+          "fuente": "neo_f.png",
+          "arte": "arte/neo_f.webp",
+          "encuadre": "50% 18%",
+          "capitulo": "03",
+          "titulo": "Arcade Perfect"
+        }
       }
     }
   ]

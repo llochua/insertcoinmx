@@ -1,8 +1,56 @@
 {
   "_doc": "Generado por cartas/colecciones/construir.py. No editar a mano.",
   "plantilla": "hoodie-v4",
-  "total": 4,
+  "total": 20,
   "cartas": [
+    {
+      "clave": "navidad-gamer/gameover/b",
+      "coleccion": "navidad-gamer",
+      "diseno": "gameover",
+      "rareza": "b",
+      "nombre_rareza": "Común",
+      "valor": 10,
+      "arte": "cartas/colecciones/navidad-gamer/arte/gameover_b.webp",
+      "ancho": 896,
+      "alto": 1344,
+      "sha256": "6221568ad7a2d2a08d106162fe74a9f7a71f8b17679257ca31836ce89404359a"
+    },
+    {
+      "clave": "navidad-gamer/gameover/e",
+      "coleccion": "navidad-gamer",
+      "diseno": "gameover",
+      "rareza": "e",
+      "nombre_rareza": "Holo",
+      "valor": 25,
+      "arte": "cartas/colecciones/navidad-gamer/arte/gameover_e.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "a7485e366ac21d27301952b0c3c66cf3ed9c2b1b206f87de62f235d3ee91ab22"
+    },
+    {
+      "clave": "navidad-gamer/gameover/r",
+      "coleccion": "navidad-gamer",
+      "diseno": "gameover",
+      "rareza": "r",
+      "nombre_rareza": "Dorada",
+      "valor": 50,
+      "arte": "cartas/colecciones/navidad-gamer/arte/gameover_r.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "510ad6c4be3410cc51ba17bce4d10653788bf1c18281ad5dfad418fbf88e1bf8"
+    },
+    {
+      "clave": "navidad-gamer/gameover/f",
+      "coleccion": "navidad-gamer",
+      "diseno": "gameover",
+      "rareza": "f",
+      "nombre_rareza": "Arte Especial",
+      "valor": 100,
+      "arte": "cartas/colecciones/navidad-gamer/arte/gameover_f.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "6c90b9160a3cc57d7d6754be8dcd719a7cf9a36b3b4f7d86b4190c169a6dcb18"
+    },
     {
       "clave": "navidad-gamer/hyrule/b",
       "coleccion": "navidad-gamer",
@@ -50,6 +98,150 @@
       "ancho": 1024,
       "alto": 1536,
       "sha256": "f077b26356ea3d3e6f382e5bb1d1f828567cffb2c1ffcf2c42f058677f17f170"
+    },
+    {
+      "clave": "navidad-gamer/invaderhoodie/b",
+      "coleccion": "navidad-gamer",
+      "diseno": "invaderhoodie",
+      "rareza": "b",
+      "nombre_rareza": "Común",
+      "valor": 10,
+      "arte": "cartas/colecciones/navidad-gamer/arte/invaderhoodie_b.webp",
+      "ancho": 896,
+      "alto": 1344,
+      "sha256": "8101794615265db3a194ebe51bb7cbdea09724cf5695cb3b69f2bfdbfc2bd06e"
+    },
+    {
+      "clave": "navidad-gamer/invaderhoodie/e",
+      "coleccion": "navidad-gamer",
+      "diseno": "invaderhoodie",
+      "rareza": "e",
+      "nombre_rareza": "Holo",
+      "valor": 25,
+      "arte": "cartas/colecciones/navidad-gamer/arte/invaderhoodie_e.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "964572e29f25063b3883040e7d6dff5899fc9ccf0bda979a35e5735ee3d78730"
+    },
+    {
+      "clave": "navidad-gamer/invaderhoodie/r",
+      "coleccion": "navidad-gamer",
+      "diseno": "invaderhoodie",
+      "rareza": "r",
+      "nombre_rareza": "Dorada",
+      "valor": 50,
+      "arte": "cartas/colecciones/navidad-gamer/arte/invaderhoodie_r.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "5e2e51771019267e1c1fbf4a805b79b4c74bf8f2954ec7d9f38ccbd9d1332b61"
+    },
+    {
+      "clave": "navidad-gamer/invaderhoodie/f",
+      "coleccion": "navidad-gamer",
+      "diseno": "invaderhoodie",
+      "rareza": "f",
+      "nombre_rareza": "Arte Especial",
+      "valor": 100,
+      "arte": "cartas/colecciones/navidad-gamer/arte/invaderhoodie_f.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "4404f5fcb7c254e0358335f815c8d668b7740758287c64e22506125bc2ad5996"
+    },
+    {
+      "clave": "navidad-gamer/mainstream/b",
+      "coleccion": "navidad-gamer",
+      "diseno": "mainstream",
+      "rareza": "b",
+      "nombre_rareza": "Común",
+      "valor": 10,
+      "arte": "cartas/colecciones/navidad-gamer/arte/mainstream_b.webp",
+      "ancho": 896,
+      "alto": 1344,
+      "sha256": "a92dc98147bdea9bb7e85bc05d69feb57aaa8f31b262cacff53bb1d3cf5fde43"
+    },
+    {
+      "clave": "navidad-gamer/mainstream/e",
+      "coleccion": "navidad-gamer",
+      "diseno": "mainstream",
+      "rareza": "e",
+      "nombre_rareza": "Holo",
+      "valor": 25,
+      "arte": "cartas/colecciones/navidad-gamer/arte/mainstream_e.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "e498f04b9c1a108d69165d5df2b3228d9f89d630e3f8f9292593bc445ecc5790"
+    },
+    {
+      "clave": "navidad-gamer/mainstream/r",
+      "coleccion": "navidad-gamer",
+      "diseno": "mainstream",
+      "rareza": "r",
+      "nombre_rareza": "Dorada",
+      "valor": 50,
+      "arte": "cartas/colecciones/navidad-gamer/arte/mainstream_r.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "e0463d498ab41e04aafe470ab7e003643fc347f22413300f037374a515566503"
+    },
+    {
+      "clave": "navidad-gamer/mainstream/f",
+      "coleccion": "navidad-gamer",
+      "diseno": "mainstream",
+      "rareza": "f",
+      "nombre_rareza": "Arte Especial",
+      "valor": 100,
+      "arte": "cartas/colecciones/navidad-gamer/arte/mainstream_f.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "d36a6b673255d125568e8cb074bcf8d22774518eb1290c06e9e60e6bb0cfc21e"
+    },
+    {
+      "clave": "navidad-gamer/neo/b",
+      "coleccion": "navidad-gamer",
+      "diseno": "neo",
+      "rareza": "b",
+      "nombre_rareza": "Común",
+      "valor": 10,
+      "arte": "cartas/colecciones/navidad-gamer/arte/neo_b.webp",
+      "ancho": 896,
+      "alto": 1344,
+      "sha256": "cb7f9e6a252ec2875125419d4a04622752dc40e89a7bf78bc095fb6447b35243"
+    },
+    {
+      "clave": "navidad-gamer/neo/e",
+      "coleccion": "navidad-gamer",
+      "diseno": "neo",
+      "rareza": "e",
+      "nombre_rareza": "Holo",
+      "valor": 25,
+      "arte": "cartas/colecciones/navidad-gamer/arte/neo_e.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "76594ee22b60e179639bc2c1d8f1a6de2d9ce9f6af5a54b31882cc4cc1f4a668"
+    },
+    {
+      "clave": "navidad-gamer/neo/r",
+      "coleccion": "navidad-gamer",
+      "diseno": "neo",
+      "rareza": "r",
+      "nombre_rareza": "Dorada",
+      "valor": 50,
+      "arte": "cartas/colecciones/navidad-gamer/arte/neo_r.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "55b681d5a5539fb88cf4deedb94b6ead7fcf7b1b2c75e8464247d951dcd94377"
+    },
+    {
+      "clave": "navidad-gamer/neo/f",
+      "coleccion": "navidad-gamer",
+      "diseno": "neo",
+      "rareza": "f",
+      "nombre_rareza": "Arte Especial",
+      "valor": 100,
+      "arte": "cartas/colecciones/navidad-gamer/arte/neo_f.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "83d71a1a009fbffead97bb701cdcec5b0a5679c9341525a1c15b0d15d9c0db97"
     }
   ]
 }

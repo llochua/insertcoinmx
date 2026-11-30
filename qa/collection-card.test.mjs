@@ -62,7 +62,7 @@ test('Común lleva subtítulo; Holo/Dorada/Especial capítulo y título',()=>{
   assert.throws(()=>R.makeCollectionLayers(card('r',{capitulo:''}),'r',{}),/capítulo/);
 });
 test('sin número el pie dice «Colección»',()=>{
-  assert.ok(texts(R.makeCollectionLayers(card('b'),'b',{})).includes('Colección'));
+  assert.ok(texts(R.makeCollectionLayers(card('b',{numero:''}),'b',{})).includes('Colección'));
 });
 test('la ilustración es independiente de los datos',()=>{
   const a=card('r'),b=card('r',{nombre:'Otro',titulo:'Otro',numero:'01/06'});
@@ -104,4 +104,16 @@ test('el álbum no cambia: makeLayers sigue igual para una carta normal',()=>{
   const layers=R.makeLayers(sample,'b',{});
   assert.ok(layers.every(l=>!String(l.type).startsWith('cc-')));
   assert.ok(layers.some(l=>l.field==='pop'));
+});
+
+
+test('Navidad Gamer: cinco números independientes y 20 cartas',()=>{
+  assert.deepEqual(navidad.disenos.map(d=>d.numero),['01/05','02/05','03/05','04/05','05/05']);
+  for(const d of navidad.disenos)for(const v of rarezas.orden){
+    const x=A.resolveCollection({d:d.id,v},{collection:navidad});
+    const t=texts(R.makeCollectionLayers(x.card,v,x.options));
+    assert.ok(t.includes('Colección '+d.numero));
+    assert.ok(t.includes(String(A.POINTS[v])));
+  }
+  assert.equal(manifiesto.cartas.filter(x=>x.coleccion==='navidad-gamer').length,20);
 });

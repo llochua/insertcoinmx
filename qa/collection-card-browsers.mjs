@@ -32,20 +32,32 @@ const FREEZE=`*,*::before,*::after{animation:none!important;transition:none!impo
 const browser=await chromium.launch(process.env.ICMX_CHROME==='true'?{headless:true,channel:'chrome'}
   :process.env.ICMX_CHROMIUM_PATH?{headless:true,executablePath:process.env.ICMX_CHROMIUM_PATH}:{headless:true});
 await mkdir(OUT,{recursive:true});
-const ready=page=>page.waitForFunction(()=>{
-  const cards=[...document.querySelectorAll('.icmx-cc')];
-  return cards.length===4&&cards.every(c=>{const im=c.querySelector('.icmx-cc-arte');return im.complete&&im.naturalWidth>0})
-    &&document.fonts.status==='loaded';
-});
+// Espera a que las 4 ilustraciones estén cargadas Y decodificadas (el renderer usa decoding='async':
+// `complete` puede ser verdadero antes de que la imagen se pinte). Falla con el archivo exacto si alguna no carga.
+const ready=async page=>{
+  await page.waitForFunction(()=>{
+    const cards=[...document.querySelectorAll('.icmx-cc')];
+    return cards.length===4&&cards.every(c=>c.querySelector('.icmx-cc-arte')?.complete)&&document.fonts.status==='loaded';
+  },null,{timeout:15000});
+  const bad=await page.evaluate(async()=>{
+    const ims=[...document.querySelectorAll('.icmx-cc .icmx-cc-arte')];
+    const res=await Promise.allSettled(ims.map(im=>im.decode()));
+    await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+    return ims.filter((im,i)=>res[i].status==='rejected'||!im.naturalWidth).map(im=>im.currentSrc||im.src);
+  });
+  assert.deepEqual(bad,[],'ilustraciones sin cargar');
+};
 try{
  // 1) Comportamiento y capturas por ancho
  for(const [width,height] of [[320,700],[390,844],[1280,900]]){
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:2});
   const page=await context.newPage(),errors=[],external=[];
   page.on('pageerror',e=>errors.push(e.message));
+  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
+  page.on('requestfailed',r=>{if(!/^https?:\/\/(?!127\.0\.0\.1)/.test(r.url()))errors.push('falló '+r.url());});
   await context.route(/https?:\/\/(?!127\.0\.0\.1)/,route=>{external.push(route.request().url());route.abort();});
   assert.equal((await page.goto(url,{waitUntil:'domcontentloaded'}))?.status(),200);
-  await ready(page);await page.waitForTimeout(400);
+  await ready(page);await page.selectOption('#dis','hyrule');await ready(page);await page.waitForTimeout(400);
   const info=await page.evaluate(()=>[...document.querySelectorAll('.icmx-cc')].map(c=>{
     const f=n=>c.querySelector('[data-icmx-field="'+n+'"]');
     const leader=c.querySelector('[data-icmx-cc="leader"]');
@@ -71,6 +83,21 @@ try{
   await page.fill('#nombre','Game Over Hoodie');await page.waitForTimeout(300);
   assert.equal(await page.locator('.icmx-cc [data-icmx-field="cc-nombre"]').first().textContent(),'Game Over Hoodie');
   await page.fill('#nombre','Hyrule Hoodie');await ready(page);await page.waitForTimeout(300);
+  const cargadas=new Set();
+  for(const [id,number] of [['gameover','01/05'],['hyrule','02/05'],['invaderhoodie','03/05'],['mainstream','04/05'],['neo','05/05']]){
+    await page.selectOption('#dis',id);await ready(page);
+    const rows=await page.evaluate(()=>[...document.querySelectorAll('.icmx-cc')].map(c=>{const im=c.querySelector('.icmx-cc-arte');return {v:c.dataset.variant,point:c.querySelector('[data-icmx-field="points"]')?.textContent,labels:[...c.querySelectorAll('svg text')].map(t=>t.textContent),src:im.currentSrc,w:im.naturalWidth,h:im.naturalHeight};}));
+    assert.deepEqual(rows.map(x=>x.point),['10','25','50','100']);
+    for(const x of rows){
+      assert.ok(x.labels.includes('Colección '+number),id+' '+x.v);
+      assert.ok(x.src.endsWith('/'+id+'_'+x.v+'.webp'),'arte de '+id+'_'+x.v+': '+x.src);
+      assert.ok(x.w>=600&&x.h>=900,'ilustración sin cargar o incompleta: '+id+'_'+x.v+' ('+x.w+'×'+x.h+')');
+      cargadas.add(id+'_'+x.v);
+    }
+    await page.screenshot({path:`${OUT}/navidad-${id}-${width}.png`,fullPage:width>500});
+  }
+  assert.equal(cargadas.size,20,'las 20 ilustraciones de Navidad Gamer cargadas ('+width+' px)');
+  await page.selectOption('#dis','hyrule');await ready(page);
   assert.deepEqual(errors,[],'sin errores de página');
   assert.deepEqual(external,[],'sin peticiones externas');
   await page.screenshot({path:`${OUT}/lab-${width}.png`,fullPage:width>500});
@@ -79,7 +106,7 @@ try{
  // 2) Fidelidad contra la referencia aprobada (efectos congelados, 960×1340)
  const context=await browser.newContext({viewport:{width:2300,height:1100},deviceScaleFactor:2});
  const page=await context.newPage();
- await page.goto(url);await ready(page);await page.addStyleTag({content:FREEZE});await page.waitForTimeout(600);
+ await page.goto(url);await ready(page);await page.selectOption('#dis','hyrule');await ready(page);await page.fill('#numero','');await ready(page);await page.addStyleTag({content:FREEZE});await page.waitForTimeout(600);
  const cards=page.locator('.icmx-cc');
  for(const [i,v] of ['b','e','r','f'].entries()){
   const shot=await cards.nth(i).screenshot({path:`${OUT}/renderer-hyrule-${v}.png`});
