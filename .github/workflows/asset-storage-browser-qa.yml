@@ -1,0 +1,79 @@
+name: QA del repositorio compacto restaurado
+on:
+  push:
+    branches: [chore/asset-storage-audit-20261130]
+    paths: [.github/workflows/asset-storage-browser-qa.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: insertcoinmx-compact-candidate
+          run-id: 46528832703
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: candidate
+      - name: Verificar candidato y dependencias de PR activas
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd candidate && sha256sum -c SHA256SUMS)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[] | [.number,.head.ref,.base.ref] | @tsv' > candidate/open-prs.tsv
+          python3 - <<'PY'
+          import csv
+          from pathlib import Path
+          root = Path("candidate")
+          with (root/"manifest.tsv").open() as f:
+              selected = {r["branch"] for r in csv.DictReader(f, delimiter="\t")}
+          with (root/"open-prs.tsv").open() as f:
+              rows = list(csv.reader(f, delimiter="\t"))
+          missing = [(n,h,b) for n,h,b in rows if h not in selected or b not in selected]
+          print("OPEN_PRS", len(rows), "DEPENDENCIES_NOT_IN_CANDIDATE", len(missing))
+          for n,h,b in missing:
+              print("PRESERVE_PR", n, h, b)
+          PY
+          git clone --branch main "$PWD/candidate/insertcoinmx-compact.bundle" "$RUNNER_TEMP/compact-qa"
+          git -C "$RUNNER_TEMP/compact-qa" fsck --full --no-reflogs
+          # The bundle is the sole clone origin. All changes remain local.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar navegador de prueba
+        run: |
+          cd "$RUNNER_TEMP/compact-qa"
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          # Prevent access to live database even if a test misses request interception.
+          printf '\n127.0.0.1 ynugqxbtszhsupadqdkz.supabase.co\n::1 ynugqxbtszhsupadqdkz.supabase.co\n' | sudo tee -a /etc/hosts >/dev/null
+      - name: MAIN - Reta en navegador
+        run: |
+          cd "$RUNNER_TEMP/compact-qa"
+          node qa/reta-unlock-browsers.mjs
+      - name: LAB - cartas dinamicas
+        if: success() || failure()
+        run: |
+          cd "$RUNNER_TEMP/compact-qa"
+          git switch --detach origin/lab/tier-tablero-expandible-20261130
+          node qa/design-system-card-dynamic-browsers.mjs
+      - name: LAB - Navidad Gamer
+        if: success() || failure()
+        run: |
+          cd "$RUNNER_TEMP/compact-qa"
+          git switch --detach origin/lab/navidad-gamer-20261130
+          node qa/navidad-gamer/rules.test.mjs
+          node qa/navidad-gamer/card-gallery-browsers.mjs
+      - name: Guardar inventario de PR
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compact-open-pr-inventory
+          path: candidate/open-prs.tsv
+          retention-days: 14
