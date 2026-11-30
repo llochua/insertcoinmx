@@ -51,3 +51,11 @@ Workflow: `.github/workflows/qa-ui-lab-mobile.yml` con Chromium móvil 390px/320
 ## Mantenimiento
 
 Este es un **snapshot** del juego de producción `71912062a13942a5d49e2534a83011c8f5e3bf22` (PR #143, motor optimizado). El LAB mantiene sus controles y claves aisladas. El comparador es auxiliar; Álbum, Ficha, Zoom y Sobres usan el mismo motor de producción. Las opciones experimentales del sistema de diseño permanecen en el historial del PR #130; no se superponen a esta versión estable. En adelante, después de cambiar el código de producción, debe recrearse desde la rama (manteniendo los bloqueos de Auth/nube/analytics) o se quedará desfasado. No utilizar `qa/design-system/index.html` como base de producción.
+
+## Cartas de colección (hoodies)
+
+Vista independiente: `qa/design-system/colecciones.html` (misma ruta con raw.githack para un PR).
+Dibuja en vivo las 4 rarezas de cada diseño de `cartas/colecciones/` con `ICMX_CARD_RENDERER.createCollection`,
+permite editar nombre, historia y número, y comparar contra la referencia aprobada (Hyrule Hoodie V4).
+No toca el LAB del juego, sobres, inventario, Auth ni Supabase. Sistema: `cartas/colecciones/SISTEMA.md`.
+QA: `node qa/collection-card-browsers.mjs` (workflow `qa-collection-cards.yml`).

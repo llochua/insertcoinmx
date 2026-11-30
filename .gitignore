@@ -1,2 +1,5 @@
 cartas/muestra.jpg
 __pycache__/
+
+# capturas regeneradas por qa/collection-card-browsers.mjs (se suben las .jpg de validacion/)
+qa/screenshots/colecciones/*.png

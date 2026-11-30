@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base href="../../">
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'; form-action 'none'">
+<meta name="theme-color" content="#0e0d12">
+<title>LAB · Cartas de colección</title>
+<link rel="stylesheet" href="content/collection-card.css?v=20261130">
+<style>
+@font-face{font-family:AV;src:url(f/AvenirNextLTPro-Bold.otf);font-weight:700}
+@font-face{font-family:AV;src:url(f/AvenirNextLTPro-Demi.otf);font-weight:600}
+html,body{margin:0;background:#0e0d12;color:#fff;font-family:AV,"Avenir Next",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px;padding:24px 24px 0;max-width:2112px;margin:0 auto}
+h1{margin:0;font:700 24px/1.1 AV;letter-spacing:-.01em}
+h1 small{display:block;margin-top:6px;font:600 11px/1.3 AV;letter-spacing:.2em;text-transform:uppercase;color:#FFD400}
+.nota{margin:0;font:600 12px/1.5 AV;color:#8e8a97;max-width:560px}
+.controles{display:flex;flex-wrap:wrap;gap:10px;padding:18px 24px 0;max-width:2112px;margin:0 auto}
+.controles label{display:flex;flex-direction:column;gap:5px;font:600 10px/1 AV;letter-spacing:.14em;text-transform:uppercase;color:#a7a2b3;min-width:120px;flex:1 1 140px}
+.controles select,.controles input{min-height:44px;border:1px solid #3b3746;border-radius:10px;background:#17151d;color:#fff;font:600 14px AV;padding:0 12px}
+.botones{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.botones button{min-height:44px;border:1px solid #ffffff30;border-radius:99px;background:#17151d;color:#fff;font:600 12px AV;letter-spacing:.08em;padding:0 16px}
+.botones button[aria-pressed="true"]{background:#FFD400;color:#120F1A;border-color:#FFD400}
+.mesa{display:grid;grid-template-columns:repeat(4,minmax(0,480px));gap:28px;justify-content:center;padding:26px 24px 20px;max-width:2112px;margin:0 auto}
+.slot{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:0}
+.slot .icmx-cc{width:100%}
+.slot img.referencia{width:100%;aspect-ratio:960/1340;object-fit:cover;border-radius:5%/3.582%}
+.rotulo{font:700 12px/1 AV;letter-spacing:.2em;text-transform:uppercase;color:#8e8a97}
+.estado{max-width:2112px;margin:0 auto;padding:0 24px 40px;font:600 12px/1.5 AV;color:#8e8a97}
+.estado[data-error="true"]{color:#ff9fb0}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.par>div{display:flex;flex-direction:column;gap:6px;align-items:center;min-width:0}
+.par small{font:600 10px AV;letter-spacing:.14em;color:#6f6a7a;text-transform:uppercase}
+@media (max-width:1100px){.mesa{grid-template-columns:repeat(2,minmax(0,420px))}}
+@media (max-width:700px){
+  .mesa{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:18px;justify-content:flex-start;scrollbar-width:none}
+  .mesa::-webkit-scrollbar{display:none}
+  .slot{flex:0 0 calc(100vw - 48px);scroll-snap-align:center}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cartas de colección<small>LAB · plantilla hoodie-v4</small></h1>
+  <p class="nota">Vista de prueba aislada. Las cartas se dibujan en vivo con <code>ICMX_CARD_RENDERER.createCollection</code>, las ilustraciones WebP limpias y los datos de <code>cartas/colecciones/</code>. No toca sobres, álbum, progreso, Auth ni Supabase, y el evento sigue apagado.</p>
+</header>
+<div class="controles">
+  <label>Colección<select id="col"></select></label>
+  <label>Diseño<select id="dis"></select></label>
+  <label>Nombre<input id="nombre" maxlength="40"></label>
+  <label>Historia<input id="historia" maxlength="40"></label>
+  <label>Número<input id="numero" maxlength="8" placeholder="sin número"></label>
+  <div class="botones">
+    <button id="ref" type="button" aria-pressed="false">Comparar con V4</button>
+    <button id="mov" type="button" hidden>Activar movimiento</button>
+  </div>
+</div>
+<div class="mesa" id="mesa" aria-live="polite"></div>
+<p class="estado" id="estado" role="status"></p>
+
+<script src="content/card-renderer.js?v=20261130cc"></script>
+<script src="content/card-data-adapter.js?v=20261130cc"></script>
+<script src="content/collection-card-fx.js?v=20261130"></script>
+<script>
+(async () => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const R = window.ICMX_CARD_RENDERER, A = window.ICMX_CARD_DATA, FX = window.ICMX_COLLECTION_FX;
+  const estado = (t, err) => { $('estado').textContent = t; $('estado').dataset.error = err ? 'true' : 'false'; };
+  const json = async url => { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw Error(url + ' · HTTP ' + r.status); return r.json(); };
+  let manifiesto, rarezas, coleccion, comparar = false;
+  const REFERENCIA = { 'navidad-gamer/hyrule': 'qa/screenshots/colecciones/referencia-hyrule-v4-' };
+  try {
+    [manifiesto, rarezas] = await Promise.all([json('cartas/colecciones/manifiesto.json'), json('cartas/colecciones/rarezas.json')]);
+  } catch (e) { estado(String(e.message), true); return; }
+  const ids = [...new Set(manifiesto.cartas.map(c => c.coleccion))];
+  $('col').innerHTML = ids.map(id => `<option value="${id}">${id}</option>`).join('');
+  async function cargarColeccion() {
+    coleccion = await json('cartas/colecciones/' + $('col').value + '/coleccion.json');
+    $('dis').innerHTML = coleccion.disenos.map(d => `<option value="${d.id}">${d.nombre}</option>`).join('');
+    llenar();
+  }
+  function llenar() {
+    const d = coleccion.disenos.find(x => x.id === $('dis').value);
+    $('nombre').value = d.nombre; $('historia').value = d.historia; $('numero').value = d.numero || '';
+    pintar();
+  }
+  function pintar() {
+    const mesa = $('mesa'); mesa.replaceChildren();
+    const d = $('dis').value, refKey = coleccion.id + '/' + d;
+    for (const v of rarezas.orden) {
+      const resolved = A.resolveCollection({ d, v }, {
+        collection: coleccion,
+        editorialOverrides: { nombre: $('nombre').value, historia: $('historia').value, numero: $('numero').value }
+      });
+      const card = R.createCollection(resolved.card, v, resolved.options);
+      card.dataset.key = resolved.key;
+      const slot = document.createElement('div'); slot.className = 'slot'; slot.dataset.variant = v;
+      if (comparar && REFERENCIA[refKey]) {
+        const par = document.createElement('div'); par.className = 'par';
+        const a = document.createElement('div'), b = document.createElement('div');
+        const img = new Image(); img.className = 'referencia'; img.alt = 'Referencia V4'; img.src = REFERENCIA[refKey] + v + '.webp';
+        a.append(card, Object.assign(document.createElement('small'), { textContent: 'Renderer' }));
+        b.append(img, Object.assign(document.createElement('small'), { textContent: 'Referencia V4' }));
+        par.append(a, b); slot.append(par);
+      } else slot.append(card);
+      const r = document.createElement('div'); r.className = 'rotulo'; r.textContent = rarezas.rarezas[v].nombre; slot.append(r);
+      mesa.append(slot);
+    }
+    estado(coleccion.nombre + ' · ' + d + ' · 4 rarezas renderizadas en vivo. Valores: ' +
+      rarezas.orden.map(v => rarezas.rarezas[v].nombre + ' ' + rarezas.rarezas[v].valor).join(' · ') + '. Evento: ' + (coleccion.evento?.activo ? 'activo' : 'apagado') + '.');
+  }
+  $('col').addEventListener('change', cargarColeccion);
+  $('dis').addEventListener('change', llenar);
+  for (const id of ['nombre', 'historia', 'numero']) $(id).addEventListener('input', pintar);
+  $('ref').addEventListener('click', () => { comparar = !comparar; $('ref').setAttribute('aria-pressed', String(comparar)); pintar(); });
+  if (FX.needsPermission()) { $('mov').hidden = false; $('mov').onclick = () => FX.requestMotion().then(ok => { if (ok) $('mov').hidden = true; }); }
+  try { await cargarColeccion(); } catch (e) { estado(String(e.message), true); }
+})();
+</script>
+</body>
+</html>

@@ -73,7 +73,10 @@
       maxWidth:options.maxWidth || 900,align:options.align || 'start',
       family:options.family || 'AV, "Avenir Next", sans-serif',
       weight:options.weight || 700,italic:!!options.italic,spacing:options.spacing || 0,
-      field:options.field||null,clipBox:options.clipBox||null});
+      field:options.field||null,clipBox:options.clipBox||null,
+      baseline:options.baseline||null,cls:options.cls||null,
+      opacity:options.opacity==null?null:options.opacity,filter:options.filter||null,
+      template:options.template||null,after:options.after||null});
   }
   // Las estrellas de rareza son un sistema independiente del símbolo de habilidad.
   // El ícono de habilidad representa energía/acción (rayo); nunca una estrella.
@@ -244,6 +247,8 @@
       } else if (lay.type==='star') {
         svg.appendChild(el('path',{d:starPath(lay),fill:lay.color,'data-icmx-star':lay.points,
           'aria-hidden':'true'}));
+      } else if (lay.type.startsWith('cc-')) {
+        renderCollectionLayer(svg,lay);
       } else if (lay.type==='image') {
         if(lay.tint) {
           // Archivos etiqueta_*.png son máscaras de luminancia (gris), NO PNG transparentes.
@@ -276,6 +281,12 @@
           'text-anchor':lay.align,'font-style':lay.italic?'italic':'normal',
           'letter-spacing':lay.spacing,fill:lay.color},lay.text);
         if(lay.field)tx.setAttribute('data-icmx-field',lay.field);
+        if(lay.color==null)tx.removeAttribute('fill');
+        if(lay.baseline)tx.setAttribute('dominant-baseline',lay.baseline);
+        if(lay.after){tx.setAttribute('data-cc-after',lay.after.field);tx.setAttribute('data-cc-gap',lay.after.gap);}
+        if(lay.cls)tx.setAttribute('class',lay.cls);
+        if(lay.opacity!=null)tx.setAttribute('fill-opacity',lay.opacity);
+        if(lay.filter)tx.setAttribute('filter','url(#'+(svg.dataset.ccUid?svg.dataset.ccUid+'-':'')+lay.filter+')');
         if(lay.clipBox) {
           const id='icmx-pop-clip-'+(++maskSequence),b=lay.clipBox;
           const clip=el('clipPath',{id,clipPathUnits:'userSpaceOnUse'});
@@ -287,6 +298,7 @@
         Promise.resolve(document.fonts && document.fonts.ready).then(()=>resizeText(tx,lay));
       }
     }
+    if(layers.some(l=>l.template==='coleccion'))layoutCollection(svg);
     return svg;
   }
   // Render data independently: loading a shell never creates a second IMG.
@@ -294,6 +306,11 @@
     return renderSvg(makeLayers(card,variant,options));
   }
   function updateValues(svg,variant,options={}) {
+    if(svg&&svg.getAttribute&&svg.getAttribute('data-icmx-template')==='coleccion'){
+      const tx=svg.querySelector('[data-icmx-field="points"]'),value=String(pointsOf(variant,options));
+      if(tx&&tx.textContent!==value){tx.textContent=value;layoutCollection(svg);}
+      return;
+    }
     const values={pop:popOf(options),points:'Valor '+pointsOf(variant,options)};
     const layouts={pop:{size:40,maxWidth:112},
       points:{size:23.4,maxWidth:variant==='f'?230:204}};
@@ -325,7 +342,222 @@
     node.appendChild(renderData(card,variant,options));
     return node;
   }
+  /* ───────── CARTAS DE COLECCIÓN · plantilla hoodie-v4 ─────────
+   * Referencia aprobada: Hyrule Hoodie V4 (30 nov 2026). Coordenadas en el espacio 960×1340
+   * (= 2× la maqueta de 480×670). Ilustración, plantilla, efectos y datos van separados:
+   *   ilustración → <img> (WebP limpio, sin texto)   plantilla/materiales → content/collection-card.css
+   *   efectos y movimiento → content/collection-card-fx.js   datos → esta capa SVG.
+   * Sin POP ni GOTY. Valores por rareza = DEFAULT_POINTS. Especificación: cartas/colecciones/SISTEMA.md
+   */
+  const CC = Object.freeze({
+    template:'hoodie-v4',
+    family:'AV, "Avenir Next", sans-serif',
+    pill:{x:48,y:52,h:48,padX:22,size:21,weight:700,spacing:1.89,base:78,ring:3,
+      fill:'#fbf8ef',ink:'#16131c',especial:{x:44,y:44,base:70}},
+    tab:{x:544,y:24,w:392,h:84,coinX:618.06,coinY:46,coin:42,textX:675.06,base:76,size:26,spacing:.91,
+      path:'M0 84 C 32 84 44 76 54 58 L 70 26 C 80 8 90 0 112 0 L 364 0 Q 392 0 392 28 L 392 84 Z',
+      especial:{x:560,y:0,w:400,h:92,coinX:642.06,coinY:26,textX:699.06,base:56,
+        path:'M0 92 C 32 92 44 84 54 66 L 72 28 C 82 8 92 0 116 0 L 400 0 L 400 92 Z'}},
+    info:{x:64,right:896},
+    etiqueta:{base:1030,size:20,weight:600,spacing:4,opacity:.77,leaderGap:20,leaderY:1018,leaderH:12},
+    nombre:{base:1102,size:66,weight:700,spacing:-.99,maxWidth:832},
+    historia:{base:1150,size:20,weight:600,spacing:4},
+    capitulo:{base:1192,size:32,weight:700,spacing:.16,gap:12},
+    regla:{y:1241,h:2,opacity:.18},
+    pie:{base:1282,size:23,weight:600,spacing:.69,opacity:.79,center:480,starR:10.8,starStep:25.6,
+      starCy:1273.8,dotR:4.7,dotCy:1275.2,markGap:14.8,valueGap:8}
+  });
+  const CC_CATEGORIES=/^(GAMER|ANIME|PELÍCULAS|CARICATURAS|OTROS)$/;
+  const CC_FORBIDDEN=['pop','goty','likes','top'];
+  function upper(t){return String(t||'').toLocaleUpperCase('es-MX')}
+  function assertCollection(card,variant){
+    if(!card||!/^[a-z0-9]{1,40}$/.test(String(card.id||'')))throw Error('ID de diseño inválido');
+    if(!/^[a-z0-9][a-z0-9-]{0,39}$/.test(String(card.coleccion||'')))throw Error('ID de colección inválido');
+    if(!Object.prototype.hasOwnProperty.call(VARIANTS,variant))throw Error('Rareza inválida');
+    for(const key of ['nombre','coleccionNombre','etiqueta','historia','arte','encuadre']){
+      if(typeof card[key]!=='string'||!card[key].trim())throw Error('Falta el dato: '+key);
+    }
+    if(!CC_CATEGORIES.test(card.categoria))throw Error('Categoría inválida');
+    if(variant==='b'){if(typeof card.subtitulo!=='string')throw Error('Común lleva subtítulo');}
+    else if(!/^\d{2}$/.test(String(card.capitulo||''))||typeof card.titulo!=='string')
+      throw Error('Holo, Dorada y Especial llevan capítulo y título');
+    for(const key of CC_FORBIDDEN)if(card[key]!=null)throw Error('Las cartas de colección no llevan '+key.toUpperCase());
+    if(/(^|\/)\.\.(\/|$)|^[a-z]+:|^\//i.test(card.arte))throw Error('Ruta de arte inválida');
+  }
+  function ccText(layers,text,x,base,spec,options={}){
+    layerText(layers,text,x,base,spec.size,options.color===undefined?'#ffffff':options.color,{
+      family:CC.family,weight:spec.weight,spacing:spec.spacing,baseline:'alphabetic',
+      maxWidth:options.maxWidth||(CC.info.right-x),align:options.align||'start',field:options.field||null,
+      cls:options.cls||null,opacity:options.opacity==null?null:options.opacity,filter:options.filter||null,
+      template:'coleccion',after:options.after||null});
+  }
+  function makeCollectionLayers(card,variant,options={}){
+    assertCollection(card,variant);
+    const root=cleanRoot(options.assetRoot||'');
+    const esp=variant==='f';
+    const layers=[{type:'cc-defs',template:'coleccion',variant}];
+    const pill=esp?{...CC.pill,...CC.pill.especial}:CC.pill;
+    layers.push({type:'cc-pill',x:pill.x,y:pill.y,base:pill.base,text:upper(card.categoria),template:'coleccion'});
+    const tab=esp?{...CC.tab,...CC.tab.especial}:CC.tab;
+    layers.push({type:'cc-tab',...tab,coinUrl:root+'cartas/colecciones/plantilla/moneda.png',template:'coleccion'});
+    const shadow=variant==='e'?'cc-sombra-holo':null;
+    const I=CC.info.x;
+    ccText(layers,upper(card.coleccionNombre),I,CC.etiqueta.base,CC.etiqueta,{field:'cc-coleccion',opacity:CC.etiqueta.opacity,filter:shadow});
+    layers.push({type:'cc-leader',after:'cc-coleccion',gap:CC.etiqueta.leaderGap,y:CC.etiqueta.leaderY,
+      h:CC.etiqueta.leaderH,x2:CC.info.right,url:root+'cartas/colecciones/plantilla/chevron.svg',template:'coleccion'});
+    ccText(layers,card.nombre,I,CC.nombre.base,CC.nombre,{field:'cc-nombre',maxWidth:CC.nombre.maxWidth,filter:'cc-sombra-nombre'});
+    if(variant==='b'){
+      ccText(layers,upper(card.subtitulo),I,CC.historia.base,CC.historia,{field:'cc-subtitulo',color:null,cls:'icmx-cc-acento',filter:shadow});
+    } else {
+      ccText(layers,upper(card.historia),I,CC.historia.base,CC.historia,{field:'cc-historia',color:null,cls:'icmx-cc-acento',filter:shadow});
+      ccText(layers,card.capitulo,I,CC.capitulo.base,CC.capitulo,{field:'cc-capitulo-num',color:null,cls:'icmx-cc-acento',filter:shadow});
+      ccText(layers,card.titulo,I,CC.capitulo.base,CC.capitulo,{field:'cc-capitulo',filter:shadow,
+        after:{field:'cc-capitulo-num',gap:CC.capitulo.gap}});
+    }
+    layers.push({type:'cc-rule',x1:I,x2:CC.info.right,y:CC.regla.y,h:CC.regla.h,opacity:CC.regla.opacity,template:'coleccion'});
+    const P=CC.pie;
+    const numero=String(card.numero||'').trim();
+    ccText(layers,card.etiqueta+(numero?' '+numero:''),I,P.base,P,{field:'collection-number',opacity:P.opacity,filter:shadow});
+    const stars={b:0,e:1,r:2,f:3}[variant];
+    layers.push({type:'cc-mark',stars,variant,template:'coleccion'});
+    ccText(layers,NAMES[variant],P.center,P.base,P,{field:'cc-rareza',filter:shadow});
+    ccText(layers,'Valor',CC.info.right,P.base,P,{field:'points-label',align:'end',opacity:P.opacity,filter:shadow});
+    ccText(layers,String(pointsOf(variant,options)),CC.info.right,P.base,{...P,weight:700},{field:'points',align:'end',filter:shadow});
+    return layers;
+  }
+  function renderCollectionLayer(svg,lay){
+    if(lay.type==='cc-defs'){
+      svg.setAttribute('data-icmx-template','coleccion');
+      const defs=el('defs');
+      const f1=el('filter',{id:'cc-sombra-nombre',x:'-10%',y:'-40%',width:'120%',height:'190%'});
+      f1.appendChild(el('feDropShadow',{dx:0,dy:4,stdDeviation:14,'flood-color':'#000','flood-opacity':.67}));
+      const f2=el('filter',{id:'cc-sombra-holo',x:'-10%',y:'-60%',width:'120%',height:'220%'});
+      f2.appendChild(el('feDropShadow',{dx:0,dy:2,stdDeviation:10,'flood-color':'#000','flood-opacity':.8}));
+      const f3=el('filter',{id:'cc-sombra-pieza',x:'-20%',y:'-40%',width:'150%',height:'200%'});
+      f3.appendChild(el('feDropShadow',{dx:0,dy:8,stdDeviation:8,'flood-color':'#000','flood-opacity':.6}));
+      const f4=el('filter',{id:'cc-sombra-pestana',x:'-20%',y:'-30%',width:'140%',height:'180%'});
+      f4.appendChild(el('feDropShadow',{dx:-8,dy:12,stdDeviation:8,'flood-color':'#000','flood-opacity':.6}));
+      const g=el('linearGradient',{id:'cc-pestana',x1:0,y1:0,x2:0,y2:1});
+      g.appendChild(el('stop',{offset:0,'stop-color':'#1c1a22'}));g.appendChild(el('stop',{offset:1,'stop-color':'#121117'}));
+      [f1,f2,f3,f4,g].forEach(n=>defs.appendChild(n));svg.appendChild(defs);
+      // Los ID de filtros se repiten entre cartas: se vuelven únicos por SVG.
+      const uid='cc'+(++maskSequence);svg.dataset.ccUid=uid;
+      for(const n of defs.children){n.id=uid+'-'+n.id;}
+      return;
+    }
+    const uid=svg.dataset.ccUid||'';
+    const ref=id=>'url(#'+uid+'-'+id+')';
+    if(lay.type==='cc-pill'){
+      const P=CC.pill,g=el('g',{'data-icmx-cc':'pill',filter:ref('cc-sombra-pieza')});
+      g.appendChild(el('rect',{x:lay.x-P.ring,y:lay.y-P.ring,width:100,height:P.h+P.ring*2,rx:(P.h+P.ring*2)/2,fill:P.ink,'data-cc-ring':''}));
+      g.appendChild(el('rect',{x:lay.x,y:lay.y,width:100-P.ring*2,height:P.h,rx:P.h/2,fill:P.fill,'data-cc-body':''}));
+      const t=el('text',{x:lay.x+P.padX,y:lay.base,'font-family':CC.family,'font-size':P.size,'font-weight':P.weight,
+        'letter-spacing':P.spacing,fill:P.ink,'data-icmx-field':'cc-categoria'},lay.text);
+      g.appendChild(t);svg.appendChild(g);return;
+    }
+    if(lay.type==='cc-tab'){
+      const T=CC.tab,g=el('g',{'data-icmx-cc':'tab',filter:ref('cc-sombra-pestana')});
+      g.appendChild(el('path',{d:lay.path,transform:'translate('+lay.x+' '+lay.y+')',fill:ref('cc-pestana')}));
+      g.appendChild(el('image',{href:lay.coinUrl,x:lay.coinX,y:lay.coinY,width:T.coin,height:T.coin}));
+      g.appendChild(el('text',{x:lay.textX,y:lay.base,'font-family':CC.family,'font-size':T.size,'font-weight':700,
+        'letter-spacing':T.spacing,fill:'#ffffff'},'INSERT COIN MX'));
+      svg.appendChild(g);return;
+    }
+    if(lay.type==='cc-leader'){
+      const id=uid+'-chev';
+      const pat=el('pattern',{id,patternUnits:'userSpaceOnUse',x:0,y:lay.y,width:20,height:lay.h});
+      pat.appendChild(el('image',{href:lay.url,x:0,y:0,width:20,height:lay.h}));
+      (svg.querySelector('defs')||svg).appendChild(pat);
+      svg.appendChild(el('rect',{x:0,y:lay.y,width:0,height:lay.h,fill:'url(#'+id+')',opacity:.5,
+        'data-cc-after':lay.after,'data-cc-gap':lay.gap,'data-cc-x2':lay.x2,'data-icmx-cc':'leader'}));
+      return;
+    }
+    if(lay.type==='cc-rule'){
+      svg.appendChild(el('rect',{x:lay.x1,y:lay.y,width:lay.x2-lay.x1,height:lay.h,fill:'#ffffff',
+        'fill-opacity':lay.opacity,'data-icmx-cc':'rule'}));return;
+    }
+    if(lay.type==='cc-mark'){
+      const P=CC.pie,g=el('g',{'data-icmx-cc':'mark','data-stars':lay.stars,class:'icmx-cc-acento'});
+      if(!lay.stars)g.appendChild(el('circle',{cx:P.dotR+1,cy:P.dotCy,r:P.dotR}));
+      for(let i=0;i<lay.stars;i++)g.appendChild(el('path',{d:starPath({cx:P.starR+i*P.starStep,cy:P.starCy,radius:P.starR,points:5})}));
+      svg.appendChild(g);
+    }
+  }
+  // Maquetación que depende del ancho real del texto (fuentes cargadas): pastilla, guía, capítulo,
+  // grupo de rareza centrado y «Valor N» alineado a la derecha. Se recalcula al cambiar un valor.
+  function layoutCollection(svg){
+    const run=()=>{
+      const width=t=>t&&t.getComputedTextLength?t.getComputedTextLength():0;
+      const field=f=>svg.querySelector('[data-icmx-field="'+f+'"]');
+      svg.querySelectorAll('text[data-icmx-field]').forEach(t=>{
+        const max=+t.dataset.ccMax||0;if(!max)return;
+        let size=+t.getAttribute('font-size');const min=size*.55;
+        while(width(t)>max&&size>min){size-=.5;t.setAttribute('font-size',size);}
+      });
+      const pill=svg.querySelector('[data-icmx-cc="pill"]');
+      if(pill){
+        const P=CC.pill,w=width(pill.querySelector('text'))+P.padX*2;
+        pill.querySelector('[data-cc-body]').setAttribute('width',w);
+        pill.querySelector('[data-cc-ring]').setAttribute('width',w+P.ring*2);
+      }
+      svg.querySelectorAll('[data-cc-after]').forEach(n=>{
+        const ref=field(n.dataset.ccAfter);if(!ref)return;
+        const x=+ref.getAttribute('x')+width(ref)+(+n.dataset.ccGap);
+        if(n.tagName==='rect'){n.setAttribute('x',x);n.setAttribute('width',Math.max(0,(+n.dataset.ccX2)-x));
+          const pat=svg.getElementById(svg.dataset.ccUid+'-chev');if(pat)pat.setAttribute('x',x);}
+        else n.setAttribute('x',x);
+      });
+      const P=CC.pie,mark=svg.querySelector('[data-icmx-cc="mark"]'),name=field('cc-rareza');
+      if(mark&&name){
+        const n=+mark.dataset.stars,mw=n?P.starR*2+(n-1)*P.starStep:P.dotR*2;
+        const total=mw+P.markGap+width(name),x0=P.center-total/2;
+        mark.setAttribute('transform','translate('+x0.toFixed(2)+' 0)');
+        name.setAttribute('x',(x0+mw+P.markGap).toFixed(2));
+      }
+      const value=field('points'),label=field('points-label');
+      if(value&&label)label.setAttribute('x',(CC.info.right-width(value)-P.valueGap).toFixed(2));
+    };
+    const ready=typeof document!=='undefined'&&document.fonts?document.fonts.ready:Promise.resolve();
+    Promise.resolve(ready).then(()=>requestAnimationFrame(run));
+    if(svg.isConnected)run();
+  }
+  function createCollection(card,variant='b',options={}){
+    css();
+    assertCollection(card,variant);
+    const rootPath=cleanRoot(options.assetRoot||'');
+    const node=document.createElement('figure');
+    node.className='icmx-dynamic-card icmx-cc';
+    node.dataset.template=CC.template;
+    node.dataset.collection=card.coleccion;
+    node.dataset.cardId=card.id;
+    node.dataset.variant=variant;
+    node.setAttribute('role','img');
+    node.setAttribute('aria-label',card.nombre+' · '+NAMES[variant]+' · '+card.coleccionNombre);
+    const part=(cls,parent=node)=>{const d=document.createElement('div');d.className=cls;parent.appendChild(d);return d;};
+    part('icmx-cc-marco');
+    const win=part('icmx-cc-ventana');
+    const art=document.createElement('img');
+    art.className='icmx-cc-arte';art.alt='';art.decoding='async';art.draggable=false;
+    art.style.objectPosition=card.encuadre;
+    art.src=rootPath+card.arte;
+    art.onerror=()=>{node.dataset.error='missing-art';};
+    win.appendChild(art);part('icmx-cc-techo',win);part('icmx-cc-velo',win);
+    part('icmx-cc-fx');part('icmx-cc-fx2');part('icmx-cc-fx3');
+    const svg=renderSvg(makeCollectionLayers(card,variant,options));
+    node.appendChild(svg);
+    part('icmx-cc-efectos');
+    part('icmx-cc-brillo');
+    // El texto que se achica (nombre largo) usa el ancho máximo de su capa.
+    svg.querySelectorAll('text[data-icmx-field="cc-nombre"]').forEach(t=>t.dataset.ccMax=CC.nombre.maxWidth);
+    const fx=root.ICMX_COLLECTION_FX;
+    if(fx&&options.effects!==false)fx.decorate(node,variant);
+    art.addEventListener('load',()=>layoutCollection(svg),{once:true});
+    requestAnimationFrame(()=>layoutCollection(svg));
+    return node;
+  }
+
   root.ICMX_CARD_RENDERER=Object.freeze({
-    create,renderData,updateValues,makeLayers,assertData,shellKey,numLabel,pointsOf,VARIANTS
+    create,renderData,updateValues,makeLayers,assertData,shellKey,numLabel,pointsOf,VARIANTS,
+    createCollection,makeCollectionLayers,assertCollection,layoutCollection,COLLECTION_GEOMETRY:CC
   });
 })(typeof window!=='undefined'?window:globalThis);

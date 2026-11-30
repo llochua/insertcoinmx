@@ -49,5 +49,37 @@
       legacySrc:(options.assetRoot||'')+(options.quality==='thumb'?'c':'c2')+'/'+fileKey+'.webp'
     });
   }
-  root.ICMX_CARD_DATA=Object.freeze({resolve,VERSIONS,POINTS});
+  // Cartas de colección (hoodies). Fuente: cartas/colecciones/<id>/coleccion.json.
+  // Sin POP ni GOTY; el valor sale de POINTS (o de options.points, como en el álbum).
+  function resolveCollection(input,options={}){
+    const collection=options.collection;
+    if(!collection||typeof collection!=='object')throw Error('Falta la colección');
+    const designId=String(input?.d||input?.id||'');
+    const variant=String(input?.v||input?.variant||'b');
+    if(!/^[a-z0-9]{1,40}$/.test(designId))throw Error('ID de diseño inválido');
+    if(!own(VERSIONS,variant))throw Error('Rareza inválida');
+    const design=(collection.disenos||[]).find(x=>x.id===designId);
+    if(!design)throw Error('Diseño sin registro en la colección: '+designId);
+    const face=design.cartas?.[variant];
+    if(!face)throw Error('Falta la rareza '+variant+' de '+designId);
+    const card={
+      id:design.id,coleccion:collection.id,coleccionNombre:collection.nombre,
+      etiqueta:collection.etiqueta_pie||'Colección',numero:design.numero||'',
+      nombre:design.nombre,categoria:design.categoria,historia:design.historia,
+      arte:'cartas/colecciones/'+collection.id+'/'+face.arte,encuadre:face.encuadre,
+      subtitulo:face.subtitulo,capitulo:face.capitulo,titulo:face.titulo
+    };
+    const overrides=options.editorialOverrides||{};
+    for(const key of ['nombre','historia','subtitulo','capitulo','titulo','numero','coleccionNombre','etiqueta']){
+      if(own(overrides,key)&&typeof overrides[key]==='string')card[key]=overrides[key];
+    }
+    const pointOverride=options.points;
+    const points=Number.isSafeInteger(pointOverride)&&pointOverride>=0&&pointOverride<=999999
+      ? pointOverride:POINTS[variant];
+    return Object.freeze({
+      card:Object.freeze(card),variant,key:collection.id+'/'+design.id+'/'+variant,
+      options:Object.freeze({points,assetRoot:options.assetRoot||''})
+    });
+  }
+  root.ICMX_CARD_DATA=Object.freeze({resolve,resolveCollection,VERSIONS,POINTS});
 })(typeof window!=='undefined'?window:globalThis);
