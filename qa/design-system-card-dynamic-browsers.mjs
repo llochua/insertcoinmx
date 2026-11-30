@@ -77,7 +77,7 @@ try{
   for(const n of [7,26,143,1000]){
     await page.locator('#dynPop').fill(String(n));
     const text=page.locator('#dynNew text[data-icmx-field="pop"]');
-    assert.equal(await text.textContent(),String(n));
+    assert.equal(await text.textContent(),'#'+String(n));
     const rect=await text.evaluate(el=>{const r=el.getBBox();return {x:r.x,y:r.y,width:r.width,height:r.height}});
     assert(rect.y>=120&&rect.y+rect.height<=227,
       'POP Base dentro del encabezado para '+n+': '+JSON.stringify(rect));
@@ -88,7 +88,7 @@ try{
   await page.locator('#dynPop').fill('42');
   await page.locator('#dynName').fill('1UP PERSONALIZADA');
   const texts=await page.locator('#dynNew .icmx-data text').allTextContents();
-  for(const expected of ['001/250','Valor 75','42','1UP PERSONALIZADA'])
+  for(const expected of ['001/250','Valor 75','#42','1UP PERSONALIZADA'])
     assert(texts.includes(expected),expected+' debe estar en el SVG');
   assert.equal(await page.locator('#dynNew .icmx-shell').getAttribute('src'),before,
     'modificar datos no debe regenerar/reemplazar la imagen');
@@ -133,7 +133,7 @@ try{
   for(const n of [7,26,143,1000]){
     await page.locator('#dynPop').fill(String(n));
     const text=page.locator('#dynNew text[data-icmx-field="pop"]');
-    assert.equal(await text.textContent(),String(n));
+    assert.equal(await text.textContent(),'#'+String(n));
     const rect=await text.evaluate(el=>{const r=el.getBBox();return {x:r.x,y:r.y,width:r.width,height:r.height}});
     assert(rect.y>=910&&rect.y+rect.height<=1035,
       'POP Full fuera de GOTY para '+n+': '+JSON.stringify(rect));
