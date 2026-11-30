@@ -162,6 +162,21 @@
         "cartas/full/enjoy.jpg": "51eb50688d62e0dd992f8421e3141e8edcfe4e7f7eb5b4670e168732b2067606"
       }
     },
+    "navidadgamer": {
+      "outputs": {
+        "c/navidadgamer.webp": "eb2c84a50e45286e386ca10daf63b6d4e7dfc1d94e639280a44390ab01e3b956",
+        "c/navidadgamer_e.webp": "57346d5fbb15bfbdffbc00f27a4ead294c6e006ca52800e817a7d6be67823d60",
+        "c/navidadgamer_r.webp": "8351f78b209910b6a4e37f9680e32b8245245d38a7fd27f96dd6f6360e8290b2",
+        "c2/navidadgamer.webp": "ce73ca86f8a884995f15cdeaca3743d5f154c5e490c1a21b9d21a079115d5c81",
+        "c2/navidadgamer_e.webp": "6c4407f07476e0e12cd6749f6cc2d11ddece1de4ae876e1a8065296c7dc4d0f7",
+        "c2/navidadgamer_r.webp": "623f9351b65939288dcd0bea0e69e1dd5ac0c77ae30506a20b812949ec6d80bb",
+        "d/navidadgamer.webp": "981526612bbf53c2c974847ede93de0642f255355f904cd75bced729f2250e06"
+      },
+      "sources": {
+        "cartas/arte/navidadgamer.png": "4a7f54e72017df1f0fc67bb4e50965916b1612291262d1017a7f3d9b93b9592d",
+        "cartas/full/navidadgamer.jpg": "1e3017794c8155be913a79b5a1969cfbacc5408faa9faf3bd6b92ddcf75c1f48"
+      }
+    },
     "piccolovolution": {
       "outputs": {
         "c/piccolovolution.webp": "0399bf7aa11fb27924a7033775d1c91bcd4a71a9a6917369ab6a183cc7c499f7",
