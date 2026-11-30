@@ -1,12 +1,9 @@
-# Navidad Gamer · integración aislada
+# Navidad Gamer · decisiones aprobadas
 
-Estado: borrador, desactivado. No cambia index.html, inventarios, pool de producción ni Supabase. Base: main ecb20bb8c0b11a3176686bb1b58ad93517fa6fbc.
-
-- Subir los 20 WebP originales optimizados a assets/events/navidad-gamer/ con nombres del manifest.
-- Generar marcos/shells y entradas editoriales según el pipeline actual; conservar IDs de playeras, rarezas y seriales existentes.
-- Verificar la variante Full de navidadgamer (main presenta b/e/r; no se encontró Full). No duplicar ni sustituir las variantes anteriores.
-- Acordar packShare. Seleccionar el grupo después de determinar rareza; mantener los cinco slots y reglas actuales. Alinear servidor e invitado. No aplicar SQL de laboratorio ni migraciones sin revisar función desplegada y pruebas.
-- Cablear vista de evento en menú, anuncio una sola vez después de onboarding, colección separada, estado histórico post-evento. No alterar avance PLAYER 1 ni temporizadores.
-- Ejecutar regresión de cuentas, canje, sobres, sincronización, historial, Tier, Récords y fechas. Probar invitados y registrados en LAB existente antes de publicar. 
-
-Pruebas puras: node qa/navidad-gamer/rules.test.mjs. Este borrador no está conectado al juego ni desplegado.
+Evento: 1–31 dic 2026. Arte y UI aislados en esta rama; no modificar producción.
+- Banner de inicio + módulo en Home + sección de evento. Tejido navideño pixelado; carta Navidad Gamer como protagonista.
+- Álbum: integrar cartas en colección existente y rarezas existentes, no crear pestaña ni rareza Evento. No modificar progresión 25/25. Conservar las obtenidas después del cierre.
+- Hoodies: cinco IDs independientes, únicamente coleccionables; excluir de Tier, Reta, POP y Récords. Navidad Gamer sí participa en estas funciones. No duplicar sus claves existentes.
+- Cuatro variantes Navidad Gamer recuperadas desde arte-especial-navidadgamer-26nov. Legendary queda pendiente.
+- Preview: qa/navidad-gamer/index.html (servidor estático de la rama); cartas navideñas reales, espacios de hoodies aún sin binarios.
+- Pendientes: subir los 20 WebP, preparar marcos 960×1340, textos, UI real, pruebas y distribución coherente de sobres invitado/servidor. packShare sigue sin aprobar. No activar hasta QA.
