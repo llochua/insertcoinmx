@@ -1,0 +1,43 @@
+name: QA · Navidad Gamer — galería de cinco rarezas
+on:
+  push:
+    branches: ['lab/navidad-gamer-20261130']
+    paths:
+      - 'qa/navidad-gamer/**'
+      - 'qa/design-system/legendary/**'
+      - 'qa/design-system/legendary-lab.*'
+      - 'content/card-*.js'
+      - '.github/workflows/qa-navidad-card-gallery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/lab/navidad-gamer-20261130'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sintaxis y reglas aisladas
+        run: |
+          node --check qa/navidad-gamer/card-gallery-browsers.mjs
+          node qa/navidad-gamer/rules.test.mjs
+      - name: Navegador
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo 'ICMX_CHROME=true' >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Validar cinco rarezas y capturar navegador
+        run: node qa/navidad-gamer/card-gallery-browsers.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: navidad-gamer-cards-qa
+          path: qa-output/
+          if-no-files-found: ignore
