@@ -21,6 +21,24 @@ const region=(html,begin,end)=>{
  assert(a>=0&&b>a,'No se encontró región compartida '+begin);
  return html.slice(a,b);
 };
+/* Paridad funcional: el laboratorio no puede recuperar versiones antiguas
+   de Records o Reta. Las únicas diferencias permitidas en Records son
+   los textos y el indicador de evolución de la propuesta de popularidad. */
+const normalizeRecords=html=>html
+ .replace('>POPULARIDAD</button>','>POP</button>')
+ .replace('<span id="labRankHeader">RANK</span>','<span>RANK</span>');
+assert.equal(
+ normalizeRecords(region(LAB_HTML,'<section class="view" id="scores">','<section class="view" id="profile">')),
+ region(MAIN_HTML,'<section class="view" id="scores">','<section class="view" id="profile">'),
+ 'Records LAB debe partir de la versión vigente de main');
+assert.equal(
+ region(LAB_HTML,'<section class="view" id="torneo">','<section class="view" id="scores">'),
+ region(MAIN_HTML,'<section class="view" id="torneo">','<section class="view" id="scores">'),
+ 'Reta LAB: interfaz desfasada respecto a main');
+assert.equal(
+ region(LAB_HTML,'function retaValid(r,pool){','/* ---------- récords: marcador arcade'),
+ region(MAIN_HTML,'function retaValid(r,pool){','/* ---------- récords: marcador arcade'),
+ 'Reta LAB: lógica desfasada respecto a main');
 /* Conservar arte, colocación y CSS originales; el fondo en LAB ahora
    se mide del archivo y NO se compara con la paleta manual de main. */
 for(const [begin,end] of [
@@ -111,6 +129,26 @@ try{
   assert.equal(await page.locator('#torneo .reta-unlock').count(),0);
   assert.equal(await page.evaluate(()=>new Set(Object.keys(S.have).map(k=>designId(k))).size),8);
   await page.screenshot({path:'qa/screenshots/ui-lab-reta-8-'+width+'.png'});
+  assert.equal(await page.locator('#retaLeft').innerText(),'TOP');
+  assert.equal(await page.locator('#retaReroll').getAttribute('aria-label'),'Ver mi Top Insert');
+  await page.locator('#icmxLabToggle').click();
+  await page.locator('[data-lab-rank-board="ranked"]').click();
+  await page.locator('#scores.on').waitFor({state:'visible'});
+  assert.equal(await page.locator('#scores [data-record-view]').count(),2);
+  assert.equal(await page.locator('#scoreTopTitle').innerText(),'MÁS POPULARES');
+  assert.equal(await page.locator('#scoreRankColumn').innerText(),'CAMBIO');
+  assert.equal(await page.locator('#communityRankRows .lab-pop-row').count(),10);
+  for(const kind of ['up','down','same','new'])
+   assert.ok(await page.locator('#communityRankRows .is-'+kind).count(),'Falta estado '+kind);
+  assert.equal(await page.locator('#communityRankRows button').count(),0);
+  await page.screenshot({path:'qa/screenshots/ui-lab-popularidad-'+width+'.png'});
+  await page.locator('#icmxLabToggle').click();
+  await page.locator('[data-lab-rank-board="unranked"]').click();
+  assert.equal(await page.locator('#communityRankRows .lab-pop-row').count(),0);
+  await page.locator('#scores [data-record-view="pts"]').click();
+  assert.equal(await page.locator('#scoreRankColumn').innerText(),'PTS');
+  assert.equal(await page.locator('#scoreTopTitle').innerText(),'HIGH SCORES');
+
 
   await page.locator('#icmxLabToggle').click();
   await page.locator('[data-lab-action="home"]').click();
