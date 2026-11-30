@@ -42,7 +42,7 @@ test('valor y POP cambian como datos, con valores iniciales por rareza',()=>{
   assert.ok(base.some(x=>x.text==='—'));
   const special=api.makeLayers(sample,'r',{points:75,pop:43,assetRoot:'../'});
   assert.ok(special.some(x=>x.text==='Valor 75'));
-  assert.ok(special.some(x=>x.text==='43'));
+  assert.ok(special.some(x=>x.text==='#43'));
   assert.equal(api.pointsOf('f',{}),100);
 });
 test('un cambio editorial no afecta los assets, solo las capas',()=>{
@@ -74,7 +74,7 @@ test('POP respeta su caja con posición controlada Base y Full',()=>{
   for(const [variant,y] of [['b',155],['f',948]]){
     const layers=api.makeLayers(sample,variant,{pop:143,fullTotal:74});
     const pop=layers.find(x=>x.field==='pop');
-    assert.equal(pop.text,'143');
+    assert.equal(pop.text,'#143');
     assert.equal(pop.y,y);
     assert.equal(pop.align,'end');
     assert(pop.clipBox && pop.clipBox.y<=pop.y);
@@ -100,7 +100,7 @@ test('la Full conserva numeración independiente',()=>{
   const layers=api.makeLayers(sample,'f',{fullTotal:74,points:125,pop:90,assetRoot:'../'});
   assert.ok(layers.some(x=>x.text==='Carta F32/74'));
   assert.ok(layers.some(x=>x.text==='Valor 125'));
-  assert.ok(layers.some(x=>x.text==='90'));
+  assert.ok(layers.some(x=>x.text==='#90'));
 });
 test('rechaza ID, rareza y categoría desconocidos',()=>{
   assert.throws(()=>api.assertData({...sample,id:'../malicioso'},'b'),/ID/);

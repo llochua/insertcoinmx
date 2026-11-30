@@ -51,7 +51,7 @@ try{
     return {ok,sameSvg:svg===fx.querySelector('svg.icmx-data'),sameImg:img===document.getElementById('zImg'),
       sameSrc:src===img.src,pop:svg.querySelector('[data-icmx-field="pop"]').textContent,opacity:img.style.opacity};
    });
-   assert.deepEqual(values,{ok:true,sameSvg:true,sameImg:true,sameSrc:true,pop:'143',opacity:'1'});
+   assert.deepEqual(values,{ok:true,sameSvg:true,sameImg:true,sameSrc:true,pop:'#143',opacity:'1'});
    console.log('OK: POP updated without replacing or hiding image/SVG');
   }
   await page.locator('#zFx').click();
@@ -111,7 +111,7 @@ try{
  for(const row of results.slice(0,4)){
   assert.equal(row.error,null,JSON.stringify(row));
   assert.equal(row.svg,true,JSON.stringify(row));
-  assert.equal(row.pop,'143');
+  assert.equal(row.pop,'#143');
   assert.match(row.src,/\/cs\/|^cs\//);
   assert.equal(row.stars,row.v==='f'?3:row.v==='r'?2:row.v==='e'?1:0);
   assert.equal(row.footer,row.v==='f'?0:1);

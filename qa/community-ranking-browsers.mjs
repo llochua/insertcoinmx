@@ -39,6 +39,7 @@ async function open(identity,width){
   const send=(body,status=200)=>r.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(body)});
   if(req.method()==='OPTIONS')return send(null);
   if(path.endsWith('/icmx_community_aggregates'))return send(aggregates());
+  if(path.endsWith('/icmx_popularity_history'))return send({day:'2026-11-29',positions:{}});
   if(path.endsWith('/icmx_player_leaderboards'))return send({pts:[],cards:[],designs:[],duplicates:[],ratings:[]});
   if(path.endsWith('/icmx_community_vote')){
    const token=req.headers().authorization,person=token?.replace('Bearer test-','');
@@ -64,7 +65,7 @@ async function open(identity,width){
 try{
  const a=await open('alpha',390),b=await open('beta',1200),guest=await open(null,390);
  assert.equal(await a.getByRole('button',{name:'COLECCIONISTAS',exact:true}).getAttribute('aria-pressed'),'true');
- await a.getByRole('button',{name:'POP',exact:true}).click();
+ await a.getByRole('button',{name:'POPULARIDAD',exact:true}).click();
  assert.equal(await a.locator('#communityRankEmpty').isVisible(),true);
  assert.equal(await a.locator('#communityRankRows button').count(),0);
  await a.getByRole('button',{name:'COLECCIONISTAS',exact:true}).click();
@@ -105,14 +106,16 @@ try{
   const x=communityRanking?.state.aggregates.find(x=>x.id==='abuket');
   return x?.tiers.goty===1&&x?.tiers.ok===0&&x?.likes.total===0;
  });
- const expected=rankDesigns(aggregates()).find(x=>x.id==='abuket').score;
- await b.waitForFunction(v=>document.querySelector('#zFx svg.icmx-data [data-icmx-field="pop"]')?.textContent===String(v),expected);
+ const expected=rankDesigns(aggregates()).find(x=>x.id==='abuket').position;
+ await b.waitForFunction(v=>document.querySelector('#zFx svg.icmx-data [data-icmx-field="pop"]')?.textContent==='#'+String(v),expected);
  await a.locator('#zClose').click();await a.evaluate(()=>go('scores'));
- await a.getByRole('button',{name:'POP',exact:true}).click();
- await a.waitForFunction(v=>document.querySelector('#communityRankRows [data-design="abuket"] span:last-child')?.textContent===String(v),expected);
+ await a.getByRole('button',{name:'POPULARIDAD',exact:true}).click();
+ await a.waitForFunction(v=>document.querySelector('#communityRankRows [data-design="abuket"] span:first-child')?.textContent===String(v).padStart(2,'0'),expected);
+ assert.equal(await a.locator('#communityRankRows [data-design="abuket"] span:last-child').innerText(),'NUEVO');
+ assert.equal(await a.locator('#communityRankRows button').count(),0);
  for(const k of ['abuket_b','abuket_e','abuket_r']){
   await a.evaluate(k=>openCard(k),k);
-  await a.waitForFunction(v=>document.querySelector('#zFx svg.icmx-data [data-icmx-field="pop"]')?.textContent===String(v),expected);
+  await a.waitForFunction(v=>document.querySelector('#zFx svg.icmx-data [data-icmx-field="pop"]')?.textContent==='#'+String(v),expected);
   await a.locator('#zClose').click();
  }
  const publishedBeforeGuest=JSON.stringify(aggregates());
@@ -124,7 +127,7 @@ try{
  await mkdir('qa/screenshots',{recursive:true});
  await a.screenshot({path:'qa/screenshots/global-pop-mobile.png',fullPage:true});
  await b.locator('#zClose').click();await b.evaluate(()=>go('scores'));
- await b.getByRole('button',{name:'POP',exact:true}).click();
+ await b.getByRole('button',{name:'POPULARIDAD',exact:true}).click();
  await b.screenshot({path:'qa/screenshots/global-pop-desktop.png',fullPage:true});
  assert.deepEqual(errors,[]);console.log('PASS: two authenticated browser identities, reaction replacement/retraction, shared POP, guest local-only, inventory preserved');
 }finally{await Promise.allSettled(contexts.map(c=>c.close()));await browser.close();await new Promise(r=>server.close(r));}

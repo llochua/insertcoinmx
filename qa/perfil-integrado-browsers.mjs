@@ -49,6 +49,8 @@ async function device(signed){
    const url=route.request().url();
    if(url.includes('/rest/v1/rpc/icmx_player_leaderboards'))
     return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({pts:[],cards:[],designs:[],duplicates:[],ratings:[]})});
+   if(url.includes('/rest/v1/rpc/icmx_community_aggregates'))return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'[]'});
+   if(url.includes('/rest/v1/rpc/icmx_popularity_history'))return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'null'});
    unexpectedRemote.push(url);return route.abort();
   });
  const page=await context.newPage();
@@ -64,6 +66,11 @@ async function device(signed){
  // El juego siempre abre en su pantalla START; entrar primero como jugador real.
  await page.locator('#title .tstart').click();
  await page.locator('#title.on').waitFor({state:'hidden'});
+ // Completar el onboarding vigente, en vez de intentar atravesar el modal.
+ if(await page.locator('#onb.on').isVisible()){
+  for(let step=0;step<3;step++)await page.locator('#onNext').click();
+  await page.locator('#onb').waitFor({state:'hidden'});
+ }
  await page.locator('#home .home-player-card').click();
  await page.locator('#profile.on').waitFor();
  return {context,page};

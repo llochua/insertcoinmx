@@ -47,3 +47,11 @@ test('votes send only the action and derive POP from aggregated server response'
  assert.deepEqual(calls[0],['icmx_community_vote',{p_design:'a',p_channel:'tier',p_value:1}]);
  assert.equal(calls[1][0],'icmx_community_aggregates');
 });
+
+test('histórico ausente nunca inventa variaciones; histórico real muestra los cuatro estados',async()=>{
+ const rows=[{id:'a',tiers:{goty:50}},{id:'b',tiers:{goty:20}},{id:'c',tiers:{goty:10}},{id:'d',tiers:{goty:3}}];
+ const c=createCommunityRanking({request:async()=>rows,historyRequest:async()=>({day:'2026-11-29',positions:{a:2,b:2,c:1}})});
+ await c.refresh();assert.deepEqual(c.state.rows.map(r=>r.trend.kind),['up','same','down','new']);
+ const d=createCommunityRanking({request:async()=>rows,historyRequest:async()=>{throw Error('missing history')}});
+ await d.refresh();assert.equal(d.state.status,'ready');assert.ok(d.state.rows.every(r=>r.trend.kind==='unknown'));
+});

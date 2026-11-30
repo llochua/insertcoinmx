@@ -39,6 +39,7 @@ jobs:
           node qa/community-pop-supabase-local.mjs --closed
           psql -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "update private_community.release_gate set enabled=true where key='community_pop'"
           node qa/community-pop-supabase-local.mjs
+          psql -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 -f qa/popularity-history-local.sql
       - name: Destruir entorno desechable
         if: always()
         run: |
