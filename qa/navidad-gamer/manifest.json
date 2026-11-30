@@ -63,11 +63,10 @@
     "verifiedVariants": [
       "b",
       "e",
-      "r"
-    ],
-    "pendingVerification": [
+      "r",
       "f"
-    ]
+    ],
+    "pendingVerification": []
   },
   "packShare": null,
   "countsForOriginalProgress": false,
