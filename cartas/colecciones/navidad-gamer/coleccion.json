@@ -1,0 +1,24 @@
+{
+  "id": "navidad-gamer",
+  "nombre": "Navidad Gamer",
+  "etiqueta_pie": "Colección",
+  "plantilla": "hoodie-v4",
+  "estado": "Propuesta · revisar",
+  "evento": { "activo": false, "inicio": "2026-12-01", "fin": "2026-12-31" },
+  "_numeracion": "Pendiente de aprobación. Si un diseño trae \"numero\" (p. ej. \"02/06\"), el pie dice «Colección 02/06»; con null dice «Colección».",
+  "disenos": [
+    {
+      "id": "hyrule",
+      "nombre": "Hyrule Hoodie",
+      "categoria": "GAMER",
+      "historia": "The Wrong Hero",
+      "numero": null,
+      "cartas": {
+        "b": { "fuente": "hyrule_b.jpg", "arte": "arte/hyrule_b.webp", "encuadre": "50% 10%", "subtitulo": "Colección de temporada" },
+        "e": { "fuente": "hyrule_e.png", "arte": "arte/hyrule_e.webp", "encuadre": "50% 16%", "capitulo": "01", "titulo": "La espada" },
+        "r": { "fuente": "hyrule_r.png", "arte": "arte/hyrule_r.webp", "encuadre": "50% 18%", "capitulo": "02", "titulo": "Las gallinas" },
+        "f": { "fuente": "hyrule_f.png", "arte": "arte/hyrule_f.webp", "encuadre": "50% 28%", "capitulo": "03", "titulo": "El guardián" }
+      }
+    }
+  ]
+}

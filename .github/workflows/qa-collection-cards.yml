@@ -1,0 +1,45 @@
+name: QA · Cartas de colección (hoodie-v4)
+on:
+  pull_request:
+    paths:
+      - 'cartas/colecciones/**'
+      - 'content/card-renderer.js'
+      - 'content/card-data-adapter.js'
+      - 'content/collection-card.css'
+      - 'content/collection-card-fx.js'
+      - 'qa/design-system/colecciones.html'
+      - 'qa/collection-card*.mjs'
+      - '.github/workflows/qa-collection-cards.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  colecciones:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validar datos y manifiesto
+        run: |
+          python -m pip install pillow
+          python cartas/colecciones/construir.py --validar
+          node --check content/collection-card-fx.js
+          node --test qa/collection-card.test.mjs qa/card-renderer.test.mjs qa/card-data-adapter.test.mjs
+      - name: Instalar navegador
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: LAB · 4 rarezas, datos dinámicos y fidelidad con la V4
+        run: node qa/collection-card-browsers.mjs
+      - name: Adjuntar capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cartas-coleccion
+          path: qa/screenshots/colecciones/

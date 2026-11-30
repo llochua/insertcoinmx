@@ -1,0 +1,10 @@
+{
+  "_doc": "Configuración de rarezas de las cartas de colección. Letras y valores = los del álbum (ICMX_CARD_RENDERER.VARIANTS / DEFAULT_POINTS). No cambiar sin autorización: protegen progreso y PTS.",
+  "orden": ["b", "e", "r", "f"],
+  "rarezas": {
+    "b": { "clave": "comun",    "nombre": "Común",         "marca": "punto",    "estrellas": 0, "valor": 10,  "material": "tejido",   "acento": "#FFD400", "efectos": ["reflejo"] },
+    "e": { "clave": "holo",     "nombre": "Holo",          "marca": "estrella", "estrellas": 1, "valor": 25,  "material": "holo",     "acento": "#9FF0DC", "efectos": ["reflejo", "bandas-iridiscentes", "barrido-iridiscente"] },
+    "r": { "clave": "dorada",   "nombre": "Dorada",        "marca": "estrella", "estrellas": 2, "valor": 50,  "material": "oro",      "acento": "#F6D27A", "efectos": ["brillo-dorado", "destellos"] },
+    "f": { "clave": "especial", "nombre": "Arte Especial", "marca": "estrella", "estrellas": 3, "valor": 100, "material": "a-sangre", "acento": "#FFD400", "efectos": ["brillitos", "destellos"] }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "_doc": "Generado por cartas/colecciones/construir.py. No editar a mano.",
+  "plantilla": "hoodie-v4",
+  "total": 4,
+  "cartas": [
+    {
+      "clave": "navidad-gamer/hyrule/b",
+      "coleccion": "navidad-gamer",
+      "diseno": "hyrule",
+      "rareza": "b",
+      "nombre_rareza": "Común",
+      "valor": 10,
+      "arte": "cartas/colecciones/navidad-gamer/arte/hyrule_b.webp",
+      "ancho": 896,
+      "alto": 1344,
+      "sha256": "ee4b10ef90228175583c9b26934fe732f59ff47a544e273b600c15e62350613b"
+    },
+    {
+      "clave": "navidad-gamer/hyrule/e",
+      "coleccion": "navidad-gamer",
+      "diseno": "hyrule",
+      "rareza": "e",
+      "nombre_rareza": "Holo",
+      "valor": 25,
+      "arte": "cartas/colecciones/navidad-gamer/arte/hyrule_e.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "0daacf167d1bf506eb27206bd8d95ba4b857471d6711452f4c37bf28b78c2bf7"
+    },
+    {
+      "clave": "navidad-gamer/hyrule/r",
+      "coleccion": "navidad-gamer",
+      "diseno": "hyrule",
+      "rareza": "r",
+      "nombre_rareza": "Dorada",
+      "valor": 50,
+      "arte": "cartas/colecciones/navidad-gamer/arte/hyrule_r.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "a3adfffaf29ec5e18ab5bb73eeff7e1a70bd7a084182035f3561cf4aac551754"
+    },
+    {
+      "clave": "navidad-gamer/hyrule/f",
+      "coleccion": "navidad-gamer",
+      "diseno": "hyrule",
+      "rareza": "f",
+      "nombre_rareza": "Arte Especial",
+      "valor": 100,
+      "arte": "cartas/colecciones/navidad-gamer/arte/hyrule_f.webp",
+      "ancho": 1024,
+      "alto": 1536,
+      "sha256": "f077b26356ea3d3e6f382e5bb1d1f828567cffb2c1ffcf2c42f058677f17f170"
+    }
+  ]
+}

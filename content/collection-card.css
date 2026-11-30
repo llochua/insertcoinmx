@@ -1,0 +1,103 @@
+/* Insert Coin MX · Cartas de colección · plantilla hoodie-v4
+ * Referencia aprobada: Hyrule Hoodie V4 (30 nov 2026). Especificación: cartas/colecciones/SISTEMA.md
+ * Este archivo es PLANTILLA + MATERIALES + EFECTOS. No contiene datos: los textos y valores los dibuja
+ * ICMX_CARD_RENDERER.createCollection en SVG; la ilustración es un WebP limpio.
+ * Medidas en cqw: 1cqw = 1 % del ancho de la carta (maqueta de 480 px → 1cqw = 4.8 px).
+ */
+@property --mx{syntax:'<percentage>';inherits:true;initial-value:50%}
+@property --my{syntax:'<percentage>';inherits:true;initial-value:30%}
+@keyframes icmx-cc-orbita{0%{--mx:18%;--my:22%}25%{--mx:82%;--my:30%}50%{--mx:70%;--my:72%}75%{--mx:24%;--my:60%}100%{--mx:18%;--my:22%}}
+@keyframes icmx-cc-barrido{0%{transform:translateX(-120%) rotate(18deg)}55%,100%{transform:translateX(220%) rotate(18deg)}}
+@keyframes icmx-cc-iri{to{background-position:200% 0,0 0,0 0}}
+@keyframes icmx-cc-bandas{to{background-position:50cqw 0,0 0}}
+@keyframes icmx-cc-destello{0%,100%{opacity:0;transform:scale(.3) rotate(0)}45%{opacity:1;transform:scale(1) rotate(45deg)}70%{opacity:0;transform:scale(.5) rotate(90deg)}}
+@keyframes icmx-cc-brillitos-a{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes icmx-cc-brillitos-b{0%,100%{opacity:.15}50%{opacity:1}}
+
+/* ── Carta ── */
+.icmx-dynamic-card.icmx-cc{
+  --rx:0deg;--ry:0deg;--on:0;
+  container-type:inline-size;position:relative;isolation:isolate;overflow:hidden;
+  width:100%;aspect-ratio:960/1340;margin:0;border-radius:5%/3.582%;background:#0b0a10;
+  font-family:AV,"Avenir Next",sans-serif;
+  box-shadow:0 2px 0 #ffffff14 inset,0 40px 70px -30px #000,0 16px 30px -18px #000c;
+  transform:perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition:transform .18s ease-out;animation:icmx-cc-orbita 11s ease-in-out infinite;
+  touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.icmx-cc>.icmx-cc-marco{position:absolute;inset:0;z-index:0}
+.icmx-cc>.icmx-cc-ventana{position:absolute;inset:2.5cqw;border-radius:2.9167cqw;overflow:hidden;z-index:1;background:#0b0a10;
+  box-shadow:0 0 0 .2083cqw #00000080,0 0 0 .5208cqw var(--cc-filo,#ffffff30)}
+.icmx-cc .icmx-cc-arte{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.icmx-cc .icmx-cc-techo{position:absolute;inset:0;background:linear-gradient(180deg,#0a090e66 0,#0a090e00 18%)}
+.icmx-cc .icmx-cc-velo{position:absolute;inset:0;background:linear-gradient(180deg,#0a090e00 0%,#0a090e00 54%,#0a090e38 63%,#0a090e9e 74%,#0a090ed9 85%,#0a090ef2 100%)}
+.icmx-cc>.icmx-cc-fx,.icmx-cc>.icmx-cc-fx2,.icmx-cc>.icmx-cc-fx3{position:absolute;inset:0;z-index:3;pointer-events:none}
+.icmx-dynamic-card.icmx-cc>.icmx-data{z-index:4}
+.icmx-cc .icmx-cc-acento{fill:var(--cc-acento)}
+.icmx-cc>.icmx-cc-efectos{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.icmx-cc>.icmx-cc-brillo{position:absolute;inset:0;z-index:6;pointer-events:none;mix-blend-mode:soft-light;
+  opacity:calc(.25 + var(--on)*.45);background:radial-gradient(circle at var(--mx) var(--my),#ffffffcc 0,#ffffff00 46%)}
+.icmx-cc .icmx-cc-barrido{position:absolute;top:-20%;bottom:-20%;left:0;width:34%;mix-blend-mode:overlay;
+  background:linear-gradient(90deg,#fff0,#ffffff70,#fff0);animation:icmx-cc-barrido 7s cubic-bezier(.45,0,.2,1) infinite}
+.icmx-cc .icmx-cc-destello{position:absolute;width:2.9167cqw;height:2.9167cqw;
+  background:url(../cartas/colecciones/plantilla/destello.svg) center/contain no-repeat;
+  animation:icmx-cc-destello 3.2s ease-in-out infinite;filter:drop-shadow(0 0 .8333cqw #fff8d0)}
+
+/* ── Común ● · borde rojo tejido, filo crema, reflejo ── */
+.icmx-cc[data-variant="b"]{--cc-acento:#FFD400;--cc-filo:#f3e3bf}
+.icmx-cc[data-variant="b"]>.icmx-cc-marco{background:
+  url(../cartas/colecciones/plantilla/tejido.svg) 0 0/2.5cqw 2.0833cqw,
+  linear-gradient(160deg,#b3202d,#8a1622 55%,#6e101b)}
+
+/* ── Holo ★ · lámina iridiscente con cuadros, bandas de arcoíris ── */
+.icmx-cc[data-variant="e"]{--cc-acento:#9ff0dc;--cc-filo:#ffffffb0}
+.icmx-cc[data-variant="e"]>.icmx-cc-marco{background:
+  url(../cartas/colecciones/plantilla/cuadros.svg) 0 0/1.6667cqw 1.6667cqw,
+  linear-gradient(115deg,#ffb3e1,#ffe9a3,#b5ffd6,#a6e6ff,#d6bbff,#ffb3e1,#ffe9a3,#b5ffd6) 0 0/200% 100%,#dfe9e6;
+  background-blend-mode:soft-light,normal,normal;animation:icmx-cc-iri 9s linear infinite}
+.icmx-cc[data-variant="e"]>.icmx-cc-fx{mix-blend-mode:color-dodge;opacity:.3;
+  background:repeating-linear-gradient(115deg,#ff5fcf 0 .625cqw,#0000 .625cqw 2.5cqw,#5fffd2 2.5cqw 3.125cqw,#0000 3.125cqw 5cqw,#ffe15f 5cqw 5.625cqw,#0000 5.625cqw 7.5cqw,#7fb6ff 7.5cqw 8.125cqw,#0000 8.125cqw 10cqw),
+   linear-gradient(115deg,#ff9be0,#fff0a0,#9dffcf,#8fd8ff,#d2a8ff,#ff9be0) 0 0/300% 100%;
+  background-blend-mode:screen;animation:icmx-cc-bandas 6s linear infinite;
+  -webkit-mask:radial-gradient(circle at var(--mx) var(--my),#000 0,#0009 26%,#0003 55%,#0001 100%);
+  mask:radial-gradient(circle at var(--mx) var(--my),#000 0,#0009 26%,#0003 55%,#0001 100%)}
+.icmx-cc[data-variant="e"]>.icmx-cc-fx2{mix-blend-mode:soft-light;opacity:.4;
+  -webkit-mask:linear-gradient(#000 0 68%,#0003 82%);mask:linear-gradient(#000 0 68%,#0003 82%);
+  background:linear-gradient(calc(120deg + var(--ry)*4),#0000 20%,#ff8ad8 38%,#ffe27a 46%,#8dffb6 54%,#7ad8ff 62%,#0000 80%) var(--mx) 0/260% 100%}
+
+/* ── Dorada ★★ · oro cepillado, brillo que corre ── */
+.icmx-cc[data-variant="r"]{--cc-acento:#f6d27a;--cc-filo:#fff1c4}
+.icmx-cc[data-variant="r"]>.icmx-cc-marco{background:
+  url(../cartas/colecciones/plantilla/cepillado.svg) 0 0/50cqw 50cqw,
+  linear-gradient(135deg,#7a520f 0%,#d9a83f 18%,#fff0b4 32%,#c8942f 46%,#f3d27c 62%,#9c6c1c 80%,#e8c160 100%);
+  background-blend-mode:overlay}
+.icmx-cc[data-variant="r"]>.icmx-cc-marco::after{content:"";position:absolute;inset:0;mix-blend-mode:overlay;
+  background:linear-gradient(112deg,#0000 calc(var(--mx) - 18%),#ffffffd0 var(--mx),#0000 calc(var(--mx) + 18%))}
+.icmx-cc[data-variant="r"]>.icmx-cc-fx{mix-blend-mode:overlay;opacity:.85;
+  background:linear-gradient(calc(112deg + var(--ry)*3),#0000 0%,#0000 calc(var(--mx) - 22%),#ffe7a0 calc(var(--mx) - 4%),#fff7dc var(--mx),#ffd36b calc(var(--mx) + 6%),#0000 calc(var(--mx) + 24%),#0000 100%)}
+.icmx-cc[data-variant="r"]>.icmx-cc-fx2{mix-blend-mode:soft-light;opacity:.45;
+  background:radial-gradient(120% 80% at var(--mx) var(--my),#ffdc85 0,#c8942f00 60%)}
+
+/* ── Arte Especial ★★★ · a sangre, brillitos ── */
+.icmx-cc[data-variant="f"]{--cc-acento:#FFD400}
+.icmx-cc[data-variant="f"]>.icmx-cc-marco{background:#0b0a10}
+.icmx-cc[data-variant="f"]>.icmx-cc-ventana{inset:0;border-radius:0;box-shadow:none}
+.icmx-cc[data-variant="f"]>.icmx-cc-fx,.icmx-cc[data-variant="f"]>.icmx-cc-fx2{mix-blend-mode:screen;
+  -webkit-mask:radial-gradient(circle at var(--mx) var(--my),#000 0,#000c 30%,#0006 65%,#0003 100%),linear-gradient(#000 0 66%,#0000 80%);
+  -webkit-mask-composite:source-in;
+  mask:radial-gradient(circle at var(--mx) var(--my),#000 0,#000c 30%,#0006 65%,#0003 100%),linear-gradient(#000 0 66%,#0000 80%);
+  mask-composite:intersect}
+.icmx-cc[data-variant="f"]>.icmx-cc-fx{animation:icmx-cc-brillitos-a 1.8s ease-in-out infinite;background-size:13.3333cqw 16.25cqw;
+  background-image:radial-gradient(.5cqw .5cqw at 12% 18%,#fff,#0000),radial-gradient(.3333cqw .3333cqw at 33% 41%,#fff,#0000),
+   radial-gradient(.625cqw .625cqw at 71% 23%,#fff8d8,#0000),radial-gradient(.375cqw .375cqw at 86% 52%,#fff,#0000),
+   radial-gradient(.5cqw .5cqw at 55% 63%,#fff,#0000),radial-gradient(.3333cqw .3333cqw at 22% 80%,#fff,#0000),
+   radial-gradient(.4167cqw .4167cqw at 92% 88%,#ffeeb0,#0000)}
+.icmx-cc[data-variant="f"]>.icmx-cc-fx2{animation:icmx-cc-brillitos-b 2.3s ease-in-out infinite;background-size:11.25cqw 12.9167cqw;
+  background-image:radial-gradient(.375cqw .375cqw at 6% 64%,#fff,#0000),radial-gradient(.5417cqw .5417cqw at 44% 12%,#fff6d0,#0000),
+   radial-gradient(.3333cqw .3333cqw at 63% 35%,#fff,#0000),radial-gradient(.4583cqw .4583cqw at 80% 76%,#fff,#0000),
+   radial-gradient(.3333cqw .3333cqw at 27% 48%,#fff,#0000),radial-gradient(.4375cqw .4375cqw at 97% 14%,#fff,#0000)}
+.icmx-cc[data-variant="f"]>.icmx-cc-fx3{mix-blend-mode:overlay;opacity:.5;
+  background:radial-gradient(circle at var(--mx) var(--my),#fff4c0 0,#0000 32%)}
+
+@media (prefers-reduced-motion:reduce){
+  .icmx-cc,.icmx-cc *,.icmx-cc>*{animation:none!important}
+}
