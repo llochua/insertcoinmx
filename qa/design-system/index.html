@@ -512,6 +512,37 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tray .h{font:600 12px AV!important;color:rgba(255,255,255,.7)!important;margin-bottom:10px!important}
 .chip{border-radius:5px!important;box-shadow:0 4px 10px rgba(0,0,0,.45)}
 #tier .chip{width:58px;aspect-ratio:4/5}#tier .chip img{object-fit:cover}
+ /* LAB: navegación y clasificación independientes. */
+ #tier .board{min-height:0;overscroll-behavior:contain}
+ #tier .tier-progress{flex:none;padding:0 16px 10px;display:flex;flex-direction:column;gap:6px;font:600 12px AV,system-ui,sans-serif;color:#d9d5ed}
+ #tier .tier-progress-line{display:flex;justify-content:space-between;align-items:center;gap:8px}
+ #tier .tier-progress-track{height:5px;border-radius:4px;background:#ffffff1c;overflow:hidden}
+ #tier .tier-progress-fill{height:100%;background:#FFD400;border-radius:4px;transition:width .18s}
+ #tier .trow .lab{width:66px!important;font-size:12px!important}
+ #tier .trow .z{min-width:0;align-content:flex-start}
+ #tier .chip{border:0;padding:0;background:#17152b;touch-action:pan-y;position:relative}
+ #tier .chip.sel{outline:2px solid #FFD400;outline-offset:1px}
+ #tier .chip:focus-visible,#tier .tier-nav:focus-visible,#tier .tier-rate:focus-visible,#tier .tier-action:focus-visible{outline:2px solid #FFD400;outline-offset:2px}
+ #tier .tray{flex:none;padding:10px 12px max(12px,env(safe-area-inset-bottom))!important}
+ #tier .tray .h{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px!important}
+ #tier .tier-carousel{display:flex;align-items:center;gap:6px;min-width:0}
+ #tier .tray .z{flex:1;min-width:0;min-height:0;padding:4px 3px 6px;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
+ #tier .tray .z::-webkit-scrollbar{display:none}
+ #tier .tray .chip{width:76px;touch-action:pan-x}
+ #tier .tier-nav{flex:none;width:36px;height:44px;border:1px solid #ffffff30;border-radius:8px;background:#ffffff0b;color:white;display:grid;place-items:center}
+ #tier .tier-nav svg{width:18px;height:18px}
+ #tier .tier-nav:disabled{opacity:.3}
+ #tier .tier-current{display:flex;align-items:center;gap:8px;margin:5px 0 7px;min-height:32px}
+ #tier .tier-current-name{flex:1;min-width:0;font:700 12px AV,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+ #tier .tier-action{font:700 12px AV,system-ui,sans-serif;min-height:34px;padding:5px 9px;border:1px solid #ffffff36;border-radius:8px;background:#ffffff0b;color:#fff}
+ #tier .tier-rate-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ #tier .tier-rate{min-height:42px;border:2px solid transparent;border-radius:8px;font:800 12px AV,system-ui,sans-serif;color:#171323}
+ #tier .tier-rate[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 1px #FFD400}
+ #tier .tier-rate:disabled,#tier .tier-action:disabled{opacity:.35}
+ #tier [hidden]{display:none!important}
+ @media(max-height:680px){#tier .tray .chip{width:62px}#tier .tier-current{margin:2px 0 4px}#tier .tier-progress{padding-bottom:6px}#tier .tier-rate{min-height:38px}}
+
+
 /* récords */
 .tbl{font:700 15px AV!important}.tbl .r{padding:13px 8px!important;border-bottom:1px solid rgba(255,255,255,.08)!important;border-radius:8px}
 .tbl .r span:nth-child(1){color:rgba(255,255,255,.4)}.tbl .r span:nth-child(2){font:12px PX;letter-spacing:.15em;align-self:center}
@@ -2306,6 +2337,7 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
    <button type="button" data-lab-seed="8">Reta · 8 diseños</button>
    <button type="button" data-lab-action="profile">Perfil</button>
    <button type="button" data-lab-action="album">Álbum</button>
+   <button type="button" data-lab-action="tier">Tier · Mi colección</button>
    <button type="button" data-lab-pop="ranked">Popularidad · con votos</button>
    <button type="button" data-lab-pop="unranked">Popularidad · sin votos</button>
    <button type="button" data-lab-level-seed="0">Álbum · 0/25</button>
@@ -2377,8 +2409,18 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
 </section>
 <section class="view" id="tier">
  <div class="top"><button class="vback" data-home aria-label="Menú"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h1 class="vt">Tier</h1><span class="sp"></span><button class="btn y" id="tShare">Compartir</button><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></div>
+ <div class="tier-progress"><div class="tier-progress-line"><span>Diseños clasificados</span><span id="tProgressText" aria-live="polite"></span></div><div class="tier-progress-track"><div class="tier-progress-fill" id="tProgressFill"></div></div></div>
  <div class="board" id="tBoard"></div>
- <div class="tray"><div class="h" id="tHint"></div><div class="z" id="tTray"></div></div>
+ <div class="tray">
+  <div class="h"><span>Por clasificar</span><span id="tHint"></span></div>
+  <div class="tier-carousel" id="tCarousel">
+   <button type="button" class="tier-nav" id="tPrev" aria-label="Diseños anteriores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+   <div class="z" id="tTray"></div>
+   <button type="button" class="tier-nav" id="tNext" aria-label="Más diseños"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+  <div class="tier-current"><span id="tCurrent" class="tier-current-name" aria-live="polite"></span><button class="tier-action" type="button" id="tView">Ver carta</button><button class="tier-action" type="button" id="tClear" hidden>Quitar</button></div>
+  <div class="tier-rate-grid" id="tRates" aria-label="Clasificar diseño seleccionado"></div>
+ </div>
 </section>
 <section class="view" id="torneo">
  <div class="top"><button class="vback" data-home aria-label="Menú"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h1 class="vt">Reta</h1><span class="sp"></span><button type="button" id="retaReroll" class="reta-reroll" aria-label="Cambiar retadores" title="Cambiar retadores"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><b id="retaLeft">3</b></button><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></div><div id="vRound" style="justify-content:center;padding:0 12px 6px"></div>
@@ -4177,19 +4219,65 @@ $('zoom').addEventListener('close',()=>{
 /* ---------- tier ---------- */
 const mine=()=>CARDS.filter(c=>S.have[c.k]);
 const tierKeys=()=>[...new Set(mine().map(c=>c.d))].map(k=>({k}));
-function renderTier(){const m=tierKeys();$('tBoard').innerHTML=TN.map((n,i)=>`<div class="trow" data-r="${i}"><div class="lab" style="background:${TC[i]}">${n}</div><div class="z">${m.filter(c=>S.rate[c.k]===i).map(c=>`<div class="chip" data-k="${c.k}"><img src="${artOf(c.k)}"></div>`).join('')}</div></div>`).join('');
- const t=m.filter(c=>S.rate[c.k]===undefined);$('tTray').innerHTML=t.map(c=>`<div class="chip" data-k="${c.k}"><img src="${artOf(c.k)}"></div>`).join('');
- $('tHint').textContent=t.length?'ARRASTRA CADA PLAYERA A SU NIVEL ('+t.length+')':'ARRASTRA PARA CAMBIAR · TOCA PARA VERLA'}
-(()=>{let d=null;
-const tz=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&(el.closest('.trow')||el.closest('.tray'))};
-const mark=t=>{document.querySelectorAll('#tier .hot').forEach(x=>x.classList.remove('hot'));if(t)t.classList.add('hot')};
-$('tier').addEventListener('pointerdown',e=>{const ch=e.target.closest('.chip');if(!ch)return;e.preventDefault();d={ch,k:ch.dataset.k,x:e.clientX,y:e.clientY,g:null,id:e.pointerId};try{$('tier').setPointerCapture(e.pointerId)}catch(_){}});
-$('tier').addEventListener('pointermove',e=>{if(!d)return;if(!d.g){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;const r=d.ch.getBoundingClientRect();d.g=d.ch.cloneNode(true);d.g.className='chip ghost';d.g.style.width=r.width*1.4+'px';document.body.appendChild(d.g);d.ch.style.opacity=.25;beep(660,.03)}
+let tierSelected=null;
+const tierName=k=>cardFor(k)?.n||k;
+const tierPending=m=>m.filter(c=>S.rate[c.k]===undefined);
+function tierChip(c){return '<button type="button" class="chip" data-k="'+c.k+'"><img src="'+artOf(c.k)+'" alt="" loading="lazy" draggable="false"></button>'}
+function tierArrows(){const el=$('tTray');$('tPrev').disabled=el.scrollLeft<=2;$('tNext').disabled=el.scrollLeft+el.clientWidth>=el.scrollWidth-2}
+function tierSelect(k){
+ tierSelected=k;
+ document.querySelectorAll('#tier .chip[data-k]').forEach(ch=>{const on=ch.dataset.k===k;ch.classList.toggle('sel',on);ch.setAttribute('aria-pressed',String(on));ch.setAttribute('aria-label',tierName(ch.dataset.k))});
+ $('tCurrent').textContent=k?tierName(k):'No hay diseños por clasificar';
+ $('tView').disabled=!k;$('tClear').hidden=!k||S.rate[k]===undefined;
+ $('tRates').querySelectorAll('button').forEach(b=>{b.disabled=!k;b.setAttribute('aria-pressed',String(!!k&&S.rate[k]===+b.dataset.r))});
+}
+function renderTier(){
+ const m=tierKeys(),t=tierPending(m),tray=$('tTray'),board=$('tBoard'),sx=tray.scrollLeft,sy=board.scrollTop;
+ if(!m.some(c=>c.k===tierSelected))tierSelected=t[0]?.k||null;
+ board.innerHTML=TN.map((n,i)=>'<div class="trow" data-r="'+i+'"><div class="lab" style="background:'+TC[i]+'">'+n+'</div><div class="z">'+m.filter(c=>S.rate[c.k]===i).map(tierChip).join('')+'</div></div>').join('');
+ tray.innerHTML=t.map(tierChip).join('');
+ $('tHint').textContent=t.length+' pendientes';$('tCarousel').hidden=!t.length;
+ $('tProgressText').textContent=(m.length-t.length)+' / '+m.length;
+ $('tProgressFill').style.width=(m.length?(m.length-t.length)/m.length*100:0)+'%';
+ tierSelect(tierSelected);tray.scrollLeft=sx;board.scrollTop=sy;tierArrows();requestAnimationFrame(tierArrows);
+}
+function tierRevealSelected(){
+ const el=$('tTray'),ch=[...el.querySelectorAll('.chip')].find(c=>c.dataset.k===tierSelected);if(!ch)return;
+ const a=el.getBoundingClientRect(),b=ch.getBoundingClientRect();
+ if(b.left<a.left+2)el.scrollLeft-=a.left+4-b.left;else if(b.right>a.right-2)el.scrollLeft+=b.right-a.right+4;tierArrows();
+}
+function tierApply(k,r){
+ if(!k)return;syncIn();
+ if(!tierKeys().some(c=>c.k===k)){renderTier();return}
+ const old=S.rate[k],pending=tierPending(tierKeys()),idx=pending.findIndex(c=>c.k===k);
+ if((r===null&&old===undefined)||(r!==null&&old===r))return;
+ if(r===null)delete S.rate[k];else S.rate[k]=r;
+ const saved=save();
+ if(saved)communityVote(k,'tier',S.rate[k]??null);
+ beep(r===null?330:[1319,1047,784,523][r],.08);
+ const next=tierPending(tierKeys());
+ tierSelected=idx>=0&&r!==null?(next[Math.min(idx,next.length-1)]?.k||null):k;
+ renderTier();tierRevealSelected();
+}
+$('tRates').innerHTML=TN.map((n,i)=>'<button class="tier-rate" type="button" data-r="'+i+'" style="background:'+TC[i]+'" aria-pressed="false">'+n+'</button>').join('');
+$('tRates').onclick=e=>{const b=e.target.closest('[data-r]');if(b)tierApply(tierSelected,+b.dataset.r)};
+$('tClear').onclick=()=>tierApply(tierSelected,null);
+$('tView').onclick=()=>{if(tierSelected)openCard(tierSelected)};
+$('tPrev').onclick=()=>$('tTray').scrollBy({left:-Math.max(80,$('tTray').clientWidth-40),behavior:'smooth'});
+$('tNext').onclick=()=>$('tTray').scrollBy({left:Math.max(80,$('tTray').clientWidth-40),behavior:'smooth'});
+$('tTray').addEventListener('scroll',tierArrows,{passive:true});
+window.addEventListener('resize',()=>{if(cur==='tier')tierArrows()});
+(()=>{let d=null,suppressClickUntil=0;
+ const tier=$('tier');
+ const tz=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&(el.closest('#tier .trow')||el.closest('#tier .tray'))};
+ const mark=t=>{document.querySelectorAll('#tier .hot').forEach(x=>x.classList.remove('hot'));if(t)t.classList.add('hot')};
+ tier.addEventListener('click',e=>{const ch=e.target.closest('.chip');if(!ch||Date.now()<suppressClickUntil)return;tierSelect(ch.dataset.k)});
+ tier.addEventListener('pointerdown',e=>{const ch=e.target.closest('.chip');if(!ch||!e.isPrimary||e.button!==0)return;if(e.pointerType==='touch'&&!ch.closest('#tTray'))return;d={ch,k:ch.dataset.k,x:e.clientX,y:e.clientY,g:null,id:e.pointerId,touch:e.pointerType==='touch'}});
+ window.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.g){if(Math.hypot(dx,dy)<10)return;if(d.touch&&Math.abs(dx)>=Math.abs(dy)){d=null;return}const r=d.ch.getBoundingClientRect();d.g=d.ch.cloneNode(true);d.g.className='chip ghost';d.g.style.width=r.width*1.2+'px';d.g.style.height=r.height*1.2+'px';d.g.style.padding='0';d.g.style.border='0';d.g.tabIndex=-1;d.g.setAttribute('aria-hidden','true');document.body.appendChild(d.g);d.ch.style.opacity=.25;try{tier.setPointerCapture(e.pointerId)}catch(_){}beep(660,.03)}
  d.g.style.left=e.clientX+'px';d.g.style.top=e.clientY+'px';mark(tz(e))});
-const end=e=>{if(!d)return;const c=d;d=null;mark(null);if(!c.g){if(e.type==='pointerup')openCard(c.k);return}c.g.remove();c.ch.style.opacity='';const t=e.type==='pointerup'&&tz(e);if(!t)return;
- syncIn();if(t.classList.contains('trow')){const r=+t.dataset.r;if(S.rate[c.k]!==r){S.rate[c.k]=r;beep([1319,1047,784,523][r],.08)}}else{delete S.rate[c.k];beep(330,.05)}if(save())communityVote(c.k,'tier',S.rate[c.k]??null);renderTier()};
-$('tier').addEventListener('pointerup',end);$('tier').addEventListener('pointercancel',end);
-$('tier').addEventListener('touchmove',e=>{if(d&&d.g)e.preventDefault()},{passive:false})})();
+ const end=e=>{if(!d||e.pointerId!==d.id)return;const c=d;d=null;mark(null);if(!c.g)return;c.g.remove();c.ch.style.opacity='';suppressClickUntil=Date.now()+250;const t=e.type==='pointerup'&&tz(e);if(t)tierApply(c.k,t.classList.contains('trow')?+t.dataset.r:null)};
+ window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
+})();
 $('tShare').onclick=()=>shareTier();
 /* ---------- torneo ---------- */
 let T=null;const RN={16:'OCTAVOS',8:'CUARTOS',4:'SEMIFINAL',2:'FINAL'};
@@ -4860,7 +4948,7 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
   if([5,7,8].includes(n)){seed(n);return}
   const action=b.dataset.labAction;
   if(action==='levelup'){syncIn();MINE.length=0;S.have=Object.fromEntries(player1.levels[0].designs.slice(0,24).map(id=>[id+'_b',1]));S.rate={};S.logro={};S.test=1;S.fg=1;save();closeMenu();go('pack');labForceLevelUp=true;return}
-  if(['home','pack','album','profile'].includes(action)){closeMenu();go(action);return}
+  if(['home','pack','album','profile','tier'].includes(action)){closeMenu();go(action);return}
   if(action==='reset'){
    if(!confirm('¿Reiniciar solamente la colección LAB? La cuenta real no se toca.'))return;
    for(const key of (LAB_ENTRY_FLOW?[KEY,KEY_EXT,KEY_BAK,KEY_BAD,KEY_PRE,GUEST_HANDLE_KEY,LOCAL_RANKING_KEY,ON_COUNT_KEY]:[KEY,KEY_EXT,KEY_BAK,KEY_BAD,KEY_PRE,GUEST_HANDLE_KEY,LOCAL_RANKING_KEY,'icmx-ui-lab-sound-v1','icmx-lab-design-avatar-v1']))
