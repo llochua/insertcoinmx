@@ -96,7 +96,16 @@
     "eligibleForTier": true,
     "eligibleForReta": true,
     "eligibleForPop": true,
-    "eligibleForRecords": true
+    "eligibleForRecords": true,
+    "legendaryPreview": {
+      "variant": "l",
+      "key": "navidadgamer_l",
+      "art": "qa/design-system/legendary/navidadgamer.webp",
+      "points": 250,
+      "hiddenUntilOwned": true,
+      "countsForOriginalProgress": false,
+      "enabledInPacks": false
+    }
   },
   "packShare": null,
   "countsForOriginalProgress": false,
@@ -109,6 +118,6 @@
     "eventPage": true,
     "eventPopup": "once-after-onboarding",
     "theme": "knitted-pixel",
-    "legendary": "deferred"
+    "legendary": "preview-only"
   }
 }

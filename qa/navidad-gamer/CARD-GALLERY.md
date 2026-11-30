@@ -1,0 +1,3 @@
+# Galería de cartas · QA aislado
+
+La galería usa el catálogo y el renderizador dinámico existentes para b/e/r/f; para l usa los archivos originales de la rama lab/legendary-20261126, sin reinterpretar el diseño. El arte Legendary se registra por ID, no con una plantilla nueva. No se habilitan sobres, no se modifican reglas, probabilidades, puntos de inventario ni producción. La galería oculta cartas con errores en vez de mostrar una aproximación. Esta fase solo cubre las cinco variantes de Navidad Gamer; los 20 hoodies y la convergencia productiva siguen pendientes. Ejecutar en servidor estático desde raíz: /qa/navidad-gamer/cards.html. Revisar móvil y escritorio, y comparar contra el LAB original antes de aprobar.

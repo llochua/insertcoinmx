@@ -1,0 +1,51 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><base href="../../"><title>LAB · Galería de cartas</title><style>@font-face{font-family:AV;src:url(f/AvenirNextLTPro-Bold.otf);font-weight:700}
+@font-face{font-family:AV;src:url(f/AvenirNextLTPro-Demi.otf);font-weight:600}
+/* ===== EFECTOS DE CARTA · fuente visual única para todas las vistas ===== */
+/* Holo = bandas iridiscentes suaves; Dorado = reflejo metálico, sin tramas de puntos. */
+.fx{position:relative;border-radius:var(--rad,16px);overflow:hidden;isolation:isolate;--mx:50%;--my:50%;--o:0;transform:translateZ(0)}
+.fx>img{width:100%;height:100%;display:block;pointer-events:none}
+.fx>i{position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.fx .glare{background:radial-gradient(farthest-corner circle at var(--mx) var(--my),rgba(255,255,255,.55) 0,rgba(255,255,255,.12) 25%,rgba(0,0,0,.25) 90%);mix-blend-mode:overlay;opacity:.7}
+/* HOLO: bandas finas de arcoíris que se mueven por toda la carta */
+.fx.r-holo .foil{
+ background:linear-gradient(112deg,rgba(255,92,160,.45),rgba(255,215,95,.55) 19%,rgba(135,255,223,.5) 39%,rgba(105,186,255,.62) 56%,rgba(214,124,255,.52) 78%,rgba(255,120,185,.42));
+ background-size:220% 220%;background-position:var(--mx) var(--my);
+ mix-blend-mode:screen;opacity:.43}
+/* DORADA: brillo metálico que corre + destellos */
+.fx.r-dorada .foil{
+ background:linear-gradient(115deg,rgba(155,95,17,.08) 10%,rgba(238,174,49,.26) 28%,rgba(255,245,196,.77) 47%,rgba(255,212,89,.5) 54%,rgba(179,109,28,.12) 76%,rgba(247,200,93,.3));
+ background-size:260% 260%;background-position:var(--mx) var(--my);
+ mix-blend-mode:screen;opacity:.62}
+.fx.r-dorada::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px rgba(255,224,120,.9),inset 0 0 22px rgba(255,200,60,.45);pointer-events:none}
+/* ILUSTRACIÓN: solo destellos finos que se mueven, sin teñir el arte */
+.fx.r-full .foil{
+ background:
+  radial-gradient(circle,#fff 0 .8px,transparent 1.4px) 0 0/13px 17px,
+  radial-gradient(circle,#fff 0 .6px,transparent 1.2px) 6px 9px/19px 23px;
+ mix-blend-mode:screen;opacity:.0;
+ -webkit-mask:radial-gradient(circle at var(--mx) var(--my),#000 0,transparent 38%);mask:radial-gradient(circle at var(--mx) var(--my),#000 0,transparent 38%)}
+.fx.r-full .foil{opacity:.75}
+.fx.r-comun .foil{display:none}
+/* Base: reflejo leve, con desplazamiento corto y sin movimientos bruscos. */
+.fx.r-comun .glare{opacity:.40}
+.fx.r-comun{transition:--mx .22s ease-out,--my .22s ease-out}
+/* el foil baja sobre la zona de texto para que se lea */
+.fx.r-holo .foil{-webkit-mask:linear-gradient(#000 0,#000 52%,rgba(0,0,0,.58) 64%,rgba(0,0,0,.58) 100%);mask:linear-gradient(#000 0,#000 52%,rgba(0,0,0,.58) 64%,rgba(0,0,0,.58) 100%)}
+.fx .glare{-webkit-mask:linear-gradient(#000 0,#000 55%,rgba(0,0,0,.4) 68%);mask:linear-gradient(#000 0,#000 55%,rgba(0,0,0,.4) 68%)}
+/* movimiento solo cuando nadie la toca */
+.fx.idle{animation:fxIdle 5s ease-in-out infinite alternate}
+@property --mx{syntax:'<percentage>';inherits:true;initial-value:50%}
+@property --my{syntax:'<percentage>';inherits:true;initial-value:50%}
+@keyframes fxIdle{0%{--mx:15%;--my:20%}50%{--mx:80%;--my:45%}100%{--mx:35%;--my:85%}}
+/* Holo: el brillo reacciona suavemente, no salta con un pequeño giro. */
+.fx.r-holo,.fx.r-dorada{transition:--mx .22s ease-out,--my .22s ease-out}
+.fx.r-holo.idle{animation:fxHoloIdle 9s ease-in-out infinite alternate}
+.fx.r-dorada.idle{animation:fxGoldIdle 9s ease-in-out infinite alternate}
+.fx.r-comun.idle{animation:fxBaseIdle 10s ease-in-out infinite alternate}
+@keyframes fxHoloIdle{0%{--mx:43%;--my:45%}50%{--mx:58%;--my:47%}100%{--mx:48%;--my:57%}}
+@keyframes fxGoldIdle{0%{--mx:42%;--my:46%}50%{--mx:56%;--my:47%}100%{--mx:49%;--my:56%}}
+@keyframes fxBaseIdle{0%{--mx:45%;--my:47%}50%{--mx:54%;--my:49%}100%{--mx:48%;--my:54%}}
+
+*{box-sizing:border-box}body{margin:0;background:#100d19;color:#f5edff;font:16px system-ui,sans-serif}main{max-width:1300px;margin:auto;padding:24px}header{margin-bottom:20px}h1{margin:0 0 5px}p{color:#c5bbd4}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:20px}.tile{min-width:0}.tile .fx{width:100%;aspect-ratio:960/1340;--rad:4.6%;visibility:hidden}.tile[data-ready="true"] .fx{visibility:visible}.label{font-weight:700;margin:8px 0}.status{font-size:12px;color:#c5bbd4}.tile[data-ready="false"] .status{color:#ffa6a6} @media(prefers-reduced-motion:reduce){.fx.idle{animation:none!important}}</style><link rel="stylesheet" href="qa/design-system/legendary-lab.css"></head><body><main><header><h1>Galería · Navidad Gamer</h1><p>QA visual aislado · cinco rarezas · no modifica inventarios ni emite sobres.</p><p id="summary" role="status">Validando recursos…</p></header><div class="cards" id="cards"></div></main><script src="content/card-data-adapter.js"></script><script src="content/card-renderer.js"></script><script src="content/player1-levels.js"></script><script src="content/card-runtime.js"></script><script src="qa/design-system/legendary-lab.js"></script><script>
+(async()=>{const status=document.querySelector('#summary'),grid=document.querySelector('#cards');try{const [m,rows]=await Promise.all([fetch('qa/navidad-gamer/manifest.json').then(r=>{if(!r.ok)throw Error('Manifest HTTP '+r.status);return r.json()}),ICMX_CARD_RUNTIME.catalog()]);const design=rows.find(r=>r.id===m.existingDesign.id);if(!design)throw Error('Diseño sin catálogo');const defs={b:['Base','comun'],e:['Holo','holo'],r:['Dorada','dorada'],f:['Arte Especial','full'],l:['Legendary','legendary']};const variants=[...m.existingDesign.verifiedVariants,m.existingDesign.legendaryPreview.variant];const cards=variants.map(v=>{const [name,r]=defs[v];const c={k:design.id+'_'+v,n:design.nombre,d:design.id,v,r,img:v==='f'?'F_'+design.id:v==='b'?design.id:design.id+'_'+v};const tile=document.createElement('section');tile.className='tile';tile.dataset.ready='pending';const fx=document.createElement('div');fx.className='fx idle r-'+r;const im=document.createElement('img');im.alt=design.nombre+' · '+name;const foil=document.createElement('i');foil.className='foil';const glare=document.createElement('i');glare.className='glare';fx.append(im,foil,glare);const label=document.createElement('div');label.className='label';label.textContent=name;const s=document.createElement('div');s.className='status';s.textContent='Validando…';tile.append(fx,label,s);grid.append(tile);const render=async()=>{try{const ok=v==='l'?await ICMX_LEGENDARY.mount(fx,c):await ICMX_CARD_RUNTIME.mount(fx,c,{pop:null});const valid=ok&&im.naturalWidth>0&&(v==='l'?!!fx.querySelector('.lg-data')&&fx.querySelector('.lg-frame')?.naturalWidth>0:!!fx.querySelector('svg.icmx-data')&&!fx.dataset.icmxError);if(!valid)throw Error(fx.dataset.icmxError||'No se montaron todas las capas');tile.dataset.ready='true';s.textContent='Recursos y capas cargados';return true}catch(e){tile.dataset.ready='false';s.textContent='Error: '+e.message;return false}};return render()});const results=await Promise.all(cards);status.textContent=results.filter(Boolean).length+'/'+variants.length+' cartas con recursos y capas cargados. Revisión visual humana pendiente.';}catch(e){status.textContent='Error: '+e.message}})();
+</script></body></html>
