@@ -1,0 +1,23 @@
+name: Auditoria de almacenamiento (solo lectura)
+on:
+  push:
+    branches:
+      - chore/asset-storage-audit-20261130
+    paths:
+      - scripts/audit_asset_storage.py
+      - .github/workflows/asset-storage-audit.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Inventario de objetos y archivos
+        run: |
+          python3 scripts/audit_asset_storage.py --ref origin/main --ref origin/lab/navidad-gamer-20261130 --ref origin/lab/tier-tablero-expandible-20261130
