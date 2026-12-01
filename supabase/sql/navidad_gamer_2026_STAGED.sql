@@ -12,6 +12,7 @@ create table private_sync.navidad_requests (
  user_id uuid not null references auth.users(id) on delete cascade,
  request_id uuid not null, action text not null check(action in ('open','trade')),
  cards jsonb not null default '[]'::jsonb,
+ new_cards jsonb not null default '[]'::jsonb,
  primary key(user_id,request_id)
 );
 alter table private_sync.navidad_inventory enable row level security;
@@ -38,7 +39,7 @@ create function public.icmx_navidad_action(p_request_id uuid,p_expected_revision
  language plpgsql security definer set search_path='' as $$
  declare
  uid uuid := auth.uid(); rowdata private_sync.navidad_inventory%rowtype;
- previous private_sync.navidad_requests%rowtype; cards jsonb := '[]'::jsonb;
+ previous private_sync.navidad_requests%rowtype; cards jsonb := '[]'::jsonb; new_cards jsonb := '[]'::jsonb;
  designs constant text[] := array['ngnavidadgamer','nggameover','nghyrule','nginvaderhoodie','ngmainstream','ngneo'];
  roll double precision; variant text; card text; n integer; need integer; i integer;
  begin
@@ -48,7 +49,7 @@ create function public.icmx_navidad_action(p_request_id uuid,p_expected_revision
  select * into previous from private_sync.navidad_requests where user_id=uid and request_id=p_request_id;
  if found then
  if previous.action<>p_action then raise exception 'request reused' using errcode='22023'; end if;
- return jsonb_build_object('status','duplicate','cards',previous.cards,'state',private_sync.navidad_payload(uid));
+ return jsonb_build_object('status','duplicate','cards',previous.cards,'new_cards',previous.new_cards,'state',private_sync.navidad_payload(uid));
  end if;
  if not private_sync.navidad_active() then return jsonb_build_object('status','inactive','state',private_sync.navidad_payload(uid)); end if;
  insert into private_sync.navidad_inventory(user_id) values(uid) on conflict do nothing;
@@ -56,7 +57,7 @@ create function public.icmx_navidad_action(p_request_id uuid,p_expected_revision
  select * into previous from private_sync.navidad_requests where user_id=uid and request_id=p_request_id;
  if found then
  if previous.action<>p_action then raise exception 'request reused' using errcode='22023'; end if;
- return jsonb_build_object('status','duplicate','cards',previous.cards,'state',private_sync.navidad_payload(uid));
+ return jsonb_build_object('status','duplicate','cards',previous.cards,'new_cards',previous.new_cards,'state',private_sync.navidad_payload(uid));
  end if;
  if rowdata.revision<>p_expected_revision then return jsonb_build_object('status','conflict','state',private_sync.navidad_payload(uid)); end if;
  if p_action='open' then
@@ -68,6 +69,7 @@ create function public.icmx_navidad_action(p_request_id uuid,p_expected_revision
  variant:=case when roll<.497 then 'b' when roll<.747 then 'e' when roll<.897 then 'r' when roll<.997 then 'f' else 'l' end;
  card:=(case when variant='l' then designs[1] else designs[1+floor(random()*6)::integer] end)||'_'||variant;
  n:=coalesce((rowdata.have->>card)::integer,0)+1;
+ if n=1 then new_cards:=new_cards||jsonb_build_array(card); end if;
  if n>9999 then raise exception 'card limit' using errcode='22023'; end if;
  rowdata.have:=jsonb_set(rowdata.have,array[card],to_jsonb(n),true);
  cards:=cards||jsonb_build_array(card);
@@ -82,8 +84,8 @@ create function public.icmx_navidad_action(p_request_id uuid,p_expected_revision
  rowdata.extra:=rowdata.extra+1;
  end if;
  update private_sync.navidad_inventory set have=rowdata.have,next_at=rowdata.next_at,extra=rowdata.extra,revision=revision+1 where user_id=uid;
- insert into private_sync.navidad_requests(user_id,request_id,action,cards) values(uid,p_request_id,p_action,cards);
- return jsonb_build_object('status',case when p_action='open' then 'issued' else 'exchanged' end,'cards',cards,'state',private_sync.navidad_payload(uid));
+ insert into private_sync.navidad_requests(user_id,request_id,action,cards,new_cards) values(uid,p_request_id,p_action,cards,new_cards);
+ return jsonb_build_object('status',case when p_action='open' then 'issued' else 'exchanged' end,'cards',cards,'new_cards',new_cards,'state',private_sync.navidad_payload(uid));
  end $$;
 revoke all on function private_sync.navidad_active(),private_sync.navidad_payload(uuid) from public,anon,authenticated;
 revoke all on function public.icmx_navidad_state(),public.icmx_navidad_action(uuid,bigint,text) from public,anon;

@@ -28,7 +28,7 @@ const cloud=new Map([[USER,{user_id:USER,game_format:2,
 const issued=new Map();
 const exchanges=new Map();
 const season=new Map(),seasonRequests=new Map();
-const seasonNow=Date.parse('2026-12-02T12:00:00-06:00');let eventActive=true,loseReply=false;
+let seasonNow=Date.parse('2026-12-02T12:00:00-06:00');let eventActive=true,loseReply=false;
 const seasonState=uid=>season.get(uid)||{active:eventActive,have:{},next:0,extra:0,revision:0,serverNow:seasonNow};
 const json=(res,value,status=200)=>{
  res.writeHead(status,{'content-type':'application/json','access-control-allow-origin':'*'});
@@ -47,7 +47,7 @@ const server=createServer(async(req,res)=>{
    const state=clone(seasonState(uid));state.active=eventActive;state.serverNow=seasonNow;
    if(action==='read')return json(res,{data:state,error:null});
    const key=uid+':'+args.p_request_id;
-   if(seasonRequests.has(key))return json(res,{data:{status:'duplicate',cards:seasonRequests.get(key),state},error:null});
+   if(seasonRequests.has(key))return json(res,{data:{status:'duplicate',cards:seasonRequests.get(key),new_cards:seasonRequests.get(key),state},error:null});
    if(!eventActive)return json(res,{data:{status:'inactive',state},error:null});
    if(state.revision!==args.p_expected_revision)return json(res,{data:{status:'conflict',state},error:null});
    if(args.p_action==='trade')return json(res,{data:{status:'not_enough_duplicates',state},error:null});
@@ -56,7 +56,7 @@ const server=createServer(async(req,res)=>{
    for(const k of cards)state.have[k]=(state.have[k]||0)+1;
    state.next=seasonNow+21600000;state.revision++;season.set(uid,state);seasonRequests.set(key,cards);
    if(loseReply){loseReply=false;return json(res,{error:'lost response'},503)}
-   return json(res,{data:{status:'issued',cards,state},error:null});
+   return json(res,{data:{status:'issued',cards,new_cards:cards,state},error:null});
   }
   if(uri.pathname==='/__qa__/snapshot'){
    const row=cloud.get(uri.searchParams.get('uid'))??null;
@@ -267,9 +267,19 @@ async function run(){
   await A.page.waitForFunction(()=>!serverPackBusy&&!opening);
   assert.equal(seasonRequests.size,1);
   // Replay with the same persisted ID, not a second pack.
-  const retry=await A.page.evaluate(()=>cloudSync.navidadAction('open',ngRead().revision));
-  assert.equal(retry.status,'duplicate');assert.equal(seasonRequests.size,1);
-  await A.page.evaluate(r=>{ngAccept(r);go('album')},retry);
+  await A.page.evaluate(()=>ngRefresh(true));
+  await A.page.waitForFunction(()=>ngRead().revision===1&&ngReady());
+  await A.page.locator('#openBtn').click();
+  await A.page.locator('#disc.on #dcNext').click();
+  await A.page.locator('#dcReveal').click();await A.page.locator('#disc.on #dcNext').click();
+  await A.page.locator('#disc.lg-reveal.cov #dcReveal').waitFor();
+  await A.page.locator('#dcReveal').click();
+  await A.page.locator('#disc .lg-data').waitFor();
+  assert.match(await A.page.locator('#disc .lg-copy').innerText(),/SECRETO DESCUBIERTO/);
+  assert.equal(seasonRequests.size,1);
+  await A.page.locator('#dcNext').click();await A.page.locator('#sum.on').waitFor();
+  assert.ok(await A.page.locator('#sShare').isVisible());
+  await A.page.evaluate(()=>go('album'));
   await B.page.evaluate(()=>ngRefresh(true));await B.page.waitForFunction(()=>ngTotal()===3);
   await C.page.evaluate(()=>ngRefresh(true));assert.equal(await C.page.evaluate(()=>ngTotal()),0);
   assert.equal(await A.page.evaluate(()=>JSON.stringify(S.have)),snapshotBefore);
@@ -281,14 +291,15 @@ async function run(){
   await A.page.evaluate(()=>go('event'));
   assert.ok(await A.page.locator('#openBtn').isDisabled());
   await A.page.locator('#packPrev').click();assert.equal(await A.page.evaluate(()=>ngPack),false);
-  eventActive=false;
-  await B.page.clock.setFixedTime(new Date('2027-01-02T00:00:00-06:00'));
+  eventActive=false;seasonNow=Date.parse('2027-01-02T00:00:00-06:00');
+  await B.page.clock.setFixedTime(new Date(seasonNow));
   await B.page.evaluate(()=>{ngRemote=null;ngLastFetch=0;go('album')});
   // Read remains possible after closure, but issuance is rejected by server.
   const closed=await B.page.evaluate(()=>cloudSync.navidadAction('open',0));
   assert.equal(closed.status,'inactive');
   await B.page.evaluate(r=>{ngAccept(r);go('album')},closed);
   assert.equal(await B.page.evaluate(()=>ngTotal()),3);
+  assert.equal(await B.page.evaluate(()=>ngSeasonActive()),false);
   assert.equal(await B.page.locator('#grid [data-d="navidadgamer"]').count(),1);
   assert.ok([A,B,C].every(d=>!d.exceptions.length),JSON.stringify([A,B,C].flatMap(d=>d.exceptions)));
   console.log('PASS: cuenta A/B, cuenta C aislada, reintento idempotente, cuotas independientes, Legendary, persistencia tras cierre.');

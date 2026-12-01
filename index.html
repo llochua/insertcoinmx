@@ -3926,8 +3926,7 @@ function showLegendary(c,D){
   };
   D._dxReveal=reveal;$('dcBack').onclick=reveal;$('dcReveal').onclick=reveal;dxNav();return;
  }
- const state=ngRead();const first=!state.legendaryRevealed;
- if(first){state.legendaryRevealed=true;ngWrite(state)}
+ const first=c._new&&!CINEMATIC_SHOWN.has(idx);
  const fresh=!CINEMATIC_SHOWN.has(idx);CINEMATIC_SHOWN.add(idx);
  D.innerHTML=lgField(c,false)+dxTop()+'<div class="lg-stage'+(fresh&&!reduced?' lg-burst':'')+'">'+ICMX_LEGENDARY.face({...c,d:c.original})+'<div class="lg-copy">'+(first?'<strong>¡SECRETO DESCUBIERTO!</strong><small>Has desbloqueado Legendary en Navidad Gamer.</small>':'<strong>★★★★ LEGENDARY</strong>')+'<small>'+(c._new?'+250 PTS':'REPETIDA · 0 PTS')+'</small></div></div>'+dxControls();
  ICMX_LEGENDARY.mount(D.querySelector('.lg-stage .fx'),{...c,d:c.original});
@@ -5075,7 +5074,7 @@ const ngEmpty=()=>({have:{},next:0,extra:0,revision:0});
 const ngRead=()=>ngRemote&&ngRemote.uid===cloudSync?.navidadIdentity?.()?ngRemote.state:ngEmpty();
 const ngNow=()=>Date.now()+(ngRead().offset||0);
 const ngSeasonActive=()=>{const now=ngNow();return now>=Date.parse('2026-12-01T00:00:00-06:00')&&now<Date.parse('2027-01-01T00:00:00-06:00')};
-const ngReady=()=>ngSeasonActive()&&ngRead().active!==false&&!!ngCollection&&!!ngRemote&&ngRemote.uid===cloudSync?.navidadIdentity?.()&&(ngRead().next<=ngNow()||ngRead().extra>0);
+const ngReady=()=>ngSeasonActive()&&ngRead().active!==false&&!!ngCollection&&!!ngRemote&&ngRemote.uid===cloudSync?.navidadIdentity?.()&&(ngRead().next<=ngNow()||ngRead().extra>0||cloudSync?.navidadPending?.('open'));
 function ngAccept(r){if(!r?.state||r.uid!==cloudSync?.navidadIdentity?.())return false;if(ngRemote?.uid===r.uid&&ngRemote.state.revision>r.state.revision)return false;ngRemote={uid:r.uid,state:{...r.state,offset:r.state.serverNow-Date.now()}};return true}
 async function ngRefresh(force=false){
  if(!cloudSync?.navidadState||ngFetching||serverPackBusy||(!force&&Date.now()-ngLastFetch<15000))return;
@@ -5151,7 +5150,7 @@ function packSelectorState(event){
  const ready=event?ngReady():packReady(),loading=event&&(!ngCollection||!ngRemote||ngRemote.uid!==cloudSync?.navidadIdentity?.());
  const unlimited=!event&&S.test;
  const timer=event?ngClock():nextPackCountdown();
- return {ready:ready&&!loading,loading,count,unlimited,timer,dups:event?ngDups():dups()};
+ return {ready:ready&&!loading,loading,count,unlimited,timer,pending:event&&!!cloudSync?.navidadPending?.('open'),dups:event?ngDups():dups()};
 }
 function canStartPack(){
  return cur==='pack'&&!opening&&!serverPackBusy&&!$('env').classList.contains('cut')&&$('env').style.display!=='none'&&packSelectorState(ngPack).ready;
@@ -5165,11 +5164,11 @@ $('packTrade').onclick=()=>{if(opening||serverPackBusy)return;(ngPack?ngTrade:tr
 function updatePackSelector(){
  if(cur!=='pack'||$('env').style.display==='none'||$('env').classList.contains('cut'))return;
  const state=packSelectorState(ngPack),button=$('openBtn'),season=ngSeasonActive(),env=$('env');
- const label=state.loading?'CARGANDO':state.ready?'SOBRES DISPONIBLES':ngPack?'PRÓXIMO SOBRE EN':'PRÓXIMOS 2 SOBRES EN';
- const value=state.loading?'…':state.ready?(state.unlimited?'Ilimitados':String(state.count)):state.timer;
+ const label=state.loading?'CARGANDO':state.pending?'SOBRE PENDIENTE':state.ready?'SOBRES DISPONIBLES':ngPack?'PRÓXIMO SOBRE EN':'PRÓXIMOS 2 SOBRES EN';
+ const value=state.loading?'…':state.pending?'1':state.ready?(state.unlimited?'Ilimitados':String(state.count)):state.timer;
  if($('packStateLabel').textContent!==label)$('packStateLabel').textContent=label;
  if($('packStateValue').textContent!==value)$('packStateValue').textContent=value;
- button.disabled=!state.ready;button.textContent=state.ready?'ABRIR SOBRE':state.loading?'CARGANDO':'SIN SOBRES DISPONIBLES';
+ button.disabled=!state.ready;button.textContent=state.ready?(state.pending?'RECUPERAR SOBRE':'ABRIR SOBRE'):state.loading?'CARGANDO':'SIN SOBRES DISPONIBLES';
  env.classList.toggle('is-empty',!state.ready);
  $('packPrev').hidden=!season;$('packNext').hidden=!season;
  env.dataset.season=ngPack?'navidad':'standard';
@@ -5193,7 +5192,7 @@ async function ngIssuePack(){
  if(!ngAccept(result)||!['issued','duplicate'].includes(result.status)||!Array.isArray(result.cards)||result.cards.length!==3||result.cards.some(k=>!NG_CARDS[k])){toast('NO SE CONFIRMÓ EL SOBRE · REINTENTA');return}
  if(cur!=='pack'||!ngPack||uid!==cloudSync.navidadIdentity())return;
  const seen=new Set(),seenDesign=new Set();
- hand=result.cards.map(k=>{const c={...NG_CARDS[k]};c._new=!before[k]&&!seen.has(k)&&!(c.original==='navidadgamer'&&c.v!=='l'&&priorOriginal['navidadgamer_'+c.v]);c._prev=VL.filter(v=>before[c.d+'_'+v]);c._dnew=!c._prev.length&&!seenDesign.has(c.d);c._doneB=VL.every(v=>before[c.d+'_'+v]);seen.add(k);seenDesign.add(c.d);return c});
+ hand=result.cards.map(k=>{const c={...NG_CARDS[k]};c._new=(Array.isArray(result.new_cards)?result.new_cards.includes(k):!before[k])&&!seen.has(k)&&!(c.original==='navidadgamer'&&c.v!=='l'&&priorOriginal['navidadgamer_'+c.v]);c._prev=VL.filter(v=>before[c.d+'_'+v]);c._dnew=!c._prev.length&&!seenDesign.has(c.d);c._doneB=VL.every(v=>before[c.d+'_'+v]);seen.add(k);seenDesign.add(c.d);return c});
  lastOpenedPack={kind:'navidad'};opening=true;animateOpenedPack();
  }finally{serverPackBusy=false;updatePackSelector()}
 }

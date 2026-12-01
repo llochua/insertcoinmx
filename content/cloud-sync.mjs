@@ -748,7 +748,7 @@ export async function startCloudSync({readLocal,restoreLocal,onStatus,verifiedGu
  window.addEventListener('storage',onStorage);
  interval=setInterval(()=>{if(!document.hidden)check()},15000);
  check();
- return {changed,check,enrollGuestIdentity,issuePack,exchangeDuplicates,navidadState,navidadAction,navidadIdentity:()=>accountUid,isAccount:()=>Boolean(accountUid),canImport:()=>importAvailable,importGuest,getConflict,useCloud,listConflictArchives,requiresServer:()=>Boolean(verifiedGuests||sessionActive||accountUid||localStorage.getItem(ACCOUNT_BINDING)||hasStoredSession()),stop(){
+ return {changed,check,enrollGuestIdentity,issuePack,exchangeDuplicates,navidadState,navidadAction,navidadIdentity:()=>accountUid,navidadPending:action=>!!(accountUid&&localStorage.getItem('icmx-navidad-request-v1:'+accountUid+':'+action)),isAccount:()=>Boolean(accountUid),canImport:()=>importAvailable,importGuest,getConflict,useCloud,listConflictArchives,requiresServer:()=>Boolean(verifiedGuests||sessionActive||accountUid||localStorage.getItem(ACCOUNT_BINDING)||hasStoredSession()),stop(){
   stopped=true;clearTimeout(debounce);clearInterval(interval);
   listener?.subscription?.unsubscribe();
   window.removeEventListener('focus',onFocus);
