@@ -55,6 +55,8 @@ try{
   await page.locator('#mTabs [data-i="1"]').click();
   await page.locator('#mGo').click();await page.locator('#pack.on').waitFor();
   assert.equal(await page.evaluate(()=>ngPack&&packSelection===1),true);
+  const layout=await page.evaluate(()=>{const rect=id=>document.querySelector(id).getBoundingClientRect();const pack=rect('#pk'),art=rect('.pack-open-carousel'),title=rect('#pkMeta'),button=rect('#openBtn'),status=rect('.packs-state'),stage=rect('#pStage');return {contained:pack.width<=art.width&&pack.height<=art.height+15,order:title.bottom<=art.top+1&&art.bottom<status.top&&status.bottom<=button.top+1,buttonFits:button.bottom<=stage.bottom+1}});
+  assert.ok(layout.contained&&layout.order&&layout.buttonFits,JSON.stringify(layout));
   await page.screenshot({path:'qa/screenshots/navidad-packs-'+width+'.png'});
   assert.match(await page.locator('#pkMeta').innerText(),/Navidad Gamer/);
   await page.evaluate(()=>{ngForced=['b','e','l'];});

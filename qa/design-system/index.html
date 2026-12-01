@@ -2386,29 +2386,41 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
 .ng-hub-trade .rs-trade:disabled{opacity:.4;cursor:default}
 @media(min-width:700px){.ng-hub{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.ng-hub-body{padding:20px 24px}.ng-banner .ng-hero-art{object-fit:contain}}
 @media(max-width:360px){.ng-hub-body{padding:12px}.ng-hub-trade .rs-trade{padding:8px!important;font-size:10px}}
-#pack .pack-open-carousel{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center;justify-content:center;width:100%}
-#pack .env{width:min(100%,480px);max-width:100%;padding:12px 14px;box-sizing:border-box;gap:0}
-#pack .pk{--w:min(calc(100vw - 148px), 290px, 40dvh)!important;max-width:100%;justify-self:center}
-#pack .pack-open-carousel .packs-arrow{position:relative;z-index:4;box-sizing:border-box;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#ffffff12;border:1px solid #ffffff28;color:#fff;cursor:pointer}
+/* Apertura: una pieza protagonista, HUD compacto, acciones alineadas. */
+#pack .env{--pack-h:clamp(180px,42dvh,370px);--pack-accent:#8172c3;width:min(100%,440px);max-width:100%;padding:14px 20px 22px;box-sizing:border-box;gap:0;isolation:isolate}
+#pack .env[data-season="navidad"]{--pack-accent:#b45463}
+#pack .pack-heading{display:grid;justify-items:center;gap:5px;text-align:center;margin:0 0 12px;min-height:48px}
+#pack .pack-heading strong{font:700 clamp(23px,6vw,32px)/1.1 AVK,AV,system-ui;color:#fff;letter-spacing:-.025em}
+#pack .pack-heading small{font:600 12px/1.3 AV,system-ui;color:#c0b7d4}
+#pack .pack-open-carousel{position:relative;display:grid;place-items:center;width:100%;height:var(--pack-h);min-height:0;padding:0 36px;box-sizing:border-box}
+#pack .pack-open-carousel::before{content:"";position:absolute;inset:-12% 0;pointer-events:none;background:radial-gradient(ellipse at 50% 47%,color-mix(in srgb,var(--pack-accent) 28%,transparent),transparent 66%);z-index:-1}
+#pack .pk,#pack .pk[data-pack-variant="navidad"]{--w:min(100%,calc(var(--pack-h) * .703))!important;width:var(--w);max-width:100%;justify-self:center}
+#pack .pk[data-pack-variant="navidad"]{--w:min(100%,calc(var(--pack-h) * .828))!important}
+#pack .pack-open-carousel .packs-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:4;box-sizing:border-box;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#1d1935;border:1px solid #ffffff21;color:#fff;cursor:pointer;transition:background .15s}
+#pack #packPrev{left:0}#pack #packNext{right:0}
+#pack .packs-arrow:hover{background:#32284c}
 #pack .packs-arrow svg{width:20px;height:20px;pointer-events:none}
 #pack .packs-arrow[hidden]{visibility:hidden;display:grid}
 #pack .packs-arrow:focus-visible,#pack #openBtn:focus-visible{outline:2px solid #ffd400;outline-offset:3px}
-#pack .packs-position{margin-top:12px;font:600 11px AV,system-ui;color:#c0b7d4;min-height:1em}
-#pack #pkMeta{margin:10px 0 0;text-align:center;font:700 clamp(14px,4vw,19px)/1.3 AV,system-ui;color:#fff;letter-spacing:0;text-transform:none}
-#pack .packs-state{display:grid;gap:4px;justify-items:center;margin-top:12px;min-height:46px}
-#pack .packs-state small{font:600 11px AV,system-ui;letter-spacing:.04em;color:#c0b7d4}
-#pack .packs-state strong{font:700 22px/1.2 AV,system-ui;color:#ffd400;font-variant-numeric:tabular-nums}
-#pack .env.is-empty .pkimg{filter:grayscale(.65) brightness(.7);opacity:.8}
+#pack .packs-position{height:14px;display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 18px;font:600 10px AV,system-ui;color:#c0b7d4}
+#pack .packs-position i{display:block;height:4px;width:12px;border-radius:4px;background:#ffffff30}
+#pack .packs-position i.on{width:23px;background:#ffd400}
+#pack .pack-footer{width:100%;max-width:340px;display:grid;gap:11px;align-items:center}
+#pack .packs-state{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:32px;border-bottom:1px solid #ffffff16;padding:0 0 9px}
+#pack .packs-state small{font:700 11px/1.25 AV,system-ui;letter-spacing:.055em;color:#c0b7d4}
+#pack .packs-state strong{font:700 20px/1.1 AV,system-ui;color:#ffd400;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pack .env.is-empty .pkimg{filter:grayscale(.55) brightness(.75);opacity:.85}
 #pack .env.is-empty .pk{animation:none;transform:none}
 #pack .env.is-empty .hand{display:none!important}
 #pack .env.is-empty .packs-state strong{color:#fff}
-#pack #packHint{margin-top:8px!important;font-size:11px!important}
+#pack #packHint{margin:0!important;font:600 11px/1.3 AV,system-ui!important;color:#c0b7d4!important}
 #pack #packHint[hidden],#pack #packTrade[hidden]{display:none!important}
-#pack #openBtn{margin:12px auto 0!important;min-height:48px;min-width:min(100%,220px);box-sizing:border-box;border-radius:10px!important;background:#ffd400!important;color:#120f1a!important;box-shadow:0 4px 0 #ad8f00!important;letter-spacing:.06em!important}
-#pack #openBtn:disabled{background:#ffffff12!important;color:#aaa1be!important;box-shadow:none!important;cursor:default}
-#pack .packs-trade{min-height:40px;background:transparent;border:0;color:#ffd400;font:600 12px AV,system-ui;text-decoration:underline;text-underline-offset:3px;padding:6px;margin-top:8px}
-#pack .env.cut .packs-arrow,#pack .env.cut .packs-position,#pack .env.cut .packs-state,#pack .env.cut #packHint,#pack .env.cut #packTrade,#pack .env.cut #pkMeta{visibility:hidden;pointer-events:none}
-@media(max-height:650px){#pack .pk{--w:min(calc(100vw - 148px),215px,33dvh)!important}#pack .packs-state{margin-top:8px;min-height:38px}#pack .packs-position{margin-top:6px}#pack #pkMeta{margin-top:5px}#pack #openBtn{margin-top:8px!important}}
+#pack #openBtn{margin:0!important;min-height:50px;width:100%;box-sizing:border-box;border-radius:10px!important;background:#ffd400!important;color:#120f1a!important;box-shadow:0 4px 0 #ad8f00!important;letter-spacing:.045em!important}
+#pack #openBtn:disabled{background:#ffffff0d!important;color:#aaa1be!important;box-shadow:inset 0 0 0 1px #ffffff16!important;cursor:default}
+#pack .packs-trade{min-height:40px;background:transparent;border:0;color:#ffd400;font:600 12px AV,system-ui;text-decoration:underline;text-underline-offset:3px;padding:6px}
+#pack .env.cut .packs-arrow,#pack .env.cut .packs-position,#pack .env.cut .pack-footer,#pack .env.cut .pack-heading{visibility:hidden;pointer-events:none}
+@media(max-height:650px){#pack .env{--pack-h:clamp(145px,34dvh,225px);padding:6px 14px 10px}#pack .pack-heading{margin-bottom:4px;min-height:38px;gap:3px}#pack .pack-heading strong{font-size:22px}#pack .packs-position{margin:5px 0 9px}#pack .pack-footer{gap:7px}#pack .packs-state{min-height:24px;padding-bottom:5px}#pack #openBtn{min-height:44px}#pack .packs-trade{min-height:32px}}
+@media(max-width:360px){#pack .env{padding-inline:12px}#pack .pack-open-carousel{padding-inline:34px}#pack .packs-state small{font-size:10px;letter-spacing:.02em}#pack .packs-state strong{font-size:18px}}
 .ng-explain{margin:10px 0 0;color:#d9d2eb;font:600 12px/1.5 AV,system-ui,sans-serif}.ng-pack-score strong{color:#ffd400}#event .p1-scroll{overflow-y:auto}#event .ng-event-actions .mgo{min-height:48px}</style><script src="content/card-renderer.js?v=20261130cc2"></script><script>window.ICMX_COLLECTION_RENDERER=window.ICMX_CARD_RENDERER;</script><script src="content/collection-card-fx.js?v=20261130"></script><script src="qa/design-system/legendary-lab.js"></script><script src="qa/design-system/legendary-audio.js"></script></head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
@@ -2472,17 +2484,19 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
  <div class="top"><button class="vback" data-home aria-label="Menú"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h1 class="vt">Sobres</h1><span class="sp"></span><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></div>
  <div class="stage" id="pStage">
   <div class="env" id="env">
+   <header class="pack-heading" id="pkMeta"></header>
    <div class="pack-open-carousel"><button type="button" class="packs-arrow" id="packPrev" aria-label="Sobre anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><div class="pk idle" id="pk" data-pack-variant="standard">
     <img class="pkimg" src="sobre.png" alt="Sobre Insert Coin MX" draggable="false">
     <i class="pkshine"></i>
     <div class="pk-top" id="tearZone"><div class="cutl"></div><div class="cutp" id="cutp"></div><div class="hand" id="hand">👆</div></div>
    </div><button type="button" class="packs-arrow" id="packNext" aria-label="Sobre siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button></div>
    <div class="packs-position" id="packPosition"></div>
-   <div class="pkmeta" id="pkMeta"></div>
-   <div class="packs-state"><small id="packStateLabel"></small><strong id="packStateValue"></strong></div>
-   <div class="pkhint" id="packHint">Rasga la orilla con el dedo</div>
-   <button class="big" id="openBtn" style="visibility:hidden">ABRIR SOBRE</button>
-   <button type="button" class="packs-trade" id="packTrade" hidden>Canjear 15 repetidas</button>
+   <div class="pack-footer">
+    <div class="packs-state"><small id="packStateLabel"></small><strong id="packStateValue"></strong></div>
+    <button class="big" id="openBtn" style="visibility:hidden">ABRIR SOBRE</button>
+    <div class="pkhint" id="packHint">Rasga la orilla con el dedo</div>
+    <button type="button" class="packs-trade" id="packTrade" hidden>Canjear 15 repetidas</button>
+   </div>
   </div>
   <div class="stack" id="stack"></div>
   <div class="disc" id="disc" aria-live="polite"></div>
@@ -3974,7 +3988,7 @@ function setPackPresentation(kind='standard'){
  img.alt=PACK_PRESENTATIONS[active].label;
  return active;
 }
-function resetPack(){stopRevealSfx();pendingLevelUp=false;setPackPresentation(ngPack?'navidad':'standard');document.querySelector('#pack .vt').textContent='Sobres';$('disc').classList.remove('on');$('leak').className='leak';{const t=new Date();$('pkMeta').textContent=(ngPack?'3 cartas · ':'5 cartas · ')+t.getDate()+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][t.getMonth()]}{const F=FA;const d=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);const a=$('pkArt');if(a&&F.length)a.style.backgroundImage=`url(fa/${F[d%F.length].fk.slice(2)}.webp?v=${IMGV})`}const e=$('env');e.style.display='flex';e.classList.remove('cut','lg-secret','lg-odd');$('pk').querySelector('.lg-corruption')?.remove();$('cutp').style.width='0';$('hand').style.display='';
+function resetPack(){stopRevealSfx();pendingLevelUp=false;setPackPresentation(ngPack?'navidad':'standard');document.querySelector('#pack .vt').textContent='Sobres';$('disc').classList.remove('on');$('leak').className='leak';{const F=FA;const d=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);const a=$('pkArt');if(a&&F.length)a.style.backgroundImage=`url(fa/${F[d%F.length].fk.slice(2)}.webp?v=${IMGV})`}const e=$('env');e.style.display='flex';e.classList.remove('cut','lg-secret','lg-odd');$('pk').querySelector('.lg-corruption')?.remove();$('cutp').style.width='0';$('hand').style.display='';
  $('stack').classList.remove('on');$('sum').classList.remove('on');$('stHint').style.display='none';$('openBtn').style.visibility='visible';tx=null;updatePackSelector()}
 let tx=null;
 $('tearZone').addEventListener('pointerdown',e=>{if(!canStartPack())return;tx=e.clientX;$('hand').style.display='none';try{$('tearZone').setPointerCapture(e.pointerId)}catch(_){}});
@@ -5540,8 +5554,11 @@ function updatePackSelector(){
  button.disabled=!state.ready;button.textContent=state.ready?'ABRIR SOBRE':state.loading?'CARGANDO':'SIN SOBRES DISPONIBLES';
  env.classList.toggle('is-empty',!state.ready);
  $('packPrev').hidden=!season;$('packNext').hidden=!season;
- $('packPosition').textContent=season?(packSelection+1)+' / 2':'';
- $('pkMeta').textContent=(ngPack?'Navidad Gamer · 3 cartas':'Colección original · 5 cartas');
+ env.dataset.season=ngPack?'navidad':'standard';
+ const pos=$('packPosition'),meta=$('pkMeta'),name=ngPack?'Navidad Gamer':'Colección original';
+ const position=season?String(packSelection):'none';
+ if(pos.dataset.position!==position){pos.dataset.position=position;pos.innerHTML=season?'<i class="'+(packSelection===0?'on':'')+'"></i><i class="'+(packSelection===1?'on':'')+'"></i>':'';pos.setAttribute('aria-label',season?'Sobre '+(packSelection+1)+' de 2':'')}
+ if(meta.dataset.name!==name){meta.dataset.name=name;meta.innerHTML='<strong>'+name+'</strong><small>'+(ngPack?'3 cartas por sobre · Hasta el 31 dic':'5 cartas por sobre')+'</small>'}
  $('packHint').hidden=!state.ready;$('tearZone').style.pointerEvents=state.ready?'':'none';
  $('packTrade').hidden=state.dups<TRADE_COST||!!labPacksPreview;
  $('packTrade').textContent='Canjear 15 repetidas'+(ngPack?' del evento':'');
