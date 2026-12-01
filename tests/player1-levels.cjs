@@ -74,9 +74,7 @@ assert.ok(api.visibleDesigns(oldFirst).includes('invader'));
 assert.ok(!api.eligibleDesigns(oldFirst).includes('invader'));
 const oldBoth=Object.fromEntries([...l1.designs,...l2.designs].map(id=>[({"ochentas":"invader","blooper":"sensei","fatman":"bustfiction","zodiac":"docecasas","triforce":"gunsncontrols","poketaco":"keepcalm","aku":"caritele","bitwars":"guardianes","virtual":"gojira"}[id]||id)+'_b',1]));
 assert.equal(api.collectionProgress(oldBoth).discovered,50);
-assert.equal(api.collectionProgress(oldBoth).designTotal,75);
-const all=Object.fromEntries(api.levels.flatMap(l=>l.designs.map(id=>[id+'_b',1])));assert.equal(api.collectionProgress(all).designTotal,99);assert.equal(api.collectionProgress(all).hasExpansion,false);assert.equal(api.collectionProgress(all).discovered,99);
-const sql=fs.readFileSync(path.join(__dirname,'../supabase/sql/navidad_gamer_2026_STAGED.sql'),'utf8');
+const sql=fs.readFileSync(path.join(__dirname,'../supabase/sql/player1_pack_progression_STAGED.sql'),'utf8');
 for(const [i,level] of api.levels.entries()){
  const match=sql.match(new RegExp('v_level'+(i+1)+' constant text\\[\\] := ARRAY\\[([^\\]]+)\\]'));
  assert.ok(match);
@@ -93,3 +91,17 @@ assert.equal(api.progress({caritele_b:1,aku_b:1,guardianes_e:1,bitwars_b:1})[0].
 assert.equal(api.progress({...have25,gojira_b:1,virtual_f:1})[1].discovered,1);
 assert.ok(api.visibleDesigns({caritele_b:1,guardianes_b:1,gojira_b:1}).includes('gojira'));
 assert.ok(!api.eligibleDesigns(have25).includes('gojira'));
+
+// Navidad Gamer must never unlock the future original album expansion.
+assert.equal(api.levels.length,2);
+const completedOriginal=Object.fromEntries(api.levels.flatMap(l=>l.designs.map(id=>[id+'_b',1])));
+assert.equal(api.collectionProgress(completedOriginal).designTotal,50);
+assert.equal(api.collectionProgress(completedOriginal).discovered,50);
+assert.equal(api.collectionProgress(completedOriginal).hasExpansion,false);
+assert.equal(api.eligibleDesigns(completedOriginal).length,50);
+assert.equal(api.levelOf('1up'),null);
+assert.equal(api.levelOf('killbills'),null);
+const seasonalSql=fs.readFileSync(path.join(__dirname,'../supabase/sql/navidad_gamer_2026_STAGED.sql'),'utf8');
+assert.doesNotMatch(seasonalSql,/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.issue_player_pack\s*\(/i);
+assert.doesNotMatch(seasonalSql,/v_level[34]\b/);
+console.log('Navidad Gamer: 50 original designs; standard pack RPC untouched');
