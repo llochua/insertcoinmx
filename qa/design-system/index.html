@@ -2389,8 +2389,12 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
 /* Apertura: una pieza protagonista, HUD compacto, acciones alineadas. */
 #pack .stage{container-type:size}
 #pack .env{--pack-h:clamp(120px,calc(100cqh - 238px),365px);width:min(100%,440px);max-width:100%;padding:8px 16px 12px;box-sizing:border-box;gap:0;isolation:isolate;flex:none}
-#pack .stage:has(.env[data-season="navidad"]:not(.cut)){background:radial-gradient(ellipse at 50% 34%,#663128,#18302c 48%,#101420 85%)}
-#pack .stage:has(.env[data-season="navidad"]:not(.cut))::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#10192366,#10192399 40%,#101420 90%),url(assets/eventos/navidad-gamer/banner.webp) center/cover no-repeat;opacity:.40;filter:blur(16px)}
+#pack[data-pack-scene="navidad"]{isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 37%,#74372b 0%,#24453a 44%,#101b25 90%)}
+#pack[data-pack-scene="navidad"]::before{content:"";position:absolute;inset:-32px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#091b1b80 0%,#10262038 38%,#101b22bb 100%),url(assets/eventos/navidad-gamer/banner.webp) center/cover no-repeat;opacity:.65;filter:blur(22px)}
+#pack[data-pack-scene="navidad"] .stage{background:transparent}
+#pack[data-pack-scene="navidad"] .top{background:transparent;border-bottom-color:#e1c18a25}
+#pack[data-pack-scene="navidad"] .pack-open-carousel::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle at 18% 22%,#ffdd9b88 0 1px,transparent 3px),radial-gradient(circle at 78% 12%,#ffdd9b99 0 1px,transparent 4px),radial-gradient(circle at 86% 68%,#ffdd9b66 0 2px,transparent 5px),radial-gradient(circle at 13% 78%,#ffdd9b55 0 1px,transparent 4px),radial-gradient(circle at 72% 87%,#ffdd9b55 0 1px,transparent 4px)}
+#pack .env[data-season="navidad"] .pack-open-carousel::before{filter:blur(8px)}
 #pack .pack-heading{display:grid;align-content:center;justify-items:center;gap:4px;text-align:center;margin:0 0 10px;height:52px;flex:none}
 #pack .pack-heading strong{font:700 clamp(22px,6vw,32px)/1.1 AVK,AV,system-ui;color:#fff;letter-spacing:-.025em}
 #pack .pack-heading small{font:600 12px/1.3 AV,system-ui;color:#c0b7d4}
@@ -2423,7 +2427,8 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
 #pack #packHint{margin:0!important;font:600 11px/1.3 AV,system-ui!important;color:#c0b7d4!important}
 #pack #packHint[hidden],#pack #packTrade[hidden]{display:block!important;visibility:hidden;pointer-events:none}
 #pack #openBtn{margin:0!important;min-height:48px;width:100%;box-sizing:border-box;border-radius:10px!important;background:#ffd400!important;color:#120f1a!important;box-shadow:0 4px 0 #ad8f00!important;letter-spacing:.045em!important}
-#pack .env[data-season="navidad"] #openBtn:not(:disabled){background:#ffe0a0!important;box-shadow:0 4px 0 #b38140!important}
+#pack .env[data-season="navidad"] #openBtn:not(:disabled){background:linear-gradient(180deg,#ffe18a 0%,#ffca32 56%,#ffb91b 100%)!important;color:#29170a!important;border:1px solid #ffe5a2!important;opacity:1!important;box-shadow:0 4px 0 #96601b,0 8px 25px #ffba3440,inset 0 1px 0 #fff2c7!important;text-shadow:none!important}
+#pack .env[data-season="navidad"] #openBtn:not(:disabled):active{transform:translateY(2px);box-shadow:0 2px 0 #96601b,0 4px 14px #ffba3440!important}
 #pack #openBtn:disabled{background:#ffffff0d!important;color:#aaa1be!important;box-shadow:inset 0 0 0 1px #ffffff16!important;cursor:default}
 #pack .packs-trade{min-height:27px;background:transparent;border:0;color:#ffd400;font:600 12px AV,system-ui;text-decoration:underline;text-underline-offset:3px;padding:2px}
 #pack .env.cut .packs-arrow,#pack .env.cut .packs-position,#pack .env.cut .pack-footer,#pack .env.cut .pack-heading{visibility:hidden;pointer-events:none}
@@ -5587,6 +5592,7 @@ function updatePackSelector(){
  env.classList.toggle('is-empty',!state.ready);
  $('packPrev').hidden=!season;$('packNext').hidden=!season;
  env.dataset.season=ngPack?'navidad':'standard';
+ $('pack').dataset.packScene=ngPack?'navidad':'standard';
  const pos=$('packPosition'),meta=$('pkMeta'),name=ngPack?'Navidad Gamer':'Colección original';
  const position=season?String(packSelection):'none';
  if(pos.dataset.position!==position){pos.dataset.position=position;pos.innerHTML=season?'<i class="'+(packSelection===0?'on':'')+'"></i><i class="'+(packSelection===1?'on':'')+'"></i>':'';pos.setAttribute('aria-label',season?'Sobre '+(packSelection+1)+' de 2':'')}

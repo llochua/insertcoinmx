@@ -67,6 +67,8 @@ try{
   assert.equal(await page.evaluate(()=>ngPack&&packSelection===1),true);
   const layout=await page.evaluate(()=>{const rect=id=>document.querySelector(id).getBoundingClientRect();const pack=rect('#pk'),art=rect('.pack-open-carousel'),title=rect('#pkMeta'),button=rect('#openBtn'),status=rect('.packs-state'),stage=rect('#pStage');return {contained:pack.width<=art.width&&pack.height<=art.height+15,order:title.bottom<=art.top+1&&art.bottom<status.top&&status.bottom<=button.top+1,buttonFits:button.bottom<=stage.bottom+1}});
   assert.ok(layout.contained&&layout.order&&layout.buttonFits,JSON.stringify(layout));
+  const seasonalStyle=await page.evaluate(()=>{const v=$('pack'),button=$('openBtn');return {scene:v.dataset.packScene,bg:getComputedStyle(v).backgroundImage,art:getComputedStyle(v,'::before').backgroundImage,stage:getComputedStyle($('pStage')).backgroundImage,button:getComputedStyle(button).backgroundImage,disabled:button.disabled}});
+  assert.equal(seasonalStyle.scene,'navidad');assert.match(seasonalStyle.bg,/radial-gradient/);assert.match(seasonalStyle.art,/banner\.webp/);assert.equal(seasonalStyle.stage,'none');assert.match(seasonalStyle.button,/linear-gradient/);assert.equal(seasonalStyle.disabled,false);
   await page.screenshot({path:'qa/screenshots/navidad-packs-'+width+'.png'});
   assert.match(await page.locator('#pkMeta').innerText(),/Navidad Gamer/);
   await page.evaluate(()=>{ngForced=['b','e','l'];});
