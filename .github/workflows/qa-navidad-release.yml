@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   candidate:
-    if: github.event_name != 'pull_request' || (github.head_ref == 'release/navidad-gamer-20261201' || github.head_ref == 'hotfix/navidad-popup-responsive' || github.head_ref == 'hotfix/album-sync-no-redraw' || github.head_ref == 'perf/navidad-album-thumbs' || github.head_ref == 'perf/album-incremental-grid' || github.head_ref == 'fix/navidad-restore-album-fx')
+    if: github.event_name != 'pull_request' || (github.head_ref == 'release/navidad-gamer-20261201' || github.head_ref == 'hotfix/navidad-popup-responsive' || github.head_ref == 'hotfix/album-sync-no-redraw' || github.head_ref == 'perf/navidad-album-thumbs' || github.head_ref == 'perf/album-incremental-grid' || github.head_ref == 'fix/navidad-restore-album-fx' || github.head_ref == 'perf/navidad-first-paint')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:

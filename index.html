@@ -4212,7 +4212,7 @@ function renderPlayer1Panel(){
  const status='<div class="p1-status"><div class="p1-head"><b>EXPANSIÓN ORIGINAL · DISEÑOS</b><small>'+c.discovered+' / '+c.designTotal+'</small></div>'+
  '<div class="p1-growing-meter" role="progressbar" aria-label="Diseños descubiertos" aria-valuemin="0" aria-valuemax="'+c.designTotal+'" aria-valuenow="'+c.discovered+'"><i style="width:'+(c.designTotal?100*c.discovered/c.designTotal:0)+'%"></i></div>'+
  '<div class="p1-counts"><span>'+(c.discovered===c.designTotal?'¡Todos los diseños disponibles descubiertos!':c.hasExpansion?'Descubre todos para expandir tu álbum.':'Sigue descubriendo diseños.')+'</span><b>'+c.collected+'/'+c.variantTotal+' variantes</b></div></div>';
- panel.innerHTML=cover+status;
+ setAlbumMarkup(panel,cover+status);
  return new Set([...c.designs,...DESIGNS.filter(d=>d.id!=='navidadgamer'&&!d.bx&&dState(d).own).map(d=>d.id)]);
 }
 
@@ -4239,7 +4239,8 @@ function albumDesignState(d){
  return {...orig,vs,got,tot:available.length,own:got>0,all:VL.every(v=>vs.some(x=>x.v===v&&x.h)),done:VL.every(v=>vs.some(x=>x.v===v&&x.h)),cover:l?.c||[...vs].reverse().find(x=>x.h)?.c||orig.cover,rep:vs.reduce((n,x)=>n+Math.max(0,x.h-1),0)};
 }
 // Keep each stable design's DOM, decoded image and mounted SVG when other cards change.
-const albumRowSignatures=new WeakMap();
+const albumRowSignatures=new WeakMap(),albumMarkup=new WeakMap();
+function setAlbumMarkup(node,html){if(albumMarkup.get(node)===html)return;node.innerHTML=html;albumMarkup.set(node,html)}
 function reconcileAlbumGrid(rows){
  const grid=$('grid'),existing=new Map([...grid.children].map(node=>[node.dataset.albumKey,node]));
  const desired=new Set(rows.map(row=>row.key));
@@ -4277,14 +4278,14 @@ function renderAlbum(){
  const D=[...ids].map(id=>ngDesign(id)).filter(Boolean).map(d=>({d,st:albumDesignState(d)})).filter(x=>!x.d.bx||x.st.own).sort((a,b)=>Number(albumSeason(a.d))-Number(albumSeason(b.d))||(albumSeason(a.d)?(a.d.id==='navidadgamer'?-1:b.d.id==='navidadgamer'?1:NG_DESIGNS.indexOf(a.d)-NG_DESIGNS.indexOf(b.d)):(ngNumber(a.d)||1000+(a.d.no||0))-(ngNumber(b.d)||1000+(b.d.no||0))));
  const filters=APAGES;
  if(page>=filters.length)page=0;
- $('pTabs').innerHTML=filters.map((p,i)=>{const L=D.filter(x=>!x.d.bx&&p[1](x.d));return `<button class="btn ${i===page?'on':''}" data-p="${i}">${p[0]} <small>${L.reduce((n,x)=>n+x.st.got,0)}/${L.reduce((n,x)=>n+x.st.tot,0)}</small></button>`}).join('');
+ setAlbumMarkup($('pTabs'),filters.map((p,i)=>{const L=D.filter(x=>!x.d.bx&&p[1](x.d));return `<button class="btn ${i===page?'on':''}" data-p="${i}">${p[0]} <small>${L.reduce((n,x)=>n+x.st.got,0)}/${L.reduce((n,x)=>n+x.st.tot,0)}</small></button>`}).join(''));
  const L=D.filter(x=>(filters[page]||filters[0])[1](x.d)),LN=L.filter(x=>!x.d.bx),DN=D.filter(x=>!x.d.bx),g=LN.reduce((n,x)=>n+x.st.got,0),t=LN.reduce((n,x)=>n+x.st.tot,0);
  $('aProg').style.width=(t?g/t*100:0)+'%';$('aCount').textContent=albumUniqueTotal()+' cartas';
  // Recientes primero sin modificar el catálogo ni sus niveles.
  const recent=d=>lastPack.has(d.id)||(d.id==='navidadgamer'&&lastPack.has('ngnavidadgamer'));
 
  const dn=LN.filter(x=>x.st.all).length;
- $('aSub').innerHTML=`<b>${LN.filter(x=>x.st.own).length}</b> de ${LN.length} diseños descubiertos · ${dn} completos`;
+ setAlbumMarkup($('aSub'),`<b>${LN.filter(x=>x.st.own).length}</b> de ${LN.length} diseños descubiertos · ${dn} completos`);
  const rows=[];
  for(const [i,{d,st}] of L.entries()){
   if(albumSeason(d)&&(i===0||!albumSeason(L[i-1].d)))rows.push({key:'@navidad',html:'<h3 class="album-season-divider">Navidad Gamer</h3>'});
@@ -5117,7 +5118,7 @@ $('profileAccountBack').onclick=()=>{
 $('profileQuickSignup').onclick=()=>revealProfileAuth('signup');
 $('profileQuickLogin').onclick=()=>revealProfileAuth('login');
 /* Navidad Gamer: catálogo e inventario aislados. La presentación usa el motor original. */
-let ngPack=false,ngAlbum=false,ngCollection=null,ngForced=null,ngRemote=null,ngFetching=false,ngLastFetch=0;
+let ngPack=false,ngAlbum=false,ngCollection=null,ngForced=null,ngRemote=null,ngFetching=false,ngLastFetch=0,ngLastFetchUid=null;
 const NG_POP='icmx-navidad-popup-v1',NG_SIX=21600000,NG_PCT={b:49.7,e:25,r:15,f:10,l:.3};
 const NG_DESIGNS=[],NG_CARDS={},NG_DB={};
  const ngRollVariant=x=>x<.497?'b':x<.747?'e':x<.897?'r':x<.997?'f':'l';
@@ -5133,8 +5134,12 @@ function ngAlbumRenderKey(){
  return JSON.stringify([cloudSync?.navidadIdentity?.()||null,ngSeasonActive(),Object.entries(state.have||{}).sort(([a],[b])=>a.localeCompare(b))]);
 }
 async function ngRefresh(force=false){
- if(!cloudSync?.navidadState||ngFetching||serverPackBusy||(!force&&Date.now()-ngLastFetch<15000))return;
- ngFetching=true;ngLastFetch=Date.now();const old=ngRemote?.uid;
+ const uid=cloudSync?.navidadIdentity?.()||null,prepare=cur==='pack'&&ngPack&&ngSeasonActive();
+ if(!cloudSync?.navidadState||ngFetching||serverPackBusy)return;
+ // Never spend the first 15-second polling interval waiting on a not-yet-ready identity.
+ if(!uid&&!prepare){ngLastFetchUid=null;if(ngRemote){ngRemote=null;if(['home','album','profile'].includes(cur))refresh()}return}
+ if(!force&&uid===ngLastFetchUid&&Date.now()-ngLastFetch<15000)return;
+ ngFetching=true;ngLastFetch=Date.now();ngLastFetchUid=uid;const old=ngRemote?.uid;
  try{const r=await cloudSync.navidadState(cur==='pack'&&ngPack&&ngSeasonActive());if(ngAccept(r)){if(cur==='album'&&!fd&&!$('zoom').open&&albumSeasonRenderKey!==ngAlbumRenderKey())renderAlbum();else if(cur==='profile')renderProfile();else if(cur==='home')renderHome()}else if(old!==cloudSync?.navidadIdentity?.()){ngRemote=null;if(['home','album','profile'].includes(cur))refresh()}}
  finally{ngFetching=false;updatePackSelector()}
 }
@@ -5257,7 +5262,10 @@ async function ngIssuePack(){
  lastOpenedPack={kind:'navidad'};opening=true;animateOpenedPack();
  }finally{serverPackBusy=false;updatePackSelector()}
 }
-fetch('cartas/colecciones/navidad-gamer/coleccion.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(collection=>{ngCollection=collection;const list=[{id:'navidadgamer',nombre:'Navidad Gamer',cartas:{}},...collection.disenos];for(const d of list){const id='ng'+d.id,record={id,n:d.nombre,cat:'GAMER',ng:true,bx:false,original:d.id,seasonNumber:d.numero||''};NG_DB[id]=record;NG_DESIGNS.push(record);for(const v of (d.id==='navidadgamer'?[...VL,'l']:VL)){NG_CARDS[id+'_'+v]={k:id+'_'+v,d:id,n:d.nombre,v,r:v==='l'?'legendary':VC[v],ng:true,original:d.id,face:d.cartas[v],img:true,bx:false}}}if(cur==='album')renderAlbum();else if(cur==='pack')updatePackSelector();else if(cur==='profile')renderProfile()}).catch(()=>toast('NO SE PUDIERON CARGAR LAS CARTAS DEL EVENTO'));
+// The public event manifest travels with the HTML so the season is available on first render.
+// QA asserts equality with the canonical JSON file; no inventory is embedded.
+const NG_MANIFEST={"id":"navidad-gamer","nombre":"Navidad Gamer","etiqueta_pie":"Colección","plantilla":"hoodie-v4","estado":"LAB · revisar encuadres","evento":{"activo":false,"inicio":"2026-12-01","fin":"2026-12-31"},"_numeracion":"Cinco diseños de hoodies, numeración independiente 01/05 a 05/05; las cuatro rarezas comparten el número de su diseño.","disenos":[{"id":"gameover","nombre":"Game Over Hoodie","categoria":"GAMER","historia":"One More Coin","numero":"01/05","cartas":{"b":{"fuente":"gameover_b.jpg","arte":"arte/gameover_b.webp","encuadre":"50% 10%","subtitulo":"Colección de temporada"},"e":{"fuente":"gameover_e.png","arte":"arte/gameover_e.webp","encuadre":"50% 18%","capitulo":"01","titulo":"La última partida"},"r":{"fuente":"gameover_r.png","arte":"arte/gameover_r.webp","encuadre":"50% 18%","capitulo":"02","titulo":"Sin monedas"},"f":{"fuente":"gameover_f.png","arte":"arte/gameover_f.webp","encuadre":"50% 22%","capitulo":"03","titulo":"Continue?"}}},{"id":"hyrule","nombre":"Hyrule Hoodie","categoria":"GAMER","historia":"The Wrong Hero","numero":"02/05","cartas":{"b":{"fuente":"hyrule_b.jpg","arte":"arte/hyrule_b.webp","encuadre":"50% 10%","subtitulo":"Colección de temporada"},"e":{"fuente":"hyrule_e.png","arte":"arte/hyrule_e.webp","encuadre":"50% 16%","capitulo":"01","titulo":"La espada"},"r":{"fuente":"hyrule_r.png","arte":"arte/hyrule_r.webp","encuadre":"50% 18%","capitulo":"02","titulo":"Las gallinas"},"f":{"fuente":"hyrule_f.png","arte":"arte/hyrule_f.webp","encuadre":"50% 28%","capitulo":"03","titulo":"El guardián"}}},{"id":"invaderhoodie","nombre":"Invaderhoodie","categoria":"GAMER","historia":"Mission Failed","numero":"03/05","cartas":{"b":{"fuente":"invaderhoodie_b.jpg","arte":"arte/invaderhoodie_b.webp","encuadre":"50% 10%","subtitulo":"Colección de temporada"},"e":{"fuente":"invaderhoodie_e.png","arte":"arte/invaderhoodie_e.webp","encuadre":"50% 20%","capitulo":"01","titulo":"Primer contacto"},"r":{"fuente":"invaderhoodie_r.png","arte":"arte/invaderhoodie_r.webp","encuadre":"50% 16%","capitulo":"02","titulo":"Falla mecánica"},"f":{"fuente":"invaderhoodie_f.png","arte":"arte/invaderhoodie_f.webp","encuadre":"50% 20%","capitulo":"03","titulo":"En el tianguis"}}},{"id":"mainstream","nombre":"Mainstream Hoodie","categoria":"GAMER","historia":"8-Bit Entertainment","numero":"04/05","cartas":{"b":{"fuente":"mainstream_b.jpg","arte":"arte/mainstream_b.webp","encuadre":"50% 10%","subtitulo":"Colección de temporada"},"e":{"fuente":"mainstream_e.png","arte":"arte/mainstream_e.webp","encuadre":"50% 12%","capitulo":"01","titulo":"Navidad del 89"},"r":{"fuente":"mainstream_r.png","arte":"arte/mainstream_r.webp","encuadre":"50% 15%","capitulo":"02","titulo":"El plomero y los patos"},"f":{"fuente":"mainstream_f.png","arte":"arte/mainstream_f.webp","encuadre":"50% 10%","capitulo":"03","titulo":"NES Collection"}}},{"id":"neo","nombre":"Neo Hoodie","categoria":"GAMER","historia":"100 Mega Shock","numero":"05/05","cartas":{"b":{"fuente":"neo_b.jpg","arte":"arte/neo_b.webp","encuadre":"50% 10%","subtitulo":"Colección de temporada"},"e":{"fuente":"neo_e.png","arte":"arte/neo_e.webp","encuadre":"50% 65%","capitulo":"01","titulo":"Peso pesado"},"r":{"fuente":"neo_r.png","arte":"arte/neo_r.webp","encuadre":"50% 20%","capitulo":"02","titulo":"Alta gama"},"f":{"fuente":"neo_f.png","arte":"arte/neo_f.webp","encuadre":"50% 18%","capitulo":"03","titulo":"Arcade Perfect"}}}]};
+(function initNavidadCatalog(collection){ngCollection=collection;const list=[{id:'navidadgamer',nombre:'Navidad Gamer',cartas:{}},...collection.disenos];for(const d of list){const id='ng'+d.id,record={id,n:d.nombre,cat:'GAMER',ng:true,bx:false,original:d.id,seasonNumber:d.numero||''};NG_DB[id]=record;NG_DESIGNS.push(record);for(const v of (d.id==='navidadgamer'?[...VL,'l']:VL)){NG_CARDS[id+'_'+v]={k:id+'_'+v,d:id,n:d.nombre,v,r:v==='l'?'legendary':VC[v],ng:true,original:d.id,face:d.cartas[v],img:true,bx:false}}}if(cur==='album')renderAlbum();else if(cur==='pack')updatePackSelector();else if(cur==='profile')renderProfile()})(NG_MANIFEST);
 setInterval(()=>{updatePackSelector();if(!document.hidden)ngRefresh()},1000);
 
 /* ---------- arranque ---------- */
