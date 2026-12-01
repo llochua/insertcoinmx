@@ -689,7 +689,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .bkp .bkt{font-size:9px;color:var(--y);line-height:1.6}
 .bkp p,.bkin p{font:600 13px/1.45 AV;color:rgba(255,255,255,.75);margin:0}
 .bkb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.bkm{position:fixed;inset:0;z-index:80;background:rgba(7,6,42,.95);display:none;align-items:center;justify-content:center;padding:20px}
+.bkm{position:fixed;inset:0;z-index:152;background:rgba(7,6,42,.95);display:none;align-items:center;justify-content:center;padding:20px}
 .bkm.on{display:flex}
 .bkin{width:100%;max-width:360px;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
 .bkin h2{font:400 13px/1.6 PX;color:var(--y);margin:0}
@@ -3440,11 +3440,12 @@ async function openArcadeEntry(step='welcome'){
       if(enrolled?.status!=='ready'){toast('NO SE PUDO VERIFICAR LA PARTIDA · REINTENTA');return false}
      }catch(_){toast('IDENTIDAD NO DISPONIBLE · ELIGE OTRO @USUARIO O REINTENTA');return false}
     }
+    const previousHandle=LS.get(GUEST_HANDLE_KEY);
     try{localStorage.setItem(GUEST_HANDLE_KEY,handle);if(localStorage.getItem(GUEST_HANDLE_KEY)!==handle)return false}
     catch(_){return false}
     const previous={ini:S.ini,seen:S.seen};
     S.ini=ini;S.seen=1;
-    if(!save()){S.ini=previous.ini;S.seen=previous.seen;return false}
+    if(!save()){S.ini=previous.ini;S.seen=previous.seen;try{if(previousHandle===null)localStorage.removeItem(GUEST_HANDLE_KEY);else localStorage.setItem(GUEST_HANDLE_KEY,previousHandle)}catch(_){}return false}
     persistLocalRecord();refresh();setTimeout(ngDailyPopup,0);return true;
    }
   },step);
@@ -3548,6 +3549,7 @@ if(ICMX_CAPTCHA_ON&&typeof globalThis.icmxGuestCaptcha!=='function'){
 }
 let serverTradeBusy=false;
 function trade(after){
+ if(onStarted&&!ON_PREVIEW&&needsEntryAccess()){requireEntryIdentity();return}
  if(!cloudSync&&(VERIFIED_GUEST_PLAY||localStorage.getItem('icmx-cloud-active-account-v1')||localStorage.getItem('icmx-auth-qa-nov2026'))){
   toast('VERIFICANDO TU CUENTA<br>NO SE CONSUMIERON CARTAS');return
  }
@@ -3694,6 +3696,7 @@ function openServerPack(){
  });
 }
 function openPack(){
+ if(onStarted&&!ON_PREVIEW&&needsEntryAccess()){requireEntryIdentity();return}
  if(opening||serverPackBusy)return;
  if(cur==='pack'&&!canStartPack())return;
  if(ngPack){ngIssuePack();return}
