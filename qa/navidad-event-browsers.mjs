@@ -20,6 +20,11 @@ try{
   await page.goto(url);await page.waitForFunction(()=>typeof ngCollection!=='undefined'&&!!ngCollection&&NG_DESIGNS.length===6);
   await page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();go('packs')});
   assert.equal(await page.evaluate(()=>Object.keys(NG_CARDS).length),25);
+  const stages=await page.evaluate(()=>{const owned={};const totals=[player1.collectionProgress(owned).designTotal];for(const l of player1.levels){for(const id of l.designs)owned[id+'_b']=1;totals.push(player1.collectionProgress(owned).designTotal)}return {totals,ids:player1.levels.flatMap(l=>l.designs),last:player1.collectionProgress(owned)}});
+  assert.deepEqual(stages.totals.slice(0,3),[25,50,75]);assert.equal(new Set(stages.ids).size,stages.ids.length);assert.equal(stages.last.hasExpansion,false);assert.ok(!stages.ids.includes('navidadgamer'));
+  assert.equal(await page.evaluate(()=>albumNumber(NG_DESIGNS[1])),'01/05');
+  assert.ok((await page.request.get(new URL('../../audio/8-bit-christmas-swing.mp3',url).href)).ok());
+
   assert.deepEqual(await page.evaluate(()=>{const counts={};for(let i=0;i<10000;i++){const v=ngRollVariant((i+.5)/10000);counts[v]=(counts[v]||0)+1}return counts}),{b:4970,e:2500,r:1500,f:1000,l:30});
   for(const kind of ['glitch','wait','charge','reveal'])assert.ok((await page.request.get(new URL('../../audio/legendary-'+kind+'.wav',url).href)).ok());
   await page.locator('#pack.on').waitFor();
@@ -31,8 +36,13 @@ try{
   await page.evaluate(()=>{labPacksPreview={standard:0,event:0};updatePackSelector()});
   assert.ok(await page.locator('#openBtn').isDisabled());
   assert.equal(await page.locator('#packStateValue').innerText(),'01:24:36');
+  const controlsBefore=await page.locator('#openBtn').boundingBox();
   await page.locator('#packNext').click();
   assert.equal(await page.evaluate(()=>ngPack),true);
+  const controlsAfter=await page.locator('#openBtn').boundingBox();
+  assert.ok(Math.abs(controlsBefore.y-controlsAfter.y)<2,'pack controls must not jump');
+  await page.waitForFunction(()=>soundMuted||musicWanted==='event'&&!MUSIC.event.paused,{timeout:10000});
+
   assert.ok(await page.locator('#openBtn').isDisabled());
   assert.equal(await page.locator('#packStateValue').innerText(),'03:42:18');
   await page.screenshot({path:'qa/screenshots/navidad-packs-empty-'+width+'.png'});
@@ -84,6 +94,12 @@ try{
   assert.equal(await page.locator('#album .vt').innerText(),'Álbum');
   assert.equal(await page.locator('#pTabs button').count(),4);
   assert.equal(await page.locator('#ngAlbumOpen').count(),0);
+  assert.equal(await page.locator('#album .album-season-divider').count(),1);
+  assert.equal(await page.locator('#aCount').innerText(),await page.evaluate(()=>albumUniqueTotal()+' cartas'));
+  const order=await page.evaluate(()=>[...$('grid').children].map(x=>x.dataset.release||x.dataset.d||x.textContent));
+  await page.evaluate(()=>{lastPack=new Set(['abuket','ngnavidadgamer']);renderAlbum()});
+  assert.deepEqual(await page.evaluate(()=>[...$('grid').children].map(x=>x.dataset.release||x.dataset.d||x.textContent)),order);
+
   assert.equal(await page.locator('#grid [data-d="navidadgamer"]').count(),1);
   assert.equal(await page.locator('#grid [data-d="ngnavidadgamer"]').count(),0);
   await page.locator('#grid [data-d="navidadgamer"]').click();

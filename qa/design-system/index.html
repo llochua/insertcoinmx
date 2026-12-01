@@ -2387,40 +2387,50 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
 @media(min-width:700px){.ng-hub{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.ng-hub-body{padding:20px 24px}.ng-banner .ng-hero-art{object-fit:contain}}
 @media(max-width:360px){.ng-hub-body{padding:12px}.ng-hub-trade .rs-trade{padding:8px!important;font-size:10px}}
 /* Apertura: una pieza protagonista, HUD compacto, acciones alineadas. */
-#pack .env{--pack-h:clamp(180px,42dvh,370px);--pack-accent:#8172c3;width:min(100%,440px);max-width:100%;padding:14px 20px 22px;box-sizing:border-box;gap:0;isolation:isolate}
-#pack .env[data-season="navidad"]{--pack-accent:#b45463}
-#pack .pack-heading{display:grid;justify-items:center;gap:5px;text-align:center;margin:0 0 12px;min-height:48px}
-#pack .pack-heading strong{font:700 clamp(23px,6vw,32px)/1.1 AVK,AV,system-ui;color:#fff;letter-spacing:-.025em}
+#pack .stage{container-type:size}
+#pack .env{--pack-h:clamp(120px,calc(100cqh - 238px),365px);width:min(100%,440px);max-width:100%;padding:8px 16px 12px;box-sizing:border-box;gap:0;isolation:isolate;flex:none}
+#pack .stage:has(.env[data-season="navidad"]:not(.cut)){background:radial-gradient(ellipse at 50% 34%,#663128,#18302c 48%,#101420 85%)}
+#pack .stage:has(.env[data-season="navidad"]:not(.cut))::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#10192366,#10192399 40%,#101420 90%),url(assets/eventos/navidad-gamer/banner.webp) center/cover no-repeat;opacity:.40;filter:blur(16px)}
+#pack .pack-heading{display:grid;align-content:center;justify-items:center;gap:4px;text-align:center;margin:0 0 10px;height:52px;flex:none}
+#pack .pack-heading strong{font:700 clamp(22px,6vw,32px)/1.1 AVK,AV,system-ui;color:#fff;letter-spacing:-.025em}
 #pack .pack-heading small{font:600 12px/1.3 AV,system-ui;color:#c0b7d4}
-#pack .pack-open-carousel{position:relative;display:grid;place-items:center;width:100%;height:var(--pack-h);min-height:0;padding:0 36px;box-sizing:border-box}
-#pack .pack-open-carousel::before{content:"";position:absolute;inset:-12% 0;pointer-events:none;background:radial-gradient(ellipse at 50% 47%,color-mix(in srgb,var(--pack-accent) 28%,transparent),transparent 66%);z-index:-1}
+#pack .env[data-season="navidad"] .pack-heading strong{color:#ffe4b0;text-shadow:0 2px 22px #ffb05c40}
+#pack .env[data-season="navidad"] .pack-heading small{color:#f0d3a0}
+#pack .pack-open-carousel{position:relative;display:grid;place-items:center;width:100%;height:var(--pack-h);flex:none;padding:0 42px;box-sizing:border-box}
+#pack .pack-open-carousel::before{content:"";position:absolute;inset:-6% 0;pointer-events:none;background:radial-gradient(ellipse at center,#a28be735,transparent 68%);z-index:-1}
+#pack .env[data-season="navidad"] .pack-open-carousel::before{background:radial-gradient(ellipse at center,#ffbe7350,transparent 70%)}
 #pack .pk,#pack .pk[data-pack-variant="navidad"]{--w:min(100%,calc(var(--pack-h) * .703))!important;width:var(--w);max-width:100%;justify-self:center}
-#pack .pk[data-pack-variant="navidad"]{--w:min(100%,calc(var(--pack-h) * .828))!important}
-#pack .pack-open-carousel .packs-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:4;box-sizing:border-box;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#1d1935;border:1px solid #ffffff21;color:#fff;cursor:pointer;transition:background .15s}
+#pack .pk[data-pack-variant="navidad"]{--w:min(100%,calc(var(--pack-h) * .828))!important;filter:drop-shadow(0 16px 20px #000b) drop-shadow(0 0 24px #edb66c55)}
+#pack .pack-open-carousel .packs-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:4;box-sizing:border-box;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#1d1935;border:1px solid #ffffff21;color:#fff;cursor:pointer}
+#pack .env[data-season="navidad"] .packs-arrow{background:#16302d;border-color:#dcb67b66}
 #pack #packPrev{left:0}#pack #packNext{right:0}
-#pack .packs-arrow:hover{background:#32284c}
 #pack .packs-arrow svg{width:20px;height:20px;pointer-events:none}
 #pack .packs-arrow[hidden]{visibility:hidden;display:grid}
 #pack .packs-arrow:focus-visible,#pack #openBtn:focus-visible{outline:2px solid #ffd400;outline-offset:3px}
-#pack .packs-position{height:14px;display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 18px;font:600 10px AV,system-ui;color:#c0b7d4}
+#pack .packs-position{height:14px;flex:none;display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0 12px}
 #pack .packs-position i{display:block;height:4px;width:12px;border-radius:4px;background:#ffffff30}
 #pack .packs-position i.on{width:23px;background:#ffd400}
-#pack .pack-footer{width:100%;max-width:340px;display:grid;gap:11px;align-items:center}
-#pack .packs-state{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:32px;border-bottom:1px solid #ffffff16;padding:0 0 9px}
-#pack .packs-state small{font:700 11px/1.25 AV,system-ui;letter-spacing:.055em;color:#c0b7d4}
+#pack .env[data-season="navidad"] .packs-position i.on{background:#ffe1a2}
+#pack .pack-footer{width:100%;max-width:340px;display:grid;grid-template-rows:30px 48px 15px 27px;gap:7px;align-items:center;flex:none}
+#pack .packs-state{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-bottom:1px solid #ffffff16;padding:0 0 6px}
+#pack .packs-state small{font:700 11px/1.25 AV,system-ui;letter-spacing:.04em;color:#c0b7d4}
 #pack .packs-state strong{font:700 20px/1.1 AV,system-ui;color:#ffd400;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pack .env[data-season="navidad"] .packs-state strong{color:#ffe0a0}
 #pack .env.is-empty .pkimg{filter:grayscale(.55) brightness(.75);opacity:.85}
 #pack .env.is-empty .pk{animation:none;transform:none}
 #pack .env.is-empty .hand{display:none!important}
 #pack .env.is-empty .packs-state strong{color:#fff}
 #pack #packHint{margin:0!important;font:600 11px/1.3 AV,system-ui!important;color:#c0b7d4!important}
-#pack #packHint[hidden],#pack #packTrade[hidden]{display:none!important}
-#pack #openBtn{margin:0!important;min-height:50px;width:100%;box-sizing:border-box;border-radius:10px!important;background:#ffd400!important;color:#120f1a!important;box-shadow:0 4px 0 #ad8f00!important;letter-spacing:.045em!important}
+#pack #packHint[hidden],#pack #packTrade[hidden]{display:block!important;visibility:hidden;pointer-events:none}
+#pack #openBtn{margin:0!important;min-height:48px;width:100%;box-sizing:border-box;border-radius:10px!important;background:#ffd400!important;color:#120f1a!important;box-shadow:0 4px 0 #ad8f00!important;letter-spacing:.045em!important}
+#pack .env[data-season="navidad"] #openBtn:not(:disabled){background:#ffe0a0!important;box-shadow:0 4px 0 #b38140!important}
 #pack #openBtn:disabled{background:#ffffff0d!important;color:#aaa1be!important;box-shadow:inset 0 0 0 1px #ffffff16!important;cursor:default}
-#pack .packs-trade{min-height:40px;background:transparent;border:0;color:#ffd400;font:600 12px AV,system-ui;text-decoration:underline;text-underline-offset:3px;padding:6px}
+#pack .packs-trade{min-height:27px;background:transparent;border:0;color:#ffd400;font:600 12px AV,system-ui;text-decoration:underline;text-underline-offset:3px;padding:2px}
 #pack .env.cut .packs-arrow,#pack .env.cut .packs-position,#pack .env.cut .pack-footer,#pack .env.cut .pack-heading{visibility:hidden;pointer-events:none}
-@media(max-height:650px){#pack .env{--pack-h:clamp(145px,34dvh,225px);padding:6px 14px 10px}#pack .pack-heading{margin-bottom:4px;min-height:38px;gap:3px}#pack .pack-heading strong{font-size:22px}#pack .packs-position{margin:5px 0 9px}#pack .pack-footer{gap:7px}#pack .packs-state{min-height:24px;padding-bottom:5px}#pack #openBtn{min-height:44px}#pack .packs-trade{min-height:32px}}
-@media(max-width:360px){#pack .env{padding-inline:12px}#pack .pack-open-carousel{padding-inline:34px}#pack .packs-state small{font-size:10px;letter-spacing:.02em}#pack .packs-state strong{font-size:18px}}
+@media(max-width:360px){#pack .env{padding-inline:12px}#pack .pack-open-carousel{padding-inline:38px}#pack .packs-state small{font-size:10px;letter-spacing:0}#pack .packs-state strong{font-size:18px}}
+#album .album-season-divider{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:14px 0 0;color:#f2d6a0;font:700 12px AV,system-ui}
+#album .album-season-divider::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#d6a86177,transparent)}
+#album .album-design-number{display:block;font:600 9px AV,system-ui;color:#a9a0bf;white-space:nowrap}
 .ng-explain{margin:10px 0 0;color:#d9d2eb;font:600 12px/1.5 AV,system-ui,sans-serif}.ng-pack-score strong{color:#ffd400}#event .p1-scroll{overflow-y:auto}#event .ng-event-actions .mgo{min-height:48px}</style><script src="content/card-renderer.js?v=20261130cc2"></script><script>window.ICMX_COLLECTION_RENDERER=window.ICMX_CARD_RENDERER;</script><script src="content/collection-card-fx.js?v=20261130"></script><script src="qa/design-system/legendary-lab.js"></script><script src="qa/design-system/legendary-audio.js"></script></head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
@@ -3392,9 +3402,10 @@ function renderPopPanel(node,id){
 
 const validValueCards=()=>CARDS.filter(c=>!c.bx&&c.img).map(c=>c.k);
 function collectionPointsLocal(){
- const fallback=()=>{const valid=new Set(validValueCards());return Object.keys(S.have||{}).filter(k=>valid.has(k)).reduce((sum,k)=>sum+(NG_POINTS[k.at(-1)]||0),0)+ngPoints()};
+ const overlap=VL.filter(v=>S.have['navidadgamer_'+v]&&ngRead().have['ngnavidadgamer_'+v]).reduce((n,v)=>n+(NG_POINTS[v]||0),0);
+ const fallback=()=>{const valid=new Set(validValueCards());return Object.keys(S.have||{}).filter(k=>valid.has(k)).reduce((sum,k)=>sum+(NG_POINTS[k.at(-1)]||0),0)+ngPoints()-overlap};
  if(!communityValueEngine)return fallback();
- try{return communityValueEngine.collectionPoints(Object.keys(S.have||{}),validValueCards()).points+ngPoints()}
+ try{return communityValueEngine.collectionPoints(Object.keys(S.have||{}),validValueCards()).points+ngPoints()-overlap}
  catch(_){return fallback()}
 }
 const valueVariantPoints=v=>v==='l'?250:communityValueEngine?.VARIANT_POINTS?.[v]??null;
@@ -3713,7 +3724,7 @@ function go(id){
   $('profileAccountPanel').hidden=true;
   $('profileWelcome').hidden=false;
  }
- if(id==='pack')syncIn();if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}$('album').querySelector('.p1-scroll').scrollTop=0}musicForScreen();if(id==='pack')resetPack();else if(id==='torneo')startTorneo();else refresh();if(id==='scores'||id==='album'||id==='pack')communityRanking?.refresh();if(id==='scores')playerRanking?.refresh()}
+ if(id==='pack')syncIn();if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}$('album').querySelector('.p1-scroll').scrollTop=0}if(id==='pack')resetPack();else if(id==='torneo')startTorneo();else refresh();musicForScreen();if(id==='scores'||id==='album'||id==='pack')communityRanking?.refresh();if(id==='scores')playerRanking?.refresh()}
 /* los datos de la comunidad llegan en vivo: solo repintar pantallas pasivas, nunca reiniciar el sobre ni el torneo ni un arrastre */
 function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySelector('.chip.ghost'))return;({home:renderHome,album:renderAlbum,tier:renderTier,scores:renderScores,profile:renderProfile}[cur]||(()=>{}))()}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){beep(880);go(g.dataset.go)}const b=e.target.closest('[data-home]');if(b){beep(440);if(uxPackInProgress())uxConfirmPackExit();else go('home')}});
@@ -3839,11 +3850,11 @@ const MODES=()=>{const u=uniq(),N=NAV,r=homePackReady(),f=freePacksLeft();const 
  return [
  {id:'pack',t:'Sobres',k:'TUS SOBRES',s:ngSeasonActive()?'Original · Navidad Gamer':'Colección original',img:'F_gatosamurai',rr:'full',go:'VER SOBRES',off:false},
  {id:'event',t:'Evento',k:'EVENTO DE TEMPORADA',s:'1–31 dic · 25 cartas',img:'F_hyrule',rr:'full',go:'VER EVENTO'},
- {id:'album',t:'Álbum',k:'TU COLECCIÓN',s:(u+ngTotal())+' cartas obtenidas',img:'F_hyrule',rr:'full',go:'VER'},
+ {id:'album',t:'Álbum',k:'TU COLECCIÓN',s:albumUniqueTotal()+' cartas obtenidas',img:'F_hyrule',rr:'full',go:'VER'},
  {id:'torneo',t:'Reta',k:'HERE COMES A NEW CHALLENGER',s:'¿Esta o esta? Mira qué eligió la comunidad',img:'fatality',rr:'dorada',go:'RETAR'},
  {id:'tier',t:'Tier',k:u>=20?'TU RANKING':'BLOQUEADO',s:u>=20?'Ordena tus cartas':'Faltan '+(20-u)+' cartas',img:'nerv',rr:'holo',go:u>=20?'ORDENAR':'FALTAN '+(20-u),lock:u<20},
  {id:'scores',t:'Récords',k:'HIGH SCORES',s:top?'Top: '+(top.ini||'???')+' · '+top.score:'Tu identidad arcade y tus récords',img:'F_samus',rr:'full',go:'VER'}]};
-function renderHome(){ngDailyPopup();const u=uniq()+ngTotal(),N=NAV,M=MODES(),light=menuCompact.matches,imgDir=light?'c':'c2';
+function renderHome(){ngDailyPopup();const u=albumUniqueTotal(),N=NAV,M=MODES(),light=menuCompact.matches,imgDir=light?'c':'c2';
  $('hCount').textContent=u;
  $('homePlayerCards').textContent=u;
  const identity=arcadeIdentity();
@@ -3941,7 +3952,7 @@ const pickBase=()=>currentPool().comun.length?pickFrom('comun'):pickSpecial();
 const veteran=()=>Object.keys(S.have).length>0||!!S.last||(Array.isArray(S.pk)&&S.pk.length>0); // ya jugaba antes de la Etapa 4
 const firstPack=()=>!S.fg&&!veteran();
 function makeHand(first){
- const allowed=new Set(window.ICMX_PLAYER1_LEVELS.eligibleDesigns(S.have));
+ const allowed=new Set(player1.eligibleDesigns(S.have));
  labPackPool=Object.fromEntries(Object.entries(POOL).map(([r,cs])=>[r,cs.filter(c=>allowed.has(c.d))]));
  try{const cards=[pickBase(),pickBase(),pickBase(),Math.random()<SURP?pickSpecial():pickBase(),first&&currentPool().full.length?pickFrom('full'):pickSpecial()];if(labForceLevelUp){labForceLevelUp=false;const missing=player1.levels[0].designs.find(id=>!VL.some(v=>S.have[id+'_'+v]));if(missing)cards[0]={...CB[missing+'_b']};}return cards}finally{labPackPool=null}
 }
@@ -4564,7 +4575,7 @@ function showSum(){$('stack').classList.remove('on');$('stHint').style.display='
   </section>
   ${sec('Colección completa',G.comp)}${sec('Diseños nuevos',G.dnew)}${sec('Versiones nuevas',G.vnew)}${sec('Repetidas',G.rep)}
   <div class="rs-group rs-redeem">${tradeH}</div>
-  <div class="rs-pg">${disc} diseños descubiertos · ${ngPack?ngTotal():AV.filter(c=>S.have[c.k]).length} cartas obtenidas</div>
+  <div class="rs-pg">${disc} diseños descubiertos · ${albumUniqueTotal()} cartas obtenidas</div>
  </div>`;
  for(const c of rest)mountFaceValueLazy(s.querySelector('.rc[data-k="'+c.k+'"] .fx'),c);
  mountFaceValueLazy(s.querySelector('.rh .dx-card .fx'),H);
@@ -4588,18 +4599,35 @@ $('tearZone').addEventListener('pointercancel',()=>{tx=null;$('cutp').style.widt
    Estado de cada versión: have = la tienes · av = existe en sobres y te falta · soon = aún sin ilustración (no sale en sobres).
    Una versión sin imagen que ya tengas cuenta como conseguida (nunca se esconde lo que es tuyo). */
 let page=0,fd=null;
-const player1=window.ICMX_PLAYER1_LEVELS;
+const basePlayer1=window.ICMX_PLAYER1_LEVELS;
+const retiredReleaseIds=new Set(['invader','sensei','bustfiction','docecasas','gunsncontrols','keepcalm','caritele','guardianes','gojira']);
+const firstReleaseIds=new Set(basePlayer1.levels.flatMap(l=>l.designs));
+const remainingReleaseIds=DESIGNS.filter(d=>!d.bx&&d.id!=='navidadgamer'&&!firstReleaseIds.has(d.id)&&!retiredReleaseIds.has(d.id)&&CB[d.id+'_b']?.img).sort((a,b)=>a.no-b.no).map(d=>d.id);
+const labReleaseLevels=[...basePlayer1.levels,...Array.from({length:Math.ceil(remainingReleaseIds.length/25)},(_,i)=>({id:'player1-'+String(i+3).padStart(2,'0'),number:i+3,name:'Colección Original',designs:remainingReleaseIds.slice(i*25,(i+1)*25)}))];
+const releaseIds=labReleaseLevels.flatMap(l=>l.designs),releaseNumbers=new Map(releaseIds.map((id,i)=>[id,i+1]));
+function labReleaseProgress(owned){
+ const result=basePlayer1.progress(owned);let unlocked=result.every(l=>l.unlocked&&l.complete);
+ for(const l of labReleaseLevels.slice(basePlayer1.levels.length)){
+  const available=l.designs.flatMap(id=>VL.filter(v=>CB[id+'_'+v]?.img).map(v=>id+'_'+v));
+  const discovered=l.designs.filter(id=>VL.some(v=>Number(owned?.[id+'_'+v])>0)).length,collected=available.filter(k=>Number(owned?.[k])>0).length,complete=discovered===l.designs.length;
+  result.push({...l,unlocked,complete,discovered,collected,designTotal:l.designs.length,variantTotal:available.length,allVariants:collected===available.length});unlocked=unlocked&&complete;
+ }
+ return result;
+}
+const player1={...basePlayer1,levels:labReleaseLevels,progress:labReleaseProgress,numberOf:id=>releaseNumbers.get(id)||null,
+ eligibleDesigns:(owned,levelId)=>labReleaseProgress(owned).filter(l=>l.unlocked&&(!levelId||l.id===levelId)).flatMap(l=>l.designs),
+ collectionProgress(owned){const active=labReleaseProgress(owned).filter(l=>l.unlocked);const sum=k=>active.reduce((n,l)=>n+l[k],0);return {designs:active.flatMap(l=>l.designs),discovered:sum('discovered'),designTotal:sum('designTotal'),collected:sum('collected'),variantTotal:sum('variantTotal'),hasExpansion:active.length<labReleaseLevels.length}}};
 function player1View(owned){
  return {eligible:new Set(player1.eligibleDesigns(owned))};
 }
 function renderPlayer1Panel(){
  const c=player1.collectionProgress(S.have),panel=$('player1Panel');panel.hidden=false;
- const cover='<div class="p1-hero" data-stage="1"><div class="p1-hero-top"><span class="p1-kicker">INSERT COIN MX</span><span>PLAYER 1</span></div><div class="p1-hero-copy"><div class="p1-hero-level">EL ÁLBUM</div><h2>COLECCIÓN ORIGINAL</h2><p>Cada diseño descubierto hace crecer tu partida.</p></div></div>';
- const status='<div class="p1-status"><div class="p1-head"><b>DISEÑOS DESCUBIERTOS</b><small>'+c.discovered+' / '+c.designTotal+'</small></div>'+
+ const cover='<div class="p1-hero" data-stage="1"><div class="p1-hero-top"><span class="p1-kicker">INSERT COIN MX</span><span>PLAYER 1</span></div><div class="p1-hero-copy"><div class="p1-hero-level">EL ÁLBUM</div><h2>MI ÁLBUM</h2><p>Todas tus cartas, en un solo lugar.</p></div></div>';
+ const status='<div class="p1-status"><div class="p1-head"><b>EXPANSIÓN ORIGINAL · DISEÑOS</b><small>'+c.discovered+' / '+c.designTotal+'</small></div>'+
  '<div class="p1-growing-meter" role="progressbar" aria-label="Diseños descubiertos" aria-valuemin="0" aria-valuemax="'+c.designTotal+'" aria-valuenow="'+c.discovered+'"><i style="width:'+(c.designTotal?100*c.discovered/c.designTotal:0)+'%"></i></div>'+
  '<div class="p1-counts"><span>'+(c.discovered===c.designTotal?'¡Todos los diseños disponibles descubiertos!':c.hasExpansion?'Descubre todos para expandir tu álbum.':'Sigue descubriendo diseños.')+'</span><b>'+c.collected+'/'+c.variantTotal+' variantes</b></div></div>';
  panel.innerHTML=cover+status;
- return new Set(c.designs);
+ return new Set([...c.designs,...DESIGNS.filter(d=>d.id!=='navidadgamer'&&!d.bx&&dState(d).own).map(d=>d.id)]);
 }
 
 const RANK=['f','r','e','b']; // mejor ilustración primero
@@ -4617,9 +4645,9 @@ function markLogros(){let ch=0;for(const d of DESIGNS){if(S.logro&&S.logro[d.id]
 const fday=f=>{const [y,m,d]=f.split('-').map(Number);return d+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][m-1]+(y!==new Date().getFullYear()?' '+y:'')};
 const pips=(st,n=1)=>`<span class="pp">${st.vs.map(x=>`<i class="p ${x.v} ${x.st}"></i>`).join('')}${n?`<b>${st.got}/${st.tot}</b>`:''}</span>`;
 function albumDesignState(d){
- if(d.id!=='navidadgamer'||!NG_DB.ngnavidadgamer||!ngDesignState(NG_DB.ngnavidadgamer).own)return dState(d);
+ if(d.id!=='navidadgamer'||!NG_DB.ngnavidadgamer)return dState(d);
  const orig=dState(d),event=ngDesignState(NG_DB.ngnavidadgamer);
- const vs=orig.vs.map(x=>{const y=event.vs.find(z=>z.v===x.v);return y?.h?{...(x.h?x:y),h:x.h+y.h,st:'have'}:x});
+ const vs=orig.vs.map(x=>{const y=event.vs.find(z=>z.v===x.v);return y?.h?{...(x.h?x:y),h:x.h+y.h,st:'have'}:x.h?x:y||x});
  const l=event.vs.find(x=>x.v==='l'&&x.h);if(l)vs.push(l);
  const available=vs.filter(x=>x.st==='have'||x.st==='av'),got=available.filter(x=>x.h).length;
  return {...orig,vs,got,tot:available.length,own:got>0,cover:l?.c||[...vs].reverse().find(x=>x.h)?.c||orig.cover,rep:vs.reduce((n,x)=>n+Math.max(0,x.h-1),0)};
@@ -4629,19 +4657,19 @@ function renderAlbum(){
  $('album').classList.remove('ng-collection');
  $('pTabs').hidden=false;
  const scope=renderPlayer1Panel(),ids=new Set(scope);
- for(const d of NG_DESIGNS)if(ngDesignState(d).own)ids.add(d.original==='navidadgamer'?'navidadgamer':d.id);
- const D=[...ids].map(id=>ngDesign(id)).filter(Boolean).map(d=>({d,st:albumDesignState(d)})).filter(x=>!x.d.bx||x.st.own);
+ for(const d of NG_DESIGNS)if(ngSeasonActive()||ngDesignState(d).own||(d.original==='navidadgamer'&&dState(DB.navidadgamer).own))ids.add(d.original==='navidadgamer'?'navidadgamer':d.id);
+ const D=[...ids].map(id=>ngDesign(id)).filter(Boolean).map(d=>({d,st:albumDesignState(d)})).filter(x=>!x.d.bx||x.st.own).sort((a,b)=>Number(albumSeason(a.d))-Number(albumSeason(b.d))||(albumSeason(a.d)?(a.d.id==='navidadgamer'?-1:b.d.id==='navidadgamer'?1:NG_DESIGNS.indexOf(a.d)-NG_DESIGNS.indexOf(b.d)):(ngNumber(a.d)||1000+(a.d.no||0))-(ngNumber(b.d)||1000+(b.d.no||0))));
  const filters=APAGES;
  if(page>=filters.length)page=0;
  $('pTabs').innerHTML=filters.map((p,i)=>{const L=D.filter(x=>!x.d.bx&&p[1](x.d));return `<button class="btn ${i===page?'on':''}" data-p="${i}">${p[0]} <small>${L.reduce((n,x)=>n+x.st.got,0)}/${L.reduce((n,x)=>n+x.st.tot,0)}</small></button>`}).join('');
  const L=D.filter(x=>(filters[page]||filters[0])[1](x.d)),LN=L.filter(x=>!x.d.bx),DN=D.filter(x=>!x.d.bx),g=LN.reduce((n,x)=>n+x.st.got,0),t=LN.reduce((n,x)=>n+x.st.tot,0);
- $('aProg').style.width=(t?g/t*100:0)+'%';$('aCount').textContent=DN.reduce((n,x)=>n+x.st.got,0)+' cartas';
+ $('aProg').style.width=(t?g/t*100:0)+'%';$('aCount').textContent=albumUniqueTotal()+' cartas';
  // Recientes primero sin modificar el catálogo ni sus niveles.
  const recent=d=>lastPack.has(d.id)||(d.id==='navidadgamer'&&lastPack.has('ngnavidadgamer'));
- L.sort((a,b)=>Number(recent(b.d))-Number(recent(a.d)));
+
  const dn=LN.filter(x=>x.st.all).length;
  $('aSub').innerHTML=`<b>${LN.filter(x=>x.st.own).length}</b> de ${LN.length} diseños descubiertos · ${dn} completos`;
- $('grid').innerHTML=L.map(({d,st})=>!st.own?`<button type="button" class="dt lock" data-release="${ngNumber(d)||''}" disabled aria-label="Diseño sin descubrir"><span class="cv"><span class="lk"><svg class="p1-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span class="p1-lock-name">???</span>${ngNumber(d)?`<small>#${String(ngNumber(d)).padStart(3,'0')}</small>`:''}</span></span><span class="p1-unseen">SIN DESCUBRIR</span></button>`:`<button data-release="${ngNumber(d)||''}" class="dt own ${st.done?'done':''} ${st.all?'all':''} r-${st.cover.r}" data-d="${d.id}" aria-label="${d.n.replace(/"/g,'&quot;')}: ${st.got} de ${st.tot}"><span class="cv fx idle r-${st.cover.r}"><img ${st.cover.img?'data-icmx-original':'src'}="${imgOf(st.cover,'c')}" alt=""><i class="foil"></i><i class="glare"></i>${st.done?'<span class="cr">★</span>':st.was?'<span class="cr was" title="Lo completaste; llegó una versión nueva">★</span>':''}${st.rep?`<span class="x">+${st.rep}</span>`:''}${recent(d)?'<span class="nw">NUEVO</span>':''}</span><span class="p1-card-caption">${esc(d.n)}</span>${pips(st)}</button>`).join('');
+ $('grid').innerHTML=L.map(({d,st},i)=>(albumSeason(d)&&(i===0||!albumSeason(L[i-1].d))?'<h3 class="album-season-divider">Navidad Gamer</h3>':'')+(!st.own?`<button type="button" class="dt lock" data-release="${ngNumber(d)||''}" disabled aria-label="Diseño sin descubrir"><span class="cv"><span class="lk"><svg class="p1-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span class="p1-lock-name">???</span>${albumNumber(d)?`<small>${albumNumber(d)}</small>`:''}</span></span><span class="p1-unseen">SIN DESCUBRIR</span></button>`:`<button data-release="${ngNumber(d)||''}" class="dt own ${st.done?'done':''} ${st.all?'all':''} r-${st.cover.r}" data-d="${d.id}" aria-label="${d.n.replace(/"/g,'&quot;')}: ${st.got} de ${st.tot}"><span class="cv fx idle r-${st.cover.r}"><img ${st.cover.img?'data-icmx-original':'src'}="${imgOf(st.cover,'c')}" alt=""><i class="foil"></i><i class="glare"></i>${st.done?'<span class="cr">★</span>':st.was?'<span class="cr was" title="Lo completaste; llegó una versión nueva">★</span>':''}${st.rep?`<span class="x">+${st.rep}</span>`:''}${recent(d)?'<span class="nw">NUEVO</span>':''}</span><span class="p1-card-caption">${esc(d.n)}</span><small class="album-design-number">${albumNumber(d)}</small>${pips(st)}</button>`)).join('');
  if(!L.length)$('grid').innerHTML='<p class="p1-empty">No hay diseños en este filtro.</p>';
  for(const {d,st} of L)if(st.own)mountFaceValueLazy($('grid').querySelector('.dt[data-d="'+d.id+'"] .fx'),st.cover);
  if(fd&&$('ficha').classList.contains('on'))renderFicha()}
@@ -4650,10 +4678,10 @@ $('grid').onclick=e=>{const t=e.target.closest('.dt.own[data-d]');if(!t||t.disab
 function openFicha(id){if(!ngDesign(id)||!albumDesignState(ngDesign(id)).own)return;fd=id;ga('ver_ficha',{diseno:id});renderFicha();$('ficha').classList.add('on');$('ficha').setAttribute('aria-hidden','false');$('ficha').querySelector('.fsh').scrollTop=0}
 function closeFicha(){fd=null;$('ficha').classList.remove('on');$('ficha').setAttribute('aria-hidden','true')}
 function renderFicha(){const d=ngDesign(fd);if(!d||!albumDesignState(d).own)return closeFicha();const st=albumDesignState(d);
- $('fMeta').innerHTML=d.cat+(d.bx?' · BONUS':ngNumber(d)?' · #'+String(ngNumber(d)).padStart(3,'0'):' · ARCHIVO')+(st.done?'<span class="fdone">★ COMPLETO</span>':st.was?'<span class="fdone was">★ COMPLETADO '+fday(S.logro[d.id]).toUpperCase()+' · NUEVA VERSIÓN</span>':'');$('fName').textContent=d.n;
+ $('fMeta').innerHTML=d.cat+(d.bx?' · BONUS':albumNumber(d)?' · '+albumNumber(d):' · ARCHIVO')+(st.done?'<span class="fdone">★ COMPLETO</span>':st.was?'<span class="fdone was">★ COMPLETADO '+fday(S.logro[d.id]).toUpperCase()+' · NUEVA VERSIÓN</span>':'');$('fName').textContent=d.n;
  $('fDesignValue').hidden=!!d.ng;if(!d.ng)renderPopPanel($('fDesignValue'),d.id);
  const r=d.ng?undefined:S.rate[d.id];$('fProg').innerHTML=pips(st,0)+`<span><b>${st.got}</b> de ${st.tot} conseguidas</span>`+(r!==undefined?`<span class="rt" style="background:${TC[r]}">${TN[r]}</span>`:'');
- const inLevel=d.ng||player1View(S.have).eligible.has(d.id);const col=st.vs.filter(x=>x.st==='have'||(inLevel&&x.st==='av'&&(!d.ng||ngSeasonActive())));$('fVers').className='fv n'+col.length;$('fVers').style.setProperty('--n',col.length);
+ const inLevel=d.ng||player1View(S.have).eligible.has(d.id);const col=st.vs.filter(x=>x.st==='have'||((inLevel||d.id==='navidadgamer')&&x.st==='av'&&(!albumSeason(d)||ngSeasonActive())));$('fVers').className='fv n'+col.length;$('fVers').style.setProperty('--n',col.length);
  $('fVers').innerHTML=col.map(x=>{const lb=`<span class="vl"><i class="${x.v}"></i>${VN[x.v]}${x.st==='have'?(x.h>1?`<em>· x${x.h}</em>`:''):'<em>· te falta</em>'}</span>`;
   return x.st==='have'?`<button class="vc have" data-k="${x.c.k}" aria-label="Ver ${VN[x.v]} en grande"><span class="cv fx idle r-${x.c.img?x.c.r:'comun'}"><img ${x.c.img?'data-icmx-original':'src'}="${imgOf(x.c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span>${lb}</button>`
    :`<div class="vc av"><span class="cv"><svg class="p1-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span>EN SOBRES</span></span>${lb}</div>`}).join('');
@@ -5367,13 +5395,13 @@ function renderProfile(){
  const pts=collectionPointsLocal();
  $('profileValuePoints').textContent=pts===null?'—':pts.toLocaleString('es-MX');
  $('profileCards').innerHTML=discovered+'<small>/'+total+'</small>';
- $('profileDialLabel').textContent='Diseños descubiertos';
- $('profileLevelLabel').textContent='MI COLECCIÓN';
+ $('profileDialLabel').textContent='Expansión original · diseños';
+ $('profileLevelLabel').textContent='EXPANSIÓN ORIGINAL';
  $('profileTotal').textContent='Colección original';
 
  $('profileVariantCount').textContent=activeLevel.collected+'/'+activeLevel.variantTotal;
  $('profilePercent').textContent=discovered===total?'¡Todos los diseños disponibles descubiertos!':activeLevel.hasExpansion?'Faltan '+(total-discovered)+' diseños para expandir tu álbum.':'Faltan '+(total-discovered)+' diseños por descubrir.';
- $('profileAllCards').textContent=uniq()+ngTotal();
+ $('profileAllCards').textContent=albumUniqueTotal();
  progress.setAttribute('aria-valuemax',String(total));
  progress.setAttribute('aria-valuenow',String(discovered));
  $('profileProgressFill').style.width=(total?discovered/total*100:0)+'%';
@@ -5484,7 +5512,11 @@ const ngPoints=()=>Object.keys(ngRead().have).filter(k=>NG_CARDS[k]&&ngRead().ha
 const ngPackPoints=()=>hand.filter(c=>c._new).reduce((sum,c)=>sum+NG_POINTS[c.v],0);
 const NG_EDITORIAL={"id":"navidadgamer","nombre":"Navidad Gamer","disenado_por":"","categoria":"GAMER","numero":"067/109","ref":"Suéter navideño","ref2":"","linea":"Abre los regalos antes de la cena de Navidad.","frase":"El suéter feo que sí queremos usar.","tipo":"Álbum","full":"F87","arte":"diseños/navidadgamer.png","estado":"Propuesta · revisar","version_original":"comun"};
 const ngDesign=id=>NG_DB[id]||DB[id];
-const ngNumber=d=>d?.ng?NG_DESIGNS.indexOf(d)+1:player1.numberOf(d.id);
+const ngNumber=d=>d?.ng?null:player1.numberOf(d.id);
+const albumSeason=d=>!!(d?.ng||d?.id==='navidadgamer');
+const albumNumber=d=>d?.id==='navidadgamer'?'067/109':d?.ng?d.seasonNumber||'':ngNumber(d)?String(ngNumber(d)).padStart(3,'0'):'';
+const sharedSeasonCopies=()=>VL.filter(v=>Number(S.have['navidadgamer_'+v])>0&&Number(ngRead().have['ngnavidadgamer_'+v])>0).length;
+const albumUniqueTotal=()=>uniq()+ngTotal()-sharedSeasonCopies();
 function ngDesignState(d){const vs=VL.map(v=>{const c=NG_CARDS[d.id+'_'+v],h=ngCount(c);return {c,v,h,st:h?'have':'av'}});const got=vs.filter(x=>x.h).length;const legendary=NG_CARDS[d.id+'_l'];const hasLegendary=!!(legendary&&ngCount(legendary));if(hasLegendary)vs.push({c:legendary,v:'l',h:ngCount(legendary),st:'have'});const best=vs.slice().reverse().find(x=>x.h)||vs[0];return {vs,got:got+(hasLegendary?1:0),tot:4+(hasLegendary?1:0),own:vs.some(x=>x.h),all:got===4,done:got===4,was:false,cover:best.c,rep:vs.reduce((n,x)=>n+Math.max(0,x.h-1),0)}}
 function ngArt(c){if(c.v==='l')return 'qa/design-system/legendary/navidadgamer.webp';if(c.original==='navidadgamer')return c.v==='f'?'fa/navidadgamer.webp':'d/navidadgamer.webp';return 'cartas/colecciones/navidad-gamer/'+c.face.arte}
 function ngImage(c){return c.original==='navidadgamer'&&c.v!=='l'?'c2/'+(c.v==='f'?'F_navidadgamer':c.v==='b'?'navidadgamer':'navidadgamer_'+c.v)+'.webp':ngArt(c)}
@@ -5540,7 +5572,7 @@ function canStartPack(){
 }
 function switchPack(){
  if(cur!=='pack'||opening||serverPackBusy||$('env').classList.contains('cut')||$('env').style.display==='none'||!ngSeasonActive())return;
- ngForced=null;packSelection=1-packSelection;ngPack=packSelection===1;beep(660,.03);musicForScreen();resetPack();
+ ngForced=null;packSelection=1-packSelection;ngPack=packSelection===1;resetPack();if(!soundMuted)musicAllowed=true;musicForScreen();beep(660,.03);
 }
 $('packPrev').onclick=switchPack;$('packNext').onclick=switchPack;
 $('packTrade').onclick=()=>{if(labPacksPreview||opening||serverPackBusy)return;(ngPack?ngTrade:trade)(updatePackSelector)};
@@ -5565,8 +5597,8 @@ function updatePackSelector(){
 }
 function ngDailyPopup(){if(!ngSeasonActive())return;const p=$('ngPopup');if(!p||p.open||$('title')?.classList.contains('on')||$('onb')?.classList.contains('on'))return;const d=today();try{if(localStorage.getItem(NG_POP)===d)return;localStorage.setItem(NG_POP,d)}catch(_){}p.showModal()}
 $('ngPopupClose').onclick=()=>$('ngPopup').close();$('ngPopupEnter').onclick=()=>{$('ngPopup').close();mi=1;go('event')};
-function ngIssuePack(){if(opening||!ngReady())return;opening=true;clearTimeout(hintT);withLock(()=>{if(!ngReady()){opening=false;updatePackSelector();return}const s=ngRead();if(!PRUEBA){if(s.next<=Date.now())s.next=Date.now()+NG_SIX;else s.extra--;}hand=[];const forced=ngForced;ngForced=null;for(let i=0;i<3;i++){const x=Math.random();const v=forced?.[i]||ngRollVariant(x);const d=v==='l'?NG_DESIGNS[0]:NG_DESIGNS[Math.floor(Math.random()*NG_DESIGNS.length)];const c={...NG_CARDS[d.id+'_'+v]};c._new=!s.have[c.k];c._dnew=!Object.keys(s.have).some(k=>k.startsWith(d.id+'_'));c._doneB=VL.every(v=>s.have[d.id+'_'+v]);s.have[c.k]=(s.have[c.k]||0)+1;hand.push(c)}try{ngWrite(s)}catch(_){opening=false;toast('NO SE PUDO GUARDAR EL SOBRE');return}lastOpenedPack={kind:'navidad'};animateOpenedPack()})}
-fetch('cartas/colecciones/navidad-gamer/coleccion.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(collection=>{ngCollection=collection;const list=[{id:'navidadgamer',nombre:'Navidad Gamer',cartas:{}},...collection.disenos];for(const d of list){const id='ng'+d.id,record={id,n:d.nombre,cat:'GAMER',ng:true,bx:false,original:d.id};NG_DB[id]=record;NG_DESIGNS.push(record);for(const v of (d.id==='navidadgamer'?[...VL,'l']:VL)){NG_CARDS[id+'_'+v]={k:id+'_'+v,d:id,n:d.nombre,v,r:v==='l'?'legendary':VC[v],ng:true,original:d.id,face:d.cartas[v],img:true,bx:false}}}if(cur==='album')renderAlbum();else if(cur==='pack')updatePackSelector();else if(cur==='profile')renderProfile()}).catch(()=>toast('NO SE PUDIERON CARGAR LAS CARTAS DEL EVENTO'));
+function ngIssuePack(){if(opening||!ngReady())return;opening=true;clearTimeout(hintT);withLock(()=>{if(!ngReady()){opening=false;updatePackSelector();return}const s=ngRead();if(!PRUEBA){if(s.next<=Date.now())s.next=Date.now()+NG_SIX;else s.extra--;}hand=[];const forced=ngForced;ngForced=null;for(let i=0;i<3;i++){const x=Math.random();const v=forced?.[i]||ngRollVariant(x);const d=v==='l'?NG_DESIGNS[0]:NG_DESIGNS[Math.floor(Math.random()*NG_DESIGNS.length)];const c={...NG_CARDS[d.id+'_'+v]};c._new=!s.have[c.k]&&!(c.original==='navidadgamer'&&c.v!=='l'&&S.have['navidadgamer_'+c.v]);c._dnew=!Object.keys(s.have).some(k=>k.startsWith(d.id+'_'));c._doneB=VL.every(v=>s.have[d.id+'_'+v]);s.have[c.k]=(s.have[c.k]||0)+1;hand.push(c)}try{ngWrite(s)}catch(_){opening=false;toast('NO SE PUDO GUARDAR EL SOBRE');return}lastOpenedPack={kind:'navidad'};animateOpenedPack()})}
+fetch('cartas/colecciones/navidad-gamer/coleccion.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(collection=>{ngCollection=collection;const list=[{id:'navidadgamer',nombre:'Navidad Gamer',cartas:{}},...collection.disenos];for(const d of list){const id='ng'+d.id,record={id,n:d.nombre,cat:'GAMER',ng:true,bx:false,original:d.id,seasonNumber:d.numero||''};NG_DB[id]=record;NG_DESIGNS.push(record);for(const v of (d.id==='navidadgamer'?[...VL,'l']:VL)){NG_CARDS[id+'_'+v]={k:id+'_'+v,d:id,n:d.nombre,v,r:v==='l'?'legendary':VC[v],ng:true,original:d.id,face:d.cartas[v],img:true,bx:false}}}if(cur==='album')renderAlbum();else if(cur==='pack')updatePackSelector();else if(cur==='profile')renderProfile()}).catch(()=>toast('NO SE PUDIERON CARGAR LAS CARTAS DEL EVENTO'));
 setInterval(updatePackSelector,1000);
 
 /* ---------- arranque ---------- */
