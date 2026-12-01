@@ -386,14 +386,14 @@ async function run(){
   assert.equal(await A.page.evaluate(()=>ngPoints()),285);
   assert.equal(await A.page.locator('#grid [data-d="navidadgamer"]').count(),1);
   assert.equal(await A.page.locator('#aCount').innerText(),await A.page.evaluate(()=>albumUniqueTotal()+' cartas'));
-  // Normal motion mode: album and ficha are static, zoom uses original artwork.
+  // Preserve seasonal animations in normal motion mode; zoom still uses original artwork.
   await B.page.emulateMedia({reducedMotion:'no-preference'});
   await B.page.locator('#grid [data-d="nggameover"]').scrollIntoViewIfNeeded();
   const thumb=B.page.locator('#grid [data-d="nggameover"] .icmx-cc-arte');
   await thumb.waitFor();
   assert.match(await thumb.getAttribute('src'),/\/thumb\/gameover_b\.webp$/);
   assert.ok(await thumb.evaluate(async img=>{await img.decode();return img.naturalWidth<=480&&img.naturalHeight<=720}));
-  assert.equal(await thumb.evaluate(img=>img.closest('.fx').getAnimations({subtree:true}).length),0,'Thumbnail still animated');
+  assert.ok(await thumb.evaluate(img=>img.closest('.icmx-cc').getAnimations({subtree:true}).some(a=>a.playState==='running')),'Seasonal thumbnail animation missing');
   await B.page.evaluate(()=>openFicha('nggameover'));
   await B.page.locator('#fVers .icmx-cc-arte').waitFor();
   assert.match(await B.page.locator('#fVers .icmx-cc-arte').getAttribute('src'),/\/thumb\/gameover_b\.webp$/);
@@ -404,6 +404,7 @@ async function run(){
   await full.evaluate(img=>img.decode());
   await B.page.evaluate(()=>{$('zoom').close();closeFicha()});
   await B.page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await thumb.evaluate(img=>img.closest('.icmx-cc').getAnimations({subtree:true}).filter(a=>a.playState==='running').length),0,'Reduced motion preference ignored');
   assert.equal(await A.page.evaluate(()=>ngReady()),false);
   await A.page.evaluate(()=>go('event'));
   assert.ok(await A.page.locator('#openBtn').isDisabled());
