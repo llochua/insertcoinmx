@@ -2359,9 +2359,13 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
 @keyframes ngEnter{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}@keyframes ngBackdrop{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#ngPopup[open],#ngPopup::backdrop{animation:none}}
 #mTabs button:nth-child(2){white-space:nowrap}#mTabs{gap:2px}#mTabs button{padding-inline:clamp(3px,1.1vw,9px)}
-#pack .pk[data-pack-variant="navidad"] .pkimg{object-fit:contain}
-#pack .pk[data-pack-variant="navidad"]{aspect-ratio:640/773}
-#pack .pk[data-pack-variant="navidad"] .pk-top{background:transparent}
+/* El brillo navideño usa exclusivamente el alpha del PNG entregado. */
+#pack .pk[data-pack-variant="navidad"]{aspect-ratio:640/773;--w:min(84vw,350px,calc(60dvh * 640 / 773))!important}
+#pack .pk[data-pack-variant="navidad"] .pkimg{object-fit:contain;object-position:center}
+#pack .pk[data-pack-variant="navidad"] .pkshine{-webkit-mask:url(assets/eventos/navidad-gamer/sobre-mask.png) center/100% 100% no-repeat;mask:url(assets/eventos/navidad-gamer/sobre-mask.png) center/100% 100% no-repeat;mask-mode:alpha;opacity:.55}
+#pack .pk[data-pack-variant="navidad"] .pk-top{background:transparent;left:7%;right:auto;top:5.3%;width:78%;height:7.5%;transform:rotate(-3.5deg);transform-origin:0 0}
+#pack .pk[data-pack-variant="navidad"] .pk-top .cutp{height:3px}
+#pack .pk[data-pack-variant="navidad"] .pk-top .hand{left:40%}
 .p1-hero.ng-event-hero{min-height:0;padding:0;background:#0c1425}.p1-hero.ng-event-hero:before,.p1-hero.ng-event-hero:after{display:none}.ng-hero-art{width:100%;display:block;border-radius:11px 11px 0 0}.ng-event-actions{display:grid;gap:9px;margin:12px 0}.ng-event-actions button{width:100%;letter-spacing:normal}.ng-event-actions button:disabled{opacity:.55}.ng-event-actions .ng-sub{font:600 12px AV,system-ui;color:#d2cce4;text-align:center}
 .fx[data-ng-face]>.icmx-cc{position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:2;display:block}.fx[data-ng-face]>.foil,.fx[data-ng-face]>.glare{visibility:hidden}.fx[data-ng-face]>img{visibility:hidden}
 .dx.v-l .dx-back{box-shadow:0 0 46px #b4bbff88;border-color:#e8e6ff}
@@ -5417,7 +5421,9 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
   if(action==='levelup'){syncIn();MINE.length=0;S.have=Object.fromEntries(player1.levels[0].designs.slice(0,24).map(id=>[id+'_b',1]));S.rate={};S.logro={};S.test=1;S.fg=1;save();closeMenu();go('pack');labForceLevelUp=true;return}
   if(['home','pack','album','profile','tier'].includes(action)){closeMenu();go(action);return}
   if(action==='reset'){
-   if(!confirm('¿Reiniciar solamente la colección LAB? La cuenta real no se toca.'))return;
+   if(!confirm('¿Reiniciar el álbum original y Navidad Gamer del LAB? La cuenta real no se toca.'))return;
+   for(const key of [NG_KEY,NG_POP,'icmx-navidad-2026-lab-only-v1','icmx-navidad-popup-native-lab-v1','icmx-navidad-popup-lab-v1'])try{localStorage.removeItem(key)}catch(_){}
+   ngForced=null;
    for(const key of (LAB_ENTRY_FLOW?[KEY,KEY_EXT,KEY_BAK,KEY_BAD,KEY_PRE,GUEST_HANDLE_KEY,LOCAL_RANKING_KEY,ON_COUNT_KEY]:[KEY,KEY_EXT,KEY_BAK,KEY_BAD,KEY_PRE,GUEST_HANDLE_KEY,LOCAL_RANKING_KEY,'icmx-ui-lab-sound-v1','icmx-lab-design-avatar-v1']))
     try{localStorage.removeItem(key)}catch(_){}
    location.reload();
