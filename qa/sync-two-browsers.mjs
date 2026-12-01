@@ -17,7 +17,7 @@ const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const USER='qa-sync-user-01',OTHER='qa-sync-user-02';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const baseState=()=>({
- have:{abuket_b:2},rate:{},ini:'',seen:0,last:'',extra:0,test:0,champ:'',
+ have:{abuket_b:2},rate:{},ini:'',seen:1,last:'',extra:0,test:0,champ:'',
  sv:2,mv:2,rev:1,fg:1,pk:['qaoriginal12'],welcomeLeft:4,
  freeDay:'',freeUsed:0,freeCycle:Math.floor(Date.now()/(6*60*60*1000))
 });
@@ -144,6 +144,9 @@ const server=createServer(async(req,res)=>{
 const SDK_STUB=String.raw`
 export function createClient(){
  const uid=()=>localStorage.getItem('icmx-qa-user');
+ const identity=()=>JSON.parse(localStorage.getItem('icmx-qa-identity:'+uid())||'null')||
+  (uid()==='qa-sync-user-01'?{icmx_initials:'QAT',icmx_handle:'qa_sync_user_01'}:null);
+ const player=()=>uid()?{id:uid(),email:'qa@example.invalid',user_metadata:identity()||{}}:null;
  const offline=()=>window.__qaCloudOffline===true;
  const fetchJSON=async(url,opts)=>{
   if(offline())throw Error('offline');
@@ -153,15 +156,20 @@ export function createClient(){
  };
  return {
   auth:{
-   async getUser(){return {data:{user:uid()?{id:uid(),email:'qa@example.invalid'}:null},error:null}},
-   async getSession(){return {data:{session:uid()?{user:{id:uid()}}:null},error:null}},
+   async getUser(){return {data:{user:player()},error:null}},
+   async updateUser({data}){localStorage.setItem('icmx-qa-identity:'+uid(),JSON.stringify(data));return {data:{user:player()},error:null}},
+   async getSession(){return {data:{session:uid()?{user:player()}:null},error:null}},
    onAuthStateChange(callback){
-    Promise.resolve().then(()=>callback('INITIAL_SESSION',uid()?{user:{id:uid()}}:null));
+    Promise.resolve().then(()=>callback('INITIAL_SESSION',uid()?{user:player()}:null));
     return {data:{subscription:{unsubscribe(){}}}};
    }
   },
   from(table){
-   if(table==='player_profiles')return {select(){return this},eq(){return this},async maybeSingle(){return {data:null,error:null}}};
+   if(table==='player_profiles')return {
+    select(){return this},eq(field,value){this.id=value;return this},
+    async maybeSingle(){const handle=identity()?.icmx_handle;return {data:handle?{public_handle:handle,is_public:true}:null,error:null}},
+    async upsert(row){if(row.user_id!==uid())throw Error('Unexpected profile UID');return {error:null}}
+   };
    if(table!=='player_snapshots')throw Error('Unexpected table');
    return {
     select(){return this},
@@ -198,7 +206,7 @@ async function run(){
   const context=await browser.newContext({reducedMotion:'reduce',viewport:{width:390,height:844}});
   contexts.push(context);
   await context.addInitScript(({user,initial})=>{
-   localStorage.setItem('icmx-qa-user',user);
+   if(user)localStorage.setItem('icmx-qa-user',user);else localStorage.removeItem('icmx-qa-user');
    if(initial)localStorage.setItem('icmx-album2',JSON.stringify(initial));
   },{user,initial});
   await context.route('**/*',route=>{
@@ -362,7 +370,12 @@ async function run(){
     'una cuenta pendiente no puede acuñar cartas en local');
   assert.equal(cloud.has(LEGACY),false);
   console.log('✓ Colección local previa permanece intacta, sin migración automática ni sobres locales');
-  await D.page.evaluate(()=>{document.getElementById('title').classList.remove('on');go('profile');revealProfileAuth('login')});
+  await D.page.locator('#title').click();
+  await D.page.locator('#onSkip').click();
+  await D.page.locator('#profileSignedIdentityForm').waitFor({state:'visible'});
+  assert.equal(await D.page.locator('#entryAccount').isVisible(),true,'identidad registrada incompleta debe bloquear acceso');
+  await D.page.evaluate(()=>go('pack'));
+  assert.equal(await D.page.evaluate(()=>cur),'home','cuenta sin nombre no debe acceder a sobres');
   await D.page.locator('#profileResolveConflict').waitFor({state:'visible'});
   await D.page.locator('#profileResolveConflict').click();
   await D.page.locator('#conflictUseCloud').waitFor({state:'visible'});
@@ -387,6 +400,15 @@ async function run(){
   assert.deepEqual(cloud.get(LEGACY),linkedBefore,'no reinicializar colección');
   console.log('✓ Recuperación explícita conserva respaldo local y crea una cuenta sin cartas no verificadas');
 
+  // Completar identidad mediante el formulario real tras recuperar la cuenta.
+  await D.page.locator('#profileSignedInitials').fill('QAT');
+  await D.page.locator('#profileSignedHandle').fill('qa_sync_legacy_03');
+  await D.page.locator('#profileSignedSave').click();
+  await D.page.locator('#entryAccount').waitFor({state:'hidden'});
+  await until(()=>D.page.evaluate(()=>globalThis.icmxAccountIdentity?.handle==='qa_sync_legacy_03'),'identidad guardada');
+  await check(D.page);
+  await until(async()=>await D.page.locator('#cloudState').getAttribute('data-sync')==='synced'&&
+    cloud.get(LEGACY).state.data.ini==='QAT'&&cloud.get(LEGACY).state.data.seen===1,'metadatos de identidad sincronizados antes de abrir');
   // Emitir un sobre después de resolver y recuperar desde otro navegador.
   const initialCards=count(await read(D.page));
   await D.page.evaluate(()=>go('pack'));
@@ -431,7 +453,31 @@ async function run(){
     'volver a iniciar sesión no debe duplicar cartas ni sobres');
   console.log('✓ Cerrar y volver a iniciar sesión preserva la colección sin nuevas emisiones');
 
-  for(const [name,entry] of [['A',A],['B',B],['C',C],['D',D],['E',E]])
+  // Invitado existente sin nombre: no puede entrar a jugar ni perder su colección.
+  const G=await device(null,baseState());
+  const guestBefore=await read(G.page);
+  await G.page.locator('#title').click();
+  await G.page.locator('#onSkip').click();
+  await G.page.locator('#icmxGuestChoose').click();
+  await G.page.locator('#icmxGuestIni').fill('GUE');
+  assert.equal(await G.page.locator('#icmxGuestPlay').isDisabled(),true,'nombre vacío');
+  await G.page.locator('#icmxGuestHandle').fill('   ');
+  assert.equal(await G.page.locator('#icmxGuestPlay').isDisabled(),true,'solo espacios');
+  await G.page.evaluate(()=>go('pack'));
+  assert.equal(await G.page.evaluate(()=>cur),'home','acceso a sobres sin nombre');
+  await G.page.evaluate(()=>openPack());
+  assert.deepEqual((await read(G.page)).have,guestBefore.have,'identidad incompleta no debe emitir cartas');
+  await G.page.locator('#icmxGuestHandle').fill('qa_guest');
+  assert.equal(await G.page.locator('#icmxGuestPlay').isEnabled(),true);
+  await G.page.locator('#icmxGuestPlay').click();
+  await G.page.locator('#icmxGuestGate').waitFor({state:'hidden'});
+  assert.equal(await G.page.evaluate(()=>localStorage.getItem('icmx-guest-handle-v1')),'qa_guest');
+  assert.deepEqual((await read(G.page)).have,guestBefore.have,'guardar identidad conserva cartas');
+  await G.page.evaluate(()=>go('album'));
+  assert.equal(await G.page.evaluate(()=>cur),'album','nombre válido permite jugar');
+  console.log('✓ Invitado sin nombre bloqueado, identidad obligatoria y colección intacta');
+
+  for(const [name,entry] of [['A',A],['B',B],['C',C],['D',D],['E',E],['G',G]])
    assert.deepEqual(entry.exceptions,[],name+' tuvo errores JavaScript');
   result={passed:true,revision:cloud.get(USER).revision};
  }finally{

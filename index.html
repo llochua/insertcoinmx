@@ -689,7 +689,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .bkp .bkt{font-size:9px;color:var(--y);line-height:1.6}
 .bkp p,.bkin p{font:600 13px/1.45 AV;color:rgba(255,255,255,.75);margin:0}
 .bkb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.bkm{position:fixed;inset:0;z-index:80;background:rgba(7,6,42,.95);display:none;align-items:center;justify-content:center;padding:20px}
+.bkm{position:fixed;inset:0;z-index:152;background:rgba(7,6,42,.95);display:none;align-items:center;justify-content:center;padding:20px}
 .bkm.on{display:flex}
 .bkin{width:100%;max-width:360px;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
 .bkin h2{font:400 13px/1.6 PX;color:var(--y);margin:0}
@@ -3312,6 +3312,7 @@ document.addEventListener('keydown',e=>{
 /* ---------- navegación ---------- */
 let cur='home',packSelection=0;
 function go(id){
+ if(id!=='home'&&!ON_PREVIEW&&needsEntryAccess()){if(onStarted)requireEntryIdentity();return}
  if(serverPackBusy&&cur==='pack')return;
  if(id!=='home'&&$('ngPopup')?.open)$('ngPopup').close();
  // El evento es una entrada directa al sobre; el álbum siempre es común.
@@ -3343,14 +3344,34 @@ const ON=[
 const ON_PREVIEW=new URLSearchParams(location.search).get('preview')==='onboarding';
 const ON_COUNT_KEY='icmx-onboarding-views-v1';
 let onI=0,onMode='consult',onStarted=false;
-function needsEntryAccess(){const identity=arcadeIdentity();return !globalThis.icmxAvatarAuthUser?.id&&!globalThis.icmxAccountIdentity?.handle&&(!validArcadeIni(identity.ini)||!validArcadeHandle(identity.handle))}
+function needsEntryAccess(){
+ const account=globalThis.icmxAccountIdentity;
+ if(globalThis.icmxAvatarAuthUser?.id||account?.userId)
+  return !validArcadeIni(account?.ini)||!validArcadeHandle(account?.handle);
+ return !validArcadeIni(S.ini)||!validArcadeHandle(storedGuestHandle());
+}
+function requireEntryIdentity(){
+ if(!onStarted||ON_PREVIEW||!needsEntryAccess()||$('title').classList.contains('on')||$('onb').classList.contains('on')||!$('entryAccount').hidden)return;
+ if($('ngPopup')?.open)$('ngPopup').close();
+ if(globalThis.icmxAvatarAuthUser?.id){
+  // Wait for the account identity lookup; do not present a guest form for a signed-in player.
+  if(!$('profileSignedIdentityForm').hidden){
+   guestUIModule.then(ui=>ui.hide()).catch(()=>{});
+   openEntryAccount('login');
+   $('entryAccountHeading').textContent='Tu identidad arcade';
+  }
+  return;
+ }
+ const gate=$('icmxGuestGate');if(gate&&!gate.hidden)return;
+ openArcadeEntry('welcome');
+}
 function beginEntry(){
  if(onStarted)return;onStarted=true;
  const count=Math.max(0,Math.min(2,Number(LS.get(ON_COUNT_KEY))||0));
  const reload=performance.getEntriesByType('navigation')[0]?.type==='reload';
  let already=false;try{already=reload&&sessionStorage.getItem(ON_COUNT_KEY)==='1'}catch(_){}
  if(count<2&&!already){try{localStorage.setItem(ON_COUNT_KEY,String(count+1));sessionStorage.setItem(ON_COUNT_KEY,'1')}catch(_){}onMode='entry';onI=0;showOn()}
- else if(needsEntryAccess())openArcadeEntry('welcome');
+ else requireEntryIdentity();
 }
 function showOn(){
  if($('ngPopup')?.open)$('ngPopup').close();
@@ -3365,7 +3386,7 @@ function closeOn(){
  $('onb').classList.remove('on');$('onb').setAttribute('aria-hidden','true');
  // Consultar no cambia el contador ni vuelve a solicitar acceso.
  go('home');
- if(onMode==='entry'&&needsEntryAccess())openArcadeEntry('welcome');else $('home').focus({preventScroll:true});
+ if(onMode==='entry'&&needsEntryAccess())requireEntryIdentity();else $('home').focus({preventScroll:true});
  onMode='consult';
 }
 $('homeHowToPlay').onclick=()=>{beep(880);onMode='consult';onI=0;showOn()};
@@ -3401,6 +3422,8 @@ const guestUIModule=import('./content/guest-access.mjs?v=20261122chars');
 async function openArcadeEntry(step='welcome'){
  try{
   const ui=await guestUIModule;
+  if(step==='welcome'&&(!needsEntryAccess()||globalThis.icmxAvatarAuthUser?.id||!$('entryAccount').hidden||($('icmxGuestGate')&&!$('icmxGuestGate').hidden)))return;
+  if($('ngPopup')?.open)$('ngPopup').close();
   const identity=arcadeIdentity();
   ui.openGuestAccess({
    verified:VERIFIED_GUEST_PLAY,
@@ -3408,6 +3431,7 @@ async function openArcadeEntry(step='welcome'){
    onCreate:()=>openEntryAccount('signup'),
    onLogin:()=>openEntryAccount('login'),
    onPlay:async({ini,handle})=>{
+    if(!validArcadeIni(ini)||!validArcadeHandle(handle)||globalThis.icmxAvatarAuthUser?.id)return false;
     syncIn();
     if(VERIFIED_GUEST_PLAY){
      if(!cloudSync?.enrollGuestIdentity){toast('CONECTANDO TU PARTIDA · REINTENTA');return false}
@@ -3416,12 +3440,13 @@ async function openArcadeEntry(step='welcome'){
       if(enrolled?.status!=='ready'){toast('NO SE PUDO VERIFICAR LA PARTIDA · REINTENTA');return false}
      }catch(_){toast('IDENTIDAD NO DISPONIBLE · ELIGE OTRO @USUARIO O REINTENTA');return false}
     }
+    const previousHandle=LS.get(GUEST_HANDLE_KEY);
     try{localStorage.setItem(GUEST_HANDLE_KEY,handle);if(localStorage.getItem(GUEST_HANDLE_KEY)!==handle)return false}
     catch(_){return false}
     const previous={ini:S.ini,seen:S.seen};
     S.ini=ini;S.seen=1;
-    if(!save()){S.ini=previous.ini;S.seen=previous.seen;return false}
-    persistLocalRecord();refresh();return true;
+    if(!save()){S.ini=previous.ini;S.seen=previous.seen;try{if(previousHandle===null)localStorage.removeItem(GUEST_HANDLE_KEY);else localStorage.setItem(GUEST_HANDLE_KEY,previousHandle)}catch(_){}return false}
+    persistLocalRecord();refresh();setTimeout(ngDailyPopup,0);return true;
    }
   },step);
  }catch(_){toast('NO SE PUDO CARGAR EL ACCESO · REINTENTA DESDE PERFIL')}
@@ -3429,6 +3454,7 @@ async function openArcadeEntry(step='welcome'){
 $('profileEditIdentity').onclick=()=>{go('home');openArcadeEntry('identity')};
 document.addEventListener('icmx:player-identity',()=>{
  if(globalThis.icmxAccountIdentity?.handle)guestUIModule.then(ui=>ui.hide()).catch(()=>{});
+ requireEntryIdentity();
  if(cur==='profile')renderProfile();
  else if(cur==='scores'){renderScores();playerRanking?.refresh(true)}
  else if(cur==='home')renderHome();
@@ -3523,6 +3549,7 @@ if(ICMX_CAPTCHA_ON&&typeof globalThis.icmxGuestCaptcha!=='function'){
 }
 let serverTradeBusy=false;
 function trade(after){
+ if(onStarted&&!ON_PREVIEW&&needsEntryAccess()){requireEntryIdentity();return}
  if(!cloudSync&&(VERIFIED_GUEST_PLAY||localStorage.getItem('icmx-cloud-active-account-v1')||localStorage.getItem('icmx-auth-qa-nov2026'))){
   toast('VERIFICANDO TU CUENTA<br>NO SE CONSUMIERON CARTAS');return
  }
@@ -3669,6 +3696,7 @@ function openServerPack(){
  });
 }
 function openPack(){
+ if(onStarted&&!ON_PREVIEW&&needsEntryAccess()){requireEntryIdentity();return}
  if(opening||serverPackBusy)return;
  if(cur==='pack'&&!canStartPack())return;
  if(ngPack){ngIssuePack();return}
@@ -5062,7 +5090,7 @@ function openEntryAccount(mode='signup'){
 }
 function closeEntryAccount(signed=false){
  const modal=$('entryAccount'),panel=$('profileAccountPanel');
- if(modal.hidden)return;
+ if(modal.hidden||signed&&needsEntryAccess())return;
  modal.hidden=true;
  if(entryAccountAnchor)entryAccountAnchor.after(panel);
  panel.hidden=!signed;
@@ -5072,7 +5100,7 @@ function closeEntryAccount(signed=false){
  $('profileAuthPassword').value='';
  globalThis.icmxInitialAuthMode=null;
  if(signed){go('home');$('home').focus({preventScroll:true})}
- else openArcadeEntry('welcome');
+ else requireEntryIdentity();
 }
 $('entryAccountBack').onclick=()=>{
  if($('profileAuthSend').disabled||$('profileSignedSave').disabled&&globalThis.icmxAvatarAuthUser?.id)return;
@@ -5082,7 +5110,7 @@ document.addEventListener('icmx:auth-entry-mode',e=>{
  if(!$('entryAccount').hidden)$('entryAccountHeading').textContent=e.detail==='login'?'Iniciar sesión':'Crear cuenta';
 });
 document.addEventListener('icmx:entry-auth-state',()=>{
- if($('entryAccount').hidden)return;
+ if($('entryAccount').hidden){requireEntryIdentity();return}
  $('profileAccountPanel').hidden=false;
  if(globalThis.icmxAvatarAuthUser?.id){
   $('entryAccountHeading').textContent='Tu identidad arcade';
@@ -5245,7 +5273,7 @@ function updatePackSelector(){
 function ngDailyPopup(){
  // Only announce a playable event after completing entry and obtaining server state.
  if(cur!=='home'||!onStarted||ON_PREVIEW||!ngSeasonActive()||ngRead().active!==true||needsEntryAccess())return;
- const p=$('ngPopup');if(!p||p.open||$('title')?.classList.contains('on')||$('onb')?.classList.contains('on')||document.querySelector('dialog[open]'))return;
+ const p=$('ngPopup');if(!p||p.open||$('title')?.classList.contains('on')||$('onb')?.classList.contains('on')||!$('entryAccount').hidden||($('icmxGuestGate')&&!$('icmxGuestGate').hidden)||document.querySelector('dialog[open]'))return;
  const d=today();try{if(localStorage.getItem(NG_POP)===d)return;p.showModal();localStorage.setItem(NG_POP,d)}catch(_){}
 }
 $('ngPopupClose').onclick=()=>$('ngPopup').close();$('ngPopupEnter').onclick=()=>{$('ngPopup').close();mi=1;go('event')};
