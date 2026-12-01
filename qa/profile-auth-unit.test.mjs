@@ -68,7 +68,8 @@ test('real profile components exist on the game without duplicate IDs',()=>{
   assert.ok(ids.includes(id),'missing '+id);
  assert.match(page,/data-go="profile"/);
  assert.match(page,/\?\s*'SIGUIENTE'\s*:\s*'EMPEZAR'/);
- assert.match(page,/onMode==='entry'&&needsEntryAccess\(\)\)openArcadeEntry\('welcome'\)/);
+ assert.match(page,/onMode==='entry'&&needsEntryAccess\(\)\)requireEntryIdentity\(\)/);
+ assert.match(page,/if\(id!=='home'&&!ON_PREVIEW&&needsEntryAccess\(\)\)/);
 });
 
 test('signup uses official callback and shared auth storage, no local collection mutation',async()=>{
