@@ -45,6 +45,16 @@ try{
   await page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();go('event')});
   await page.locator('#pack.on').waitFor();
   assert.equal(await page.evaluate(()=>ngPack),true);
+  await page.locator('#pack .vback').click();await page.locator('#home.on').waitFor();
+  await page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close()});
+  await page.locator('#mTabs [data-i="0"]').click();
+  await page.locator('#mGo').click();await page.locator('#pack.on').waitFor();
+  assert.equal(await page.evaluate(()=>({ng:ngPack,index:packSelection})).then(x=>x.ng===false&&x.index===0),true);
+  assert.match(await page.locator('#pkMeta').innerText(),/Colección original/);
+  await page.locator('#pack .vback').click();await page.locator('#home.on').waitFor();
+  await page.locator('#mTabs [data-i="1"]').click();
+  await page.locator('#mGo').click();await page.locator('#pack.on').waitFor();
+  assert.equal(await page.evaluate(()=>ngPack&&packSelection===1),true);
   await page.screenshot({path:'qa/screenshots/navidad-packs-'+width+'.png'});
   assert.match(await page.locator('#pkMeta').innerText(),/Navidad Gamer/);
   await page.evaluate(()=>{ngForced=['b','e','l'];});

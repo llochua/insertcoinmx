@@ -3856,7 +3856,7 @@ function updateHomePackCTA(m=MODES()[mi]){
  button.disabled=!!waiting;
 }
 function mEnter(){const m=MODES()[mi];if(labHomePreview&&m.id==='pack'){toast('LAB: VISTA DE PRUEBA');return}if(m.lock){beep(150,.2);toast('NECESITAS '+(m.id==='tier'?20:16)+'<br>CARTAS');return}
- beep(880);setTimeout(()=>beep(1320,.08),70);go(m.id==='pack'?'packs':m.id)}
+ beep(880);setTimeout(()=>beep(1320,.08),70);go(m.id)}
 let mMoved=false,msx=null,msy=null;
 $('mGo').onclick=mEnter;
 $('mTabs').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;mi=+b.dataset.i;beep(660,.03);renderHome()};
