@@ -17,7 +17,7 @@ const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const USER='qa-sync-user-01',OTHER='qa-sync-user-02';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const baseState=()=>({
- have:{abuket_b:2},rate:{},ini:'',seen:0,last:'',extra:0,test:0,champ:'',
+ have:{abuket_b:2},rate:{},ini:'',seen:1,last:'',extra:0,test:0,champ:'',
  sv:2,mv:2,rev:1,fg:1,pk:['qaoriginal12'],welcomeLeft:4,
  freeDay:'',freeUsed:0,freeCycle:Math.floor(Date.now()/(6*60*60*1000))
 });
@@ -144,7 +144,9 @@ const server=createServer(async(req,res)=>{
 const SDK_STUB=String.raw`
 export function createClient(){
  const uid=()=>localStorage.getItem('icmx-qa-user');
- const player=()=>uid()?{id:uid(),email:'qa@example.invalid',user_metadata:{icmx_initials:'QAT'}}:null;
+ const identity=()=>JSON.parse(localStorage.getItem('icmx-qa-identity:'+uid())||'null')||
+  (uid()==='qa-sync-user-01'?{icmx_initials:'QAT',icmx_handle:'qa_sync_user_01'}:null);
+ const player=()=>uid()?{id:uid(),email:'qa@example.invalid',user_metadata:identity()||{}}:null;
  const offline=()=>window.__qaCloudOffline===true;
  const fetchJSON=async(url,opts)=>{
   if(offline())throw Error('offline');
@@ -155,6 +157,7 @@ export function createClient(){
  return {
   auth:{
    async getUser(){return {data:{user:player()},error:null}},
+   async updateUser({data}){localStorage.setItem('icmx-qa-identity:'+uid(),JSON.stringify(data));return {data:{user:player()},error:null}},
    async getSession(){return {data:{session:uid()?{user:player()}:null},error:null}},
    onAuthStateChange(callback){
     Promise.resolve().then(()=>callback('INITIAL_SESSION',uid()?{user:player()}:null));
@@ -162,7 +165,11 @@ export function createClient(){
    }
   },
   from(table){
-   if(table==='player_profiles')return {select(){return this},eq(field,value){this.id=value;return this},async maybeSingle(){return {data:{public_handle:this.id.replace(/-/g,'_'),is_public:true},error:null}}};
+   if(table==='player_profiles')return {
+    select(){return this},eq(field,value){this.id=value;return this},
+    async maybeSingle(){const handle=identity()?.icmx_handle;return {data:handle?{public_handle:handle,is_public:true}:null,error:null}},
+    async upsert(row){if(row.user_id!==uid())throw Error('Unexpected profile UID');return {error:null}}
+   };
    if(table!=='player_snapshots')throw Error('Unexpected table');
    return {
     select(){return this},
@@ -363,8 +370,12 @@ async function run(){
     'una cuenta pendiente no puede acuñar cartas en local');
   assert.equal(cloud.has(LEGACY),false);
   console.log('✓ Colección local previa permanece intacta, sin migración automática ni sobres locales');
-  await until(()=>D.page.evaluate(()=>!!globalThis.icmxAccountIdentity?.handle),'identidad verificada de la cuenta de prueba');
-  await D.page.evaluate(()=>{document.getElementById('title').classList.remove('on');go('profile');revealProfileAuth('login')});
+  await D.page.locator('#title').click();
+  await D.page.locator('#onSkip').click();
+  await D.page.locator('#profileSignedIdentityForm').waitFor({state:'visible'});
+  assert.equal(await D.page.locator('#entryAccount').isVisible(),true,'identidad registrada incompleta debe bloquear acceso');
+  await D.page.evaluate(()=>go('pack'));
+  assert.equal(await D.page.evaluate(()=>cur),'home','cuenta sin nombre no debe acceder a sobres');
   await D.page.locator('#profileResolveConflict').waitFor({state:'visible'});
   await D.page.locator('#profileResolveConflict').click();
   await D.page.locator('#conflictUseCloud').waitFor({state:'visible'});
@@ -389,6 +400,15 @@ async function run(){
   assert.deepEqual(cloud.get(LEGACY),linkedBefore,'no reinicializar colección');
   console.log('✓ Recuperación explícita conserva respaldo local y crea una cuenta sin cartas no verificadas');
 
+  // Completar identidad mediante el formulario real tras recuperar la cuenta.
+  await D.page.locator('#profileSignedInitials').fill('QAT');
+  await D.page.locator('#profileSignedHandle').fill('qa_sync_legacy_03');
+  await D.page.locator('#profileSignedSave').click();
+  await D.page.locator('#entryAccount').waitFor({state:'hidden'});
+  await until(()=>D.page.evaluate(()=>globalThis.icmxAccountIdentity?.handle==='qa_sync_legacy_03'),'identidad guardada');
+  await check(D.page);
+  await until(async()=>await D.page.locator('#cloudState').getAttribute('data-sync')==='synced'&&
+    cloud.get(LEGACY).state.data.ini==='QAT'&&cloud.get(LEGACY).state.data.seen===1,'metadatos de identidad sincronizados antes de abrir');
   // Emitir un sobre después de resolver y recuperar desde otro navegador.
   const initialCards=count(await read(D.page));
   await D.page.evaluate(()=>go('pack'));
