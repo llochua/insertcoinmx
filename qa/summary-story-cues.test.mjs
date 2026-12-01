@@ -39,7 +39,7 @@ test('Al tocar una pista se llega primero a la historia sin perder la vista ampl
 });
 
 test('La espera usa el contador real y conserva el acceso al álbum',()=>{
- assert.match(html,/id="sNextTime"\>\$\{nextPackCountdown\(\)\}<\/time>/);
+ assert.match(html,/id="sNextTime"\>\$\{ngPack\?ngClock\(\):nextPackCountdown\(\)\}<\/time>/);
  assert.match(html,/Recibirás 2 sobres nuevos en el siguiente ciclo de 6 horas/);
  assert.match(html,/refreshSummaryActions\(\)/);
  assert.match(html,/id="sAlb"/);

@@ -34,7 +34,6 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/rest/v1/rpc/icmx_community_aggregates',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'[]'}));
   // El inicio real conserva la portada y ejecuta onboarding en dos entradas distintas.
-  await page.clock.setFixedTime(new Date('2026-11-30T12:00:00-06:00'));
   const response=await page.goto(url,{waitUntil:'domcontentloaded'});
   assert.equal(response.status(),200);
   assert.equal(await page.locator('#title.on').count(),1,'portada pública intacta');
@@ -84,7 +83,7 @@ try{
   assert.equal(meta.on,true,'se puede acceder al sobre deliberadamente desde el menú');
   assert.equal(meta.variant,'standard','cada apertura real inicia como sobre normal');
   assert.deepEqual(meta.variants,['standard','navidad','gold'],'carcasa de temporada y dorada reservada; fuera del evento no hay selector');
-  assert.equal(await page.locator('#packNext').isVisible(),false,'fuera de temporada no se ofrece el sobre navideño');
+  assert.equal(await page.locator('#packNext').isVisible(),await page.evaluate(()=>ngSeasonActive()),'selector disponible únicamente en temporada');
   await page.evaluate(()=>setPackPresentation('gold'));
   assert.equal(await page.locator('#pk').getAttribute('data-pack-variant'),'gold');
   assert.notEqual(await page.locator('#pk .pkimg').evaluate(el=>getComputedStyle(el).filter),'none');
@@ -136,7 +135,6 @@ try{
   await existingPage.addInitScript(obj=>{
    if(!localStorage.getItem('icmx-album2'))localStorage.setItem('icmx-album2',JSON.stringify(obj));
   },prior);
-  await existingPage.clock.setFixedTime(new Date('2026-11-30T12:00:00-06:00'));
   await existingPage.goto(url+'?preview=onboarding',{waitUntil:'domcontentloaded'});
   await existingPage.locator('#onb.on').waitFor();
   for(let n=0;n<3;n++)await existingPage.locator('#onNext').click();

@@ -3302,6 +3302,7 @@ document.addEventListener('keydown',e=>{
 let cur='home',packSelection=0;
 function go(id){
  if(serverPackBusy&&cur==='pack')return;
+ if(id!=='home'&&$('ngPopup')?.open)$('ngPopup').close();
  // El evento es una entrada directa al sobre; el álbum siempre es común.
  if(id==='event')id=ngSeasonActive()?'eventpack':'pack';
  if(id==='packs')id=packSelection===1&&ngSeasonActive()?'eventpack':'pack';
@@ -3341,6 +3342,7 @@ function beginEntry(){
  else if(needsEntryAccess())openArcadeEntry('welcome');
 }
 function showOn(){
+ if($('ngPopup')?.open)$('ngPopup').close();
  const o=ON[onI],modal=$('onb');modal.classList.add('on');modal.setAttribute('aria-hidden','false');
  $('onVisual').dataset.step=String(onI);modal.classList.remove('account-step');$('onK').textContent=o.k;$('onT').textContent=o.t;$('onP').textContent=o.p;
  $('onDots').innerHTML=ON.map((_,i)=>'<i class="'+(i===onI?'on':'')+'"></i>').join('');
@@ -5181,7 +5183,12 @@ function updatePackSelector(){
  $('packTrade').hidden=state.dups<TRADE_COST;
  $('packTrade').textContent='Canjear 15 repetidas'+(ngPack?' del evento':'');
 }
-function ngDailyPopup(){if(!ngSeasonActive())return;const p=$('ngPopup');if(!p||p.open||$('title')?.classList.contains('on')||$('onb')?.classList.contains('on'))return;const d=today();try{if(localStorage.getItem(NG_POP)===d)return;localStorage.setItem(NG_POP,d)}catch(_){}p.showModal()}
+function ngDailyPopup(){
+ // Only announce a playable event after completing entry and obtaining server state.
+ if(cur!=='home'||!onStarted||ON_PREVIEW||!ngSeasonActive()||ngRead().active!==true||needsEntryAccess())return;
+ const p=$('ngPopup');if(!p||p.open||$('title')?.classList.contains('on')||$('onb')?.classList.contains('on')||document.querySelector('dialog[open]'))return;
+ const d=today();try{if(localStorage.getItem(NG_POP)===d)return;p.showModal();localStorage.setItem(NG_POP,d)}catch(_){}
+}
 $('ngPopupClose').onclick=()=>$('ngPopup').close();$('ngPopupEnter').onclick=()=>{$('ngPopup').close();mi=1;go('event')};
 async function ngIssuePack(){
  if(opening||serverPackBusy||!ngReady()||!cloudSync?.navidadAction)return;
