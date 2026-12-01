@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   candidate:
-    if: github.event_name != 'pull_request' || (github.head_ref == 'release/navidad-gamer-20261201' || github.head_ref == 'hotfix/navidad-popup-responsive' || github.head_ref == 'hotfix/album-sync-no-redraw')
+    if: github.event_name != 'pull_request' || (github.head_ref == 'release/navidad-gamer-20261201' || github.head_ref == 'hotfix/navidad-popup-responsive' || github.head_ref == 'hotfix/album-sync-no-redraw' || github.head_ref == 'perf/navidad-album-thumbs')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:

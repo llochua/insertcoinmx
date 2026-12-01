@@ -311,6 +311,11 @@ async function run(){
    assert.equal(stable,true,'Unchanged event polls replaced album nodes');
   }
   console.log('PASS: identical seasonal polls preserve album DOM across three sessions.');
+  // All thumbnail assets must exist before deployment, including Legendary frame.
+  for(const path of [
+    ...manifest.assets.filter(p=>p.includes('/arte/')).map(p=>p.replace('/arte/','/thumb/')),
+    'qa/design-system/legendary/thumb/navidadgamer.webp','qa/design-system/legendary/thumb/frame.webp'
+  ])assert.ok((await A.page.request.get(origin+'/'+path)).ok(),'Missing thumbnail: '+path);
   const original=clone(cloud.get(USER));
   await A.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('event')});
   await A.page.waitForFunction(()=>ngReady()&&$('pack').classList.contains('on'));
@@ -354,6 +359,24 @@ async function run(){
   assert.equal(await A.page.evaluate(()=>ngPoints()),285);
   assert.equal(await A.page.locator('#grid [data-d="navidadgamer"]').count(),1);
   assert.equal(await A.page.locator('#aCount').innerText(),await A.page.evaluate(()=>albumUniqueTotal()+' cartas'));
+  // Normal motion mode: album and ficha are static, zoom uses original artwork.
+  await B.page.emulateMedia({reducedMotion:'no-preference'});
+  await B.page.locator('#grid [data-d="nggameover"]').scrollIntoViewIfNeeded();
+  const thumb=B.page.locator('#grid [data-d="nggameover"] .icmx-cc-arte');
+  await thumb.waitFor();
+  assert.match(await thumb.getAttribute('src'),/\/thumb\/gameover_b\.webp$/);
+  assert.ok(await thumb.evaluate(async img=>{await img.decode();return img.naturalWidth<=480&&img.naturalHeight<=720}));
+  assert.equal(await thumb.evaluate(img=>img.closest('.fx').getAnimations({subtree:true}).length),0,'Thumbnail still animated');
+  await B.page.evaluate(()=>openFicha('nggameover'));
+  await B.page.locator('#fVers .icmx-cc-arte').waitFor();
+  assert.match(await B.page.locator('#fVers .icmx-cc-arte').getAttribute('src'),/\/thumb\/gameover_b\.webp$/);
+  await B.page.evaluate(()=>openCard('nggameover_b'));
+  const full=B.page.locator('#zFx .icmx-cc-arte');
+  await full.waitFor();
+  assert.match(await full.getAttribute('src'),/\/arte\/gameover_b\.webp$/);
+  await full.evaluate(img=>img.decode());
+  await B.page.evaluate(()=>{$('zoom').close();closeFicha()});
+  await B.page.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await A.page.evaluate(()=>ngReady()),false);
   await A.page.evaluate(()=>go('event'));
   assert.ok(await A.page.locator('#openBtn').isDisabled());

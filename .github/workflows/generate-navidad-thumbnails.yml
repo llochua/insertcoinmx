@@ -1,0 +1,27 @@
+name: Generar miniaturas Navidad Gamer
+on:
+  push:
+    branches: [perf/navidad-album-thumbs]
+    paths: ['scripts/generate-navidad-thumbnails.py', '.github/workflows/generate-navidad-thumbnails.yml']
+permissions:
+  contents: write
+jobs:
+  thumbnails:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: perf/navidad-album-thumbs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow==11.3.0
+      - run: python scripts/generate-navidad-thumbnails.py
+      - name: Guardar solo derivados en la rama de prueba
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add cartas/colecciones/navidad-gamer/thumb qa/design-system/legendary/thumb
+          git diff --cached --quiet || git commit -m 'perf: generate 22 lightweight seasonal WebP assets'
+          git push origin HEAD:perf/navidad-album-thumbs
