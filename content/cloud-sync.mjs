@@ -455,8 +455,10 @@ export async function startCloudSync({readLocal,restoreLocal,onStatus,verifiedGu
   if(accountUid!==user.id)return {status:'pending'};
   return {status:'ready',userId:user.id};
  }
- async function navidadState(){
-  if(stopped||!accountUid)return null;
+ async function navidadState(prepare=false){
+  if(stopped)return null;
+  if(!accountUid&&prepare){const gate=await readyForMutation();if(gate)return null;}
+  if(!accountUid)return null;
   const uid=accountUid;
   try{const {data:identity,error:authError}=await client.auth.getUser();
    if(authError||identity?.user?.id!==uid||accountUid!==uid)return null;

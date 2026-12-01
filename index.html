@@ -2682,7 +2682,7 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
 <script src="content/release-reset.js?v=20261121-sync-recovery" data-active="false" data-game-epoch="public-2026-launch-v2"></script>
 <script>/* El acceso verificable empieza únicamente con la edición reiniciada. */
 window.ICMX_VERIFIED_GUEST_PLAY=/^(?:www\.)?insertcoinmx\.com$/i.test(location.hostname);</script>
-<script src="content/player1-levels.js?v=5"></script>
+<script src="content/player1-levels.js?v=20261201-stages"></script>
 <script src="content/card-texts.js?v=20261124-editorial3"></script>
 <script src="content/card-data-adapter.js?v=20261124-hidden"></script>
 <script src="content/card-renderer.js?v=20261130rank"></script><script src="content/navidad-card-data.js?v=1"></script><script src="content/navidad-card-renderer.js?v=1"></script><script src="content/collection-card-fx.js?v=1"></script><script src="qa/design-system/legendary-lab.js"></script><script src="qa/design-system/legendary-audio.js"></script>
@@ -3299,7 +3299,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- navegación ---------- */
-let cur='home',packSelection=0,labHomePreview=null,labPacksPreview=null;
+let cur='home',packSelection=0;
 function go(id){
  // El evento es una entrada directa al sobre; el álbum siempre es común.
  if(id==='event')id=ngSeasonActive()?'eventpack':'pack';
@@ -3312,14 +3312,12 @@ function go(id){
  if(id!=='pack'||!ngPack)ngForced=null;
 
  if(id!=='pack')stopRevealSfx();
- if(id!=='home')labHomePreview=null;
- if(id!=='pack')labPacksPreview=null;
  if(id!=='profile'&&$('profile')?.classList.contains('account-focus')){
   $('profile').classList.remove('account-focus');
   $('profileAccountPanel').hidden=true;
   $('profileWelcome').hidden=false;
  }
- if(id==='pack'){syncIn();if(ngPack)ngRefresh(true);}if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}$('album').querySelector('.p1-scroll').scrollTop=0}if(id==='pack')resetPack();else if(id==='torneo')startTorneo();else refresh();musicForScreen();if(id==='scores'||id==='album'||id==='pack')communityRanking?.refresh();if(id==='scores')playerRanking?.refresh()}
+ if(id==='pack')syncIn();if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}$('album').querySelector('.p1-scroll').scrollTop=0}if(id==='pack'){resetPack();if(ngPack)ngRefresh(true);}else if(id==='torneo')startTorneo();else refresh();musicForScreen();if(id==='scores'||id==='album'||id==='pack')communityRanking?.refresh();if(id==='scores')playerRanking?.refresh()}
 /* los datos de la comunidad llegan en vivo: solo repintar pantallas pasivas, nunca reiniciar el sobre ni el torneo ni un arrastre */
 function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySelector('.chip.ghost'))return;({home:renderHome,album:renderAlbum,tier:renderTier,scores:renderScores,profile:renderProfile}[cur]||(()=>{}))()}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){beep(880);go(g.dataset.go)}const b=e.target.closest('[data-home]');if(b){beep(440);if(uxPackInProgress())uxConfirmPackExit();else go('home')}});
@@ -5068,7 +5066,7 @@ $('profileQuickSignup').onclick=()=>revealProfileAuth('signup');
 $('profileQuickLogin').onclick=()=>revealProfileAuth('login');
 /* Navidad Gamer: catálogo e inventario aislados. La presentación usa el motor original. */
 let ngPack=false,ngAlbum=false,ngCollection=null,ngForced=null,ngRemote=null,ngFetching=false,ngLastFetch=0;
-const NG_KEY='icmx-navidad-native-lab-v1',NG_POP='icmx-navidad-popup-native-lab-v2',NG_SIX=21600000,NG_PCT={b:49.7,e:25,r:15,f:10,l:.3};
+const NG_POP='icmx-navidad-popup-v1',NG_SIX=21600000,NG_PCT={b:49.7,e:25,r:15,f:10,l:.3};
 const NG_DESIGNS=[],NG_CARDS={},NG_DB={};
  const ngRollVariant=x=>x<.497?'b':x<.747?'e':x<.897?'r':x<.997?'f':'l';
 const ngEmpty=()=>({have:{},next:0,extra:0,revision:0});
@@ -5076,11 +5074,11 @@ const ngRead=()=>ngRemote&&ngRemote.uid===cloudSync?.navidadIdentity?.()?ngRemot
 const ngNow=()=>Date.now()+(ngRead().offset||0);
 const ngSeasonActive=()=>{const now=ngNow();return now>=Date.parse('2026-12-01T00:00:00-06:00')&&now<Date.parse('2027-01-01T00:00:00-06:00')};
 const ngReady=()=>ngSeasonActive()&&!!ngCollection&&!!ngRemote&&ngRemote.uid===cloudSync?.navidadIdentity?.()&&(ngRead().next<=ngNow()||ngRead().extra>0);
-function ngAccept(r){if(!r?.state||r.uid!==cloudSync?.navidadIdentity?.())return false;ngRemote={uid:r.uid,state:{...r.state,offset:r.state.serverNow-Date.now()}};return true}
+function ngAccept(r){if(!r?.state||r.uid!==cloudSync?.navidadIdentity?.())return false;if(ngRemote?.uid===r.uid&&ngRemote.state.revision>r.state.revision)return false;ngRemote={uid:r.uid,state:{...r.state,offset:r.state.serverNow-Date.now()}};return true}
 async function ngRefresh(force=false){
- if(!cloudSync?.navidadState||ngFetching||(!force&&Date.now()-ngLastFetch<12000))return;
+ if(!cloudSync?.navidadState||ngFetching||serverPackBusy||(!force&&Date.now()-ngLastFetch<15000))return;
  ngFetching=true;ngLastFetch=Date.now();const old=ngRemote?.uid;
- try{const r=await cloudSync.navidadState();if(ngAccept(r)){if(cur==='album'&&!fd)renderAlbum();else if(cur==='profile')renderProfile();else if(cur==='home')renderHome()}else if(old!==cloudSync?.navidadIdentity?.()){ngRemote=null;if(['home','album','profile'].includes(cur))refresh()}}
+ try{const r=await cloudSync.navidadState(cur==='pack'&&ngPack&&ngSeasonActive());if(ngAccept(r)){if(cur==='album'&&!fd)renderAlbum();else if(cur==='profile')renderProfile();else if(cur==='home')renderHome()}else if(old!==cloudSync?.navidadIdentity?.()){ngRemote=null;if(['home','album','profile'].includes(cur))refresh()}}
  finally{ngFetching=false;updatePackSelector()}
 }
 const ngClock=()=>{let x=Math.max(0,Math.ceil((ngRead().next-ngNow())/1000));return [Math.floor(x/3600),Math.floor(x/60)%60,x%60].map(n=>String(n).padStart(2,'0')).join(':')};
@@ -5147,10 +5145,10 @@ async function ngTrade(after){
  finally{serverPackBusy=false;updatePackSelector()}
 }
 function packSelectorState(event){
- const count=labPacksPreview?(event?labPacksPreview.event:labPacksPreview.standard):event?((ngRead().next<=ngNow()?1:0)+(ngRead().extra||0)):freePacksLeft()+S.extra;
- const ready=labPacksPreview?count>0:event?ngReady():packReady(),loading=event&&(!ngCollection||!ngRemote||ngRemote.uid!==cloudSync?.navidadIdentity?.());
- const unlimited=!labPacksPreview&&(PRUEBA||(!event&&S.test));
- const timer=labPacksPreview?event?'03:42:18':'01:24:36':event?ngClock():nextPackCountdown();
+ const count=event?((ngRead().next<=ngNow()?1:0)+(ngRead().extra||0)):freePacksLeft()+S.extra;
+ const ready=event?ngReady():packReady(),loading=event&&(!ngCollection||!ngRemote||ngRemote.uid!==cloudSync?.navidadIdentity?.());
+ const unlimited=!event&&S.test;
+ const timer=event?ngClock():nextPackCountdown();
  return {ready:ready&&!loading,loading,count,unlimited,timer,dups:event?ngDups():dups()};
 }
 function canStartPack(){
@@ -5158,10 +5156,10 @@ function canStartPack(){
 }
 function switchPack(){
  if(cur!=='pack'||opening||serverPackBusy||$('env').classList.contains('cut')||$('env').style.display==='none'||!ngSeasonActive())return;
- ngForced=null;packSelection=1-packSelection;ngPack=packSelection===1;resetPack();if(!soundMuted)musicAllowed=true;musicForScreen();beep(660,.03);
+ ngForced=null;packSelection=1-packSelection;ngPack=packSelection===1;resetPack();if(ngPack)ngRefresh(true);if(!soundMuted)musicAllowed=true;musicForScreen();beep(660,.03);
 }
 $('packPrev').onclick=switchPack;$('packNext').onclick=switchPack;
-$('packTrade').onclick=()=>{if(labPacksPreview||opening||serverPackBusy)return;(ngPack?ngTrade:trade)(updatePackSelector)};
+$('packTrade').onclick=()=>{if(opening||serverPackBusy)return;(ngPack?ngTrade:trade)(updatePackSelector)};
 function updatePackSelector(){
  if(cur!=='pack'||$('env').style.display==='none'||$('env').classList.contains('cut'))return;
  const state=packSelectorState(ngPack),button=$('openBtn'),season=ngSeasonActive(),env=$('env');
@@ -5179,7 +5177,7 @@ function updatePackSelector(){
  if(pos.dataset.position!==position){pos.dataset.position=position;pos.innerHTML=season?'<i class="'+(packSelection===0?'on':'')+'"></i><i class="'+(packSelection===1?'on':'')+'"></i>':'';pos.setAttribute('aria-label',season?'Sobre '+(packSelection+1)+' de 2':'')}
  if(meta.dataset.name!==name){meta.dataset.name=name;meta.innerHTML='<strong>'+name+'</strong><small>'+(ngPack?'3 cartas por sobre · Hasta el 31 dic':'5 cartas por sobre')+'</small>'}
  $('packHint').hidden=!state.ready;$('tearZone').style.pointerEvents=state.ready?'':'none';
- $('packTrade').hidden=state.dups<TRADE_COST||!!labPacksPreview;
+ $('packTrade').hidden=state.dups<TRADE_COST;
  $('packTrade').textContent='Canjear 15 repetidas'+(ngPack?' del evento':'');
 }
 function ngDailyPopup(){if(!ngSeasonActive())return;const p=$('ngPopup');if(!p||p.open||$('title')?.classList.contains('on')||$('onb')?.classList.contains('on'))return;const d=today();try{if(localStorage.getItem(NG_POP)===d)return;localStorage.setItem(NG_POP,d)}catch(_){}p.showModal()}
