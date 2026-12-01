@@ -1,0 +1,31 @@
+name: QA · Navidad Gamer LAB
+on:
+  push:
+    branches: [lab-colecciones-menu-30nov]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  event:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check qa/navidad-event-browsers.mjs && node --check qa/design-system/legendary-audio.js
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo 'ICMX_CHROME=true' >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - run: node qa/navidad-event-browsers.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: navidad-gamer-qa
+          path: qa/screenshots/navidad-*.png
+          if-no-files-found: ignore
