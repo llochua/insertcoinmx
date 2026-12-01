@@ -255,6 +255,7 @@ async function run(){
    await d.page.evaluate(()=>ngRefresh(true));
    await d.page.waitForFunction(()=>!!ngRemote&&ngRemote.uid===cloudSync.navidadIdentity());
   }
+  for(const path of ['c2/F_navidadgamer.webp','cs2/F_navidadgamer.webp','fa/navidadgamer.webp','audio/8-bit-christmas-swing.mp3','qa/design-system/legendary/navidadgamer.webp'])assert.ok((await A.page.request.get(origin+'/'+path)).ok(),path);
   const original=clone(cloud.get(USER));
   await A.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('event')});
   await A.page.waitForFunction(()=>ngReady()&&$('pack').classList.contains('on'));
