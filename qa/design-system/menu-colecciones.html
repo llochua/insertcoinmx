@@ -213,9 +213,9 @@ function summary(){const grid=$('summaryCards');grid.replaceChildren();for(const
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const m=b.dataset.mode;state.ended=m==='ended';if(m==='ready')state.next=0;if(m==='wait')state.next=Date.now()+SIX;save();$('msg').hidden=true;show('overview');render()});
 $('resetLab').onclick=()=>{state=fresh();save();show('overview');render();$('msg').hidden=true;};
 $('view').onclick=()=>{if(!collection)return;renderAlbum();show('album')};$('open').onclick=openPack;$('nextPack').onclick=openPack;$('nextCard').onclick=()=>{if(index<2){index++;reveal()}else summary()};
-$('back').onclick=()=>show($('overview').hidden?'overview':'homeDemo');$('return').onclick=()=>{show('overview');render()};$('summaryAlbum').onclick=()=>{renderAlbum();show('album')};
+$('back').onclick=()=>{if(!$('overview').hidden&&embedded){parent.postMessage({type:'icmx-navidad-back'},location.origin);return}show($('overview').hidden?'overview':'homeDemo')};$('return').onclick=()=>{show('overview');render()};$('summaryAlbum').onclick=()=>{renderAlbum();show('album')};
 $('trade').onclick=()=>{if(state.ended||state.duplicates<15)return;state.duplicates-=15;state.extra++;save();$('msg').textContent='Sobre extra disponible.';$('msg').hidden=false;render()};
 for(const id of ['bannerGo','menuGo','ctaGo','tabGo'])$(id).onclick=()=>{show('overview');render()};$('popupGo').onclick=()=>$('popup').showModal();$('popClose').onclick=()=>$('popup').close();$('popEvent').onclick=()=>{$('popup').close();show('overview');render()};
-show('homeDemo');render();setInterval(render,1000);
+const embedded=new URLSearchParams(location.search).get('embed')==='1';show(embedded?'overview':'homeDemo');if(embedded){window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data?.type==='icmx-navidad-open'){show('overview');render()}})}render();setInterval(render,1000);
 fetch('cartas/colecciones/navidad-gamer/coleccion.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(c=>{collection=c;render()}).catch(e=>{$('loadError').textContent='No se pudo cargar la colección: '+e.message;});
 </script></body></html>
