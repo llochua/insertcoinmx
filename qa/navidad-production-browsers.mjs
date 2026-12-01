@@ -1,0 +1,335 @@
+/**
+ * QA en Chromium real: dos contextos aislados, dos localStorage distintos
+ * y una nube falsa compartida. Ejecuta el index.html VERDADERO y su módulo.
+ * NO contacta Supabase real, no usa correos/cuentas reales, no escribe DB.
+ *
+ * node qa/sync-two-browsers.mjs
+ * Requiere playwright@1.56.1 y Chromium instalado en el runner de CI.
+ */
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {dirname,resolve,extname,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+
+const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const USER='qa-sync-user-01',OTHER='qa-sync-user-02';
+const clone=x=>JSON.parse(JSON.stringify(x));
+const baseState=()=>({
+ have:{abuket_b:2},rate:{},ini:'',seen:0,last:'',extra:0,test:0,champ:'',
+ sv:2,mv:2,rev:1,fg:1,pk:['qaoriginal12'],welcomeLeft:4,
+ freeDay:'',freeUsed:0,freeCycle:Math.floor(Date.now()/(6*60*60*1000))
+});
+const snapshot=data=>({app:'insertcoinmx-album',format:2,
+ exportedAt:'2026-11-19T00:00:00.000Z',data:clone(data)});
+const cloud=new Map([[USER,{user_id:USER,game_format:2,
+ revision:1,state:snapshot(baseState())}]]);
+const issued=new Map();
+const exchanges=new Map();
+const season=new Map(),seasonRequests=new Map();
+let seasonNow=Date.parse('2026-12-02T12:00:00-06:00');let eventActive=true,loseReply=false;
+const seasonState=uid=>season.get(uid)||{active:eventActive,have:{},next:0,extra:0,revision:0,serverNow:seasonNow};
+const json=(res,value,status=200)=>{
+ res.writeHead(status,{'content-type':'application/json','access-control-allow-origin':'*'});
+ res.end(JSON.stringify(value));
+};
+const TYPES={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript',
+ '.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg',
+ '.svg':'image/svg+xml','.ttf':'font/ttf','.woff2':'font/woff2'};
+const server=createServer(async(req,res)=>{
+ try{
+  const uri=new URL(req.url,'http://localhost');
+  if(uri.pathname==='/__qa__/navidad'){
+   let body='';for await(const chunk of req)body+=chunk;
+   const {uid,args,action}=JSON.parse(body);
+   if(!uid)return json(res,{data:null,error:{message:'unauthorized'}},401);
+   const state=clone(seasonState(uid));state.active=eventActive;state.serverNow=seasonNow;
+   if(action==='read')return json(res,{data:state,error:null});
+   const key=uid+':'+args.p_request_id;
+   if(seasonRequests.has(key))return json(res,{data:{status:'duplicate',cards:seasonRequests.get(key),new_cards:seasonRequests.get(key),state},error:null});
+   if(!eventActive)return json(res,{data:{status:'inactive',state},error:null});
+   if(state.revision!==args.p_expected_revision)return json(res,{data:{status:'conflict',state},error:null});
+   if(args.p_action==='trade')return json(res,{data:{status:'not_enough_duplicates',state},error:null});
+   if(state.next>seasonNow&&!state.extra)return json(res,{data:{status:'no_packs',state},error:null});
+   const cards=['nggameover_b','nghyrule_e','ngnavidadgamer_l'];
+   for(const k of cards)state.have[k]=(state.have[k]||0)+1;
+   state.next=seasonNow+21600000;state.revision++;season.set(uid,state);seasonRequests.set(key,cards);
+   if(loseReply){loseReply=false;return json(res,{error:'lost response'},503)}
+   return json(res,{data:{status:'issued',cards,new_cards:cards,state},error:null});
+  }
+  if(uri.pathname==='/__qa__/snapshot'){
+   const row=cloud.get(uri.searchParams.get('uid'))??null;
+   return json(res,{data:row?clone(row):null,error:null});
+  }
+  if(uri.pathname==='/__qa__/initialize'){
+   let body='';
+   for await(const chunk of req)body+=chunk;
+   const {uid}=JSON.parse(body);
+   if(!uid)return json(res,{data:null,error:{message:'No session'}},401);
+   let row=cloud.get(uid);
+   let status='existing';
+   if(!row){
+    status='created';
+    const state=snapshot({
+     have:{},rate:{},ini:'',seen:0,last:'',extra:0,test:0,champ:'',
+     sv:2,mv:2,rev:0,fg:0,pk:[],welcomeLeft:5,
+     freeDay:'',freeUsed:0,freeCycle:0
+    });
+    row={user_id:uid,game_format:2,revision:1,state};
+    cloud.set(uid,row);
+   }
+   return json(res,{data:{status,state:clone(row.state),revision:row.revision},error:null});
+  }
+  if(uri.pathname==='/__qa__/import'){
+   let body='';for await(const chunk of req)body+=chunk;
+   const {uid,args}=JSON.parse(body);
+   const old=cloud.get(uid);
+   if(old)return json(res,{data:{status:'conflict',state:clone(old.state),revision:old.revision},error:null});
+   const state=clone(args.p_state);
+   cloud.set(uid,{user_id:uid,game_format:2,revision:1,state});
+   return json(res,{data:{status:'imported',state,revision:1},error:null});
+  }
+  if(uri.pathname==='/__qa__/exchange'){
+   let body='';
+   for await(const chunk of req)body+=chunk;
+   const {uid,args}=JSON.parse(body);
+   const row=cloud.get(uid),id=uid+':'+args.p_request_id;
+   if(!row)return json(res,{data:{status:'no_snapshot'},error:null});
+   if(exchanges.has(id))return json(res,{data:{status:'duplicate',
+    revision:row.revision,state:clone(row.state)},error:null});
+   if(row.revision!==args.p_expected_revision)
+    return json(res,{data:{status:'conflict',revision:row.revision},error:null});
+   let need=5;
+   for(const k of Object.keys(row.state.data.have).sort()){
+    const n=row.state.data.have[k],taken=Math.min(need,Math.max(0,n-1));
+    need-=taken;
+   }
+   if(need>0)return json(res,{data:{status:'not_enough_duplicates',revision:row.revision},error:null});
+   need=5;
+   for(const k of Object.keys(row.state.data.have).sort()){
+    const n=row.state.data.have[k],taken=Math.min(need,Math.max(0,n-1));
+    row.state.data.have[k]=n-taken;need-=taken;
+    if(need===0)break;
+   }
+   row.state.data.extra=(row.state.data.extra||0)+1;
+   row.revision++;exchanges.set(id,row.revision);
+   return json(res,{data:{status:'exchanged',revision:row.revision,
+    state:clone(row.state)},error:null});
+  }
+  if(uri.pathname==='/__qa__/pack'){
+   let body='';
+   for await(const chunk of req)body+=chunk;
+   const {uid,args}=JSON.parse(body);
+   const row=cloud.get(uid);
+   if(!row)return json(res,{data:{status:'no_snapshot'},error:null});
+   const key=uid+':'+args.p_request_id;
+   const prior=issued.get(key);
+   if(prior){
+    return json(res,{data:{...clone(prior),status:'duplicate',
+     revision:row.revision,state:clone(row.state)},error:null});
+   }
+   if(row.revision!==args.p_expected_revision)
+    return json(res,{data:{status:'conflict',revision:row.revision},error:null});
+   const d=row.state.data;
+   if(d.welcomeLeft<=0)return json(res,{data:{status:'no_packs',revision:row.revision},error:null});
+   const cards=['abuket_b','arcade_b','artemis_b','abuket_e','abuket_f'];
+   for(const k of cards)d.have[k]=(d.have[k]||0)+1;
+   const packId='qa'+String(issued.size).padStart(8,'0');
+   d.pk.push(packId);d.fg=1;d.welcomeLeft--;d.last='2026-11-19';
+   row.revision++;
+   const result={status:'issued',pack_id:packId,kind:'welcome',
+    cards,revision:row.revision,state:clone(row.state)};
+   issued.set(key,result);
+   return json(res,{data:result,error:null});
+  }
+  if(uri.pathname==='/__qa__/sync'){
+   let body='';
+   for await(const chunk of req)body+=chunk;
+   const {uid,args}=JSON.parse(body);
+   const row=cloud.get(uid);
+   if(!row||row.revision!==args.p_expected_revision)
+    return json(res,{data:{status:'conflict',revision:row?.revision??null},error:null});
+   row.revision++;
+   row.state=clone(args.p_state);
+   return json(res,{data:{status:'updated',revision:row.revision},error:null});
+  }
+  const decoded=decodeURIComponent(uri.pathname);
+  const file=resolve(ROOT,'.'+decoded);
+  if(file!==ROOT&&!file.startsWith(ROOT+sep))return json(res,{error:'Invalid path'},403);
+  const content=await readFile(file);
+  res.writeHead(200,{'content-type':TYPES[extname(file)]||'application/octet-stream'});
+  res.end(content);
+ }catch(e){res.writeHead(404);res.end('Not found')}
+});
+const SDK_STUB=String.raw`
+export function createClient(){
+ const uid=()=>localStorage.getItem('icmx-qa-user');
+ const offline=()=>window.__qaCloudOffline===true;
+ const fetchJSON=async(url,opts)=>{
+  if(offline())throw Error('offline');
+  const res=await fetch(url,opts);
+  if(!res.ok)throw Error('mock server');
+  return res.json();
+ };
+ return {
+  auth:{
+   async getUser(){return {data:{user:uid()?{id:uid(),email:'qa@example.invalid'}:null},error:null}},
+   async getSession(){return {data:{session:uid()?{user:{id:uid()}}:null},error:null}},
+   onAuthStateChange(callback){
+    Promise.resolve().then(()=>callback('INITIAL_SESSION',uid()?{user:{id:uid()}}:null));
+    return {data:{subscription:{unsubscribe(){}}}};
+   }
+  },
+  from(table){
+   if(table==='player_profiles')return {select(){return this},eq(){return this},async maybeSingle(){return {data:null,error:null}}};
+   if(table!=='player_snapshots')throw Error('Unexpected table');
+   return {
+    select(){return this},
+    eq(field,value){if(field!=='user_id')throw Error('Unexpected filter');this.id=value;return this},
+    async maybeSingle(){return fetchJSON('/__qa__/snapshot?uid='+encodeURIComponent(this.id))}
+   };
+  },
+  rpc(name,args){
+   if(name==='icmx_navidad_state'||name==='icmx_navidad_action')return fetchJSON('/__qa__/navidad',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({uid:uid(),args,action:name==='icmx_navidad_state'?'read':'mutate'})});
+   if(!['sync_player_snapshot','issue_player_pack','exchange_duplicate_cards','ensure_player_snapshot','import_guest_collection'].includes(name))throw Error('Unexpected RPC');
+   return fetchJSON(name==='ensure_player_snapshot'?'/__qa__/initialize':name==='issue_player_pack'?'/__qa__/pack':name==='exchange_duplicate_cards'?'/__qa__/exchange':name==='import_guest_collection'?'/__qa__/import':'/__qa__/sync',{method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({uid:uid(),args})});
+  }
+ };
+}
+`;
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(predicate,message,ms=12000){
+ const start=Date.now();
+ while(Date.now()-start<ms){
+  if(await predicate())return;
+  await delay(80);
+ }
+ throw Error('Timeout: '+message);
+}
+const count=state=>Object.values(state.have).reduce((n,v)=>n+v,0);
+
+async function run(){
+ const listener=await new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve(server.address())));
+ const origin='http://127.0.0.1:'+listener.port;
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const contexts=[];
+ async function device(user,initial){
+  const context=await browser.newContext({reducedMotion:'reduce',viewport:{width:390,height:844}});
+  contexts.push(context);
+  await context.addInitScript(({user,initial})=>{
+   localStorage.setItem('icmx-qa-user',user);
+   if(initial)localStorage.setItem('icmx-album2',JSON.stringify(initial));
+  },{user,initial});
+  await context.route('**/*',route=>{
+   const url=route.request().url();
+   if(url==='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm')
+    return route.fallback();
+   
+   if(url.startsWith(origin+'/'))return route.continue();
+   return route.abort();
+  });
+  await context.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm',
+   route=>route.fulfill({status:200,contentType:'text/javascript',
+    headers:{'access-control-allow-origin':'*'},body:SDK_STUB}));
+  const page=await context.newPage();
+  const exceptions=[];
+  page.on('pageerror',error=>exceptions.push(error.message));
+  await page.clock.setFixedTime(new Date(seasonNow));
+  await page.goto(origin+'/index.html',{waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#cloudState',{state:'attached'});
+  await until(async()=>{
+   const status=await page.locator('#cloudState').getAttribute('data-sync');
+   return ['synced','empty','pending','conflict','offline','guest'].includes(status);
+  },'estado inicial de sincronización');
+  return {page,exceptions,context};
+ }
+ const read=async page=>page.evaluate(()=>JSON.parse(localStorage.getItem('icmx-album2')));
+ const check=async page=>page.evaluate(()=>cloudSync.check());
+ try{
+  const A=await device(USER,baseState()),B=await device(USER,baseState()),C=await device(OTHER,null);
+  for(const d of [A,B,C]){
+   await d.page.waitForFunction(()=>typeof ngCollection!=='undefined'&&!!ngCollection&&!!cloudSync?.navidadIdentity?.());
+   await d.page.evaluate(()=>ngRefresh(true));
+   await d.page.waitForFunction(()=>!!ngRemote&&ngRemote.uid===cloudSync.navidadIdentity());
+  }
+  for(const path of ['c2/F_navidadgamer.webp','cs2/F_navidadgamer.webp','fa/navidadgamer.webp','audio/8-bit-christmas-swing.mp3','qa/design-system/legendary/navidadgamer.webp'])assert.ok((await A.page.request.get(origin+'/'+path)).ok(),path);
+  // Verify complete seasonal pool, artwork and release isolation before opening anything.
+  const manifest=await A.page.evaluate(()=>({
+   designs:NG_DESIGNS.length,keys:Object.keys(NG_CARDS),regular:Object.values(NG_CARDS).filter(c=>c.v!=='l').length,
+   legendary:Object.values(NG_CARDS).filter(c=>c.v==='l').map(c=>c.k),
+   assets:Object.values(NG_CARDS).flatMap(c=>c.original==='navidadgamer'&&c.v!=='l'?[ngImage(c),'cs2/'+(c.v==='f'?'F_navidadgamer':c.v==='b'?'navidadgamer':'navidadgamer_'+c.v)+'.webp']:[ngArt(c)]),
+   original:player1.levels.reduce((n,l)=>n+l.designs.length,0),
+   music:MUSIC_FILES.event
+  }));
+  assert.equal(manifest.designs,6);
+  assert.equal(manifest.keys.length,25);
+  assert.equal(manifest.regular,24);
+  assert.deepEqual(manifest.legendary,['ngnavidadgamer_l']);
+  assert.equal(manifest.original,50);
+  assert.equal(manifest.music,'audio/8-bit-christmas-swing.mp3');
+  for(const path of [...new Set([...manifest.assets,manifest.music,'assets/eventos/navidad-gamer/banner.webp','assets/eventos/navidad-gamer/menu.webp','assets/eventos/navidad-gamer/popup.webp','assets/eventos/navidad-gamer/sobre.webp','assets/eventos/navidad-gamer/sobre-mask.png'])]){
+   const response=await A.page.request.get(origin+'/'+path);assert.ok(response.ok()&&(await response.body()).length>0,'Missing event resource: '+path);
+  }
+    // A real active event must not cover the entry/onboarding.
+  await A.page.evaluate(()=>{$('title').classList.remove('on');onStarted=false;ngDailyPopup()});
+  assert.equal(await A.page.locator('#ngPopup[open]').count(),0);
+  await A.page.evaluate(()=>{onStarted=true;onMode='entry';onI=0;showOn();ngDailyPopup()});
+  assert.equal(await A.page.locator('#ngPopup[open]').count(),0);
+  await A.page.evaluate(()=>{$('onb').classList.remove('on');onMode='consult'});
+  const original=clone(cloud.get(USER));
+  await A.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('event')});
+  await A.page.waitForFunction(()=>ngReady()&&$('pack').classList.contains('on'));
+  assert.equal(await A.page.locator('#pack [data-pack-variant="navidad"]').count(),1);
+  assert.equal(await A.page.locator('#pack').getAttribute('data-pack-scene'),'navidad');
+  assert.match(await A.page.locator('#pk .pkshine').evaluate(e=>getComputedStyle(e).maskImage),/sobre-mask\.png/);
+  const snapshotBefore=await A.page.evaluate(()=>JSON.stringify(S.have));
+  // Lose the first response after the server has already delivered the cards.
+  loseReply=true;
+  await A.page.evaluate(()=>openPack());
+  await until(()=>season.get(USER)?.revision===1,'event issuance');
+  await A.page.waitForFunction(()=>!serverPackBusy&&!opening);
+  assert.equal(seasonRequests.size,1);
+  // Replay with the same persisted ID, not a second pack.
+  await A.page.evaluate(()=>ngRefresh(true));
+  await A.page.waitForFunction(()=>ngRead().revision===1&&ngReady());
+  await A.page.locator('#openBtn').click();
+  await A.page.locator('#disc.on #dcNext').click();
+  await A.page.locator('#dcReveal').click();await A.page.locator('#disc.on #dcNext').click();
+  await A.page.locator('#disc.lg-reveal.cov #dcReveal').waitFor();
+  await A.page.locator('#dcReveal').click();
+  await A.page.locator('#disc .lg-data').waitFor();
+  assert.match(await A.page.locator('#disc .lg-copy').innerText(),/SECRETO DESCUBIERTO/);
+  assert.equal(seasonRequests.size,1);
+  await A.page.locator('#dcNext').click();await A.page.locator('#sum.on').waitFor();
+  assert.ok(await A.page.locator('#sShare').isVisible());
+  assert.match(await A.page.locator('#sum .ng-pack-score').innerText(),/285 PTS/);
+  await A.page.evaluate(()=>go('album'));
+  await B.page.evaluate(()=>ngRefresh(true));await B.page.waitForFunction(()=>ngTotal()===3);
+  await C.page.evaluate(()=>ngRefresh(true));assert.equal(await C.page.evaluate(()=>ngTotal()),0);
+  assert.equal(await A.page.evaluate(()=>JSON.stringify(S.have)),snapshotBefore);
+  assert.deepEqual(cloud.get(USER).state.data.have,original.state.data.have);
+  assert.equal(await A.page.evaluate(()=>ngPoints()),285);
+  assert.equal(await A.page.locator('#grid [data-d="navidadgamer"]').count(),1);
+  assert.equal(await A.page.locator('#aCount').innerText(),await A.page.evaluate(()=>albumUniqueTotal()+' cartas'));
+  assert.equal(await A.page.evaluate(()=>ngReady()),false);
+  await A.page.evaluate(()=>go('event'));
+  assert.ok(await A.page.locator('#openBtn').isDisabled());
+  await A.page.locator('#packPrev').click();assert.equal(await A.page.evaluate(()=>ngPack),false);
+  eventActive=false;seasonNow=Date.parse('2027-01-02T00:00:00-06:00');
+  await B.page.clock.setFixedTime(new Date(seasonNow));
+  await B.page.evaluate(()=>{ngRemote=null;ngLastFetch=0;go('album')});
+  // Read remains possible after closure, but issuance is rejected by server.
+  const closed=await B.page.evaluate(()=>cloudSync.navidadAction('open',0));
+  assert.equal(closed.status,'inactive');
+  await B.page.evaluate(r=>{ngAccept(r);go('album')},closed);
+  assert.equal(await B.page.evaluate(()=>ngTotal()),3);
+  assert.equal(await B.page.evaluate(()=>ngSeasonActive()),false);
+  assert.equal(await B.page.locator('#grid [data-d="navidadgamer"]').count(),1);
+  assert.ok([A,B,C].every(d=>!d.exceptions.length),JSON.stringify([A,B,C].flatMap(d=>d.exceptions)));
+  console.log('PASS: cuenta A/B, cuenta C aislada, reintento idempotente, cuotas independientes, Legendary, persistencia tras cierre.');
+ }finally{await browser.close();await Promise.all(contexts.map(c=>c.close().catch(()=>{})));server.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1;server.close()});

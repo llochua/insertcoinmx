@@ -455,6 +455,36 @@ export async function startCloudSync({readLocal,restoreLocal,onStatus,verifiedGu
   if(accountUid!==user.id)return {status:'pending'};
   return {status:'ready',userId:user.id};
  }
+ async function navidadState(prepare=false){
+  if(stopped)return null;
+  if(!accountUid&&prepare){const gate=await readyForMutation();if(gate)return null;}
+  if(!accountUid)return null;
+  const uid=accountUid;
+  try{const {data:identity,error:authError}=await client.auth.getUser();
+   if(authError||identity?.user?.id!==uid||accountUid!==uid)return null;
+   const {data,error}=await client.rpc('icmx_navidad_state');
+   if(error||accountUid!==uid||!data?.have||!Number.isSafeInteger(Number(data.revision)))return null;
+   return {uid,state:data};
+  }catch(_){return null}
+ }
+ async function navidadAction(action,revision){
+  if(!['open','trade'].includes(action)||issuing)return {status:'busy'};
+  const gate=await readyForMutation();if(gate)return {status:gate};
+  if(issuing||!accountUid)return {status:'busy'};
+  const uid=accountUid,key='icmx-navidad-request-v1:'+uid+':'+action;issuing=true;
+  try{
+   const {data:identity,error:authError}=await client.auth.getUser();
+   if(authError||identity?.user?.id!==uid||accountUid!==uid)return {status:'auth_required'};
+   let id=localStorage.getItem(key);if(!id){id=crypto.randomUUID();localStorage.setItem(key,id);if(localStorage.getItem(key)!==id)throw Error('request storage')}
+   const {data,error}=await client.rpc('icmx_navidad_action',{p_request_id:id,p_expected_revision:revision,p_action:action});
+   if(error||!data?.state||accountUid!==uid)return {status:'pending'};
+   const {data:after,error:afterError}=await client.auth.getUser();
+   if(afterError||after?.user?.id!==uid||accountUid!==uid)return {status:'pending'};
+   if(['issued','exchanged','duplicate','conflict','no_packs','inactive','not_enough_duplicates','extra_limit'].includes(data.status))localStorage.removeItem(key);
+   return {...data,uid};
+  }catch(_){return {status:'pending'}}
+  finally{issuing=false;if(rerun&&!stopped){rerun=false;setTimeout(check,80)}}
+ }
  async function issuePack(){
   if(issuing)return {status:'busy'};
   const gate=await readyForMutation();
@@ -718,7 +748,7 @@ export async function startCloudSync({readLocal,restoreLocal,onStatus,verifiedGu
  window.addEventListener('storage',onStorage);
  interval=setInterval(()=>{if(!document.hidden)check()},15000);
  check();
- return {changed,check,enrollGuestIdentity,issuePack,exchangeDuplicates,isAccount:()=>Boolean(accountUid),canImport:()=>importAvailable,importGuest,getConflict,useCloud,listConflictArchives,requiresServer:()=>Boolean(verifiedGuests||sessionActive||accountUid||localStorage.getItem(ACCOUNT_BINDING)||hasStoredSession()),stop(){
+ return {changed,check,enrollGuestIdentity,issuePack,exchangeDuplicates,navidadState,navidadAction,navidadIdentity:()=>accountUid,navidadPending:action=>!!(accountUid&&localStorage.getItem('icmx-navidad-request-v1:'+accountUid+':'+action)),isAccount:()=>Boolean(accountUid),canImport:()=>importAvailable,importGuest,getConflict,useCloud,listConflictArchives,requiresServer:()=>Boolean(verifiedGuests||sessionActive||accountUid||localStorage.getItem(ACCOUNT_BINDING)||hasStoredSession()),stop(){
   stopped=true;clearTimeout(debounce);clearInterval(interval);
   listener?.subscription?.unsubscribe();
   window.removeEventListener('focus',onFocus);

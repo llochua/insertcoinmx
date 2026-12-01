@@ -82,7 +82,8 @@ try{
   });
   assert.equal(meta.on,true,'se puede acceder al sobre deliberadamente desde el menú');
   assert.equal(meta.variant,'standard','cada apertura real inicia como sobre normal');
-  assert.deepEqual(meta.variants,['standard','gold'],'variación dorada disponible solo como carcasa futura');
+  assert.deepEqual(meta.variants,['standard','navidad','gold'],'carcasa de temporada y dorada reservada; fuera del evento no hay selector');
+  assert.equal(await page.locator('#packNext').isVisible(),await page.evaluate(()=>ngSeasonActive()),'selector disponible únicamente en temporada');
   await page.evaluate(()=>setPackPresentation('gold'));
   assert.equal(await page.locator('#pk').getAttribute('data-pack-variant'),'gold');
   assert.notEqual(await page.locator('#pk .pkimg').evaluate(el=>getComputedStyle(el).filter),'none');

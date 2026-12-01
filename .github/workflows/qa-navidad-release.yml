@@ -1,0 +1,63 @@
+name: QA · Candidato Navidad Gamer
+on:
+  push:
+    branches: ['release/navidad-gamer-20261201']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.event_name != 'pull_request' || github.head_ref == 'release/navidad-gamer-20261201'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test content/cloud-sync.test.mjs qa/release-reset.test.mjs
+      - run: node tests/player1-levels.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - run: node qa/navidad-production-browsers.mjs
+  database:
+    if: github.event_name != 'pull_request' || github.head_ref == 'release/navidad-gamer-20261201'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: qa_only
+          POSTGRES_DB: icmx_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d icmx_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar migración en PostgreSQL aislado
+        env:
+          PGPASSWORD: qa_only
+        run: |
+          psql -h localhost -U postgres -d icmx_qa -v ON_ERROR_STOP=1 -f qa/navidad-db-fixture.sql
+          psql -h localhost -U postgres -d icmx_qa -v ON_ERROR_STOP=1 -f supabase/sql/navidad_gamer_2026_STAGED.sql
+          psql -h localhost -U postgres -d icmx_qa -v ON_ERROR_STOP=1 -f qa/navidad-db-test.sql
+
+  production-auth-smoke:
+    # One-time production guest test on the explicitly authorized release PR.
+    if: github.event_name == 'pull_request' && github.head_ref == 'release/navidad-gamer-20261201'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Comprobar Auth y RPC reales con invitados QA independientes
+        run: node qa/navidad-production-auth-smoke.mjs
