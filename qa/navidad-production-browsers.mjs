@@ -316,6 +316,32 @@ async function run(){
     ...manifest.assets.filter(p=>p.includes('/arte/')).map(p=>p.replace('/arte/','/thumb/')),
     'qa/design-system/legendary/thumb/navidadgamer.webp','qa/design-system/legendary/thumb/frame.webp'
   ])assert.ok((await A.page.request.get(origin+'/'+path)).ok(),'Missing thumbnail: '+path);
+  // Incremental album: simulated local inventory only, never saved or sent to cloud.
+  const incremental=await B.page.evaluate(()=>{
+   const grid=$('grid'),get=id=>grid.querySelector('[data-album-key="'+id+'"]');
+   const prior=S.have,original=get('abuket'),locked=get('arcade'),other=get('asteroids');
+   const order=()=>[...grid.children].map(n=>n.dataset.albumKey);
+   const initialOrder=order().join(',');
+   try{
+    S.have={...prior,abuket_b:(prior.abuket_b||0)+1};
+    renderAlbum();
+    const duplicate=get('abuket');
+    const duplicateOnly=duplicate!==original&&get('arcade')===locked&&get('asteroids')===other&&order().join(',')===initialOrder;
+    renderAlbum();
+    const unchanged=get('abuket')===duplicate;
+    S.have={...S.have,arcade_b:1};renderAlbum();
+    const discovery=get('arcade')!==locked&&get('arcade').classList.contains('own')&&get('abuket')===duplicate&&get('asteroids')===other;
+    const preserved=get('abuket');
+    S.have={...S.have,...Object.fromEntries(player1.levels[0].designs.map(id=>[id+'_b',id==='abuket'?S.have.abuket_b:1]))};
+    renderAlbum();
+    const expanded=get('blowme')?.classList.contains('lock')&&get('abuket')===preserved;
+    const unique=new Set(order()).size===order().length;
+    return {duplicateOnly,unchanged,discovery,expanded,unique};
+   }finally{S.have=prior;renderAlbum()}
+  });
+  assert.deepEqual(incremental,{duplicateOnly:true,unchanged:true,discovery:true,expanded:true,unique:true});
+  await B.page.evaluate(()=>{window.__qaStableOriginal=$('grid').querySelector('[data-album-key="abuket"]');window.__qaLockedEvent=$('grid').querySelector('[data-album-key="nggameover"]')});
+  console.log('PASS: duplicate, discovery and expansion update only changed album nodes.');
   const original=clone(cloud.get(USER));
   await A.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('event')});
   await A.page.waitForFunction(()=>ngReady()&&$('pack').classList.contains('on'));
@@ -347,6 +373,7 @@ async function run(){
   await B.page.evaluate(()=>ngRefresh(true));await B.page.waitForFunction(()=>ngTotal()===3);
   assert.equal(await B.page.locator('#grid [data-d="nggameover"]').count(),1,'New inventory did not update the album');
   assert.equal(await B.page.locator('#grid [data-d="nghyrule"]').count(),1,'New Holo did not update the album');
+  assert.equal(await B.page.evaluate(()=>window.__qaStableOriginal===$('grid').querySelector('[data-album-key="abuket"]')&&window.__qaLockedEvent!==$('grid').querySelector('[data-album-key="nggameover"]')),true,'Remote event update replaced an unrelated original card');
   const stableAfter=await B.page.evaluate(async()=>{
    const node=$('grid').querySelector('[data-d="nggameover"]');
    await ngRefresh(true);
