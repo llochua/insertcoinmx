@@ -27,12 +27,12 @@ function clear(fx){
  fx.querySelector('img')?.classList.remove('lg-art');
  fx.classList.remove('lg-mounted');
 }
-function mount(fx,c){
+function mount(fx,c,options={}){
  clear(fx);
  fx.classList.add('r-legendary','lg-mounted');
  const img=fx.querySelector('img');if(!img)return Promise.resolve(false);
- img.classList.add('lg-art');img.style.opacity='1';img.src=art(c.d);img.alt='Ilustración de '+c.n;
- const fr=document.createElement('img');fr.className='lg-layer lg-frame';fr.alt='';fr.src=frame;fx.append(fr);
+ img.classList.add('lg-art');img.style.opacity='1';img.decoding='async';img.src=options.quality==='thumb'&&c.d==='navidadgamer'?PATH+'thumb/navidadgamer.webp':art(c.d);img.alt='Ilustración de '+c.n;
+ const fr=document.createElement('img');fr.className='lg-layer lg-frame';fr.alt='';fr.decoding='async';fr.src=options.quality==='thumb'&&c.d==='navidadgamer'?PATH+'thumb/frame.webp':frame;fx.append(fr);
  for(const name of ['grain','varnish','dots','shine']){const el=document.createElement('i');el.className='lg-layer lg-'+name;fx.append(el)}
  const id='lg-metal-'+(++seq),size=c.n.length>19?40:46;
  fx.insertAdjacentHTML('beforeend','<svg class="lg-layer lg-data" viewBox="0 0 960 1340" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#faf5ff"/><stop offset=".24" stop-color="#b7cbe7"/><stop offset=".45" stop-color="#fefaff"/><stop offset=".65" stop-color="#d7b4f5"/><stop offset="1" stop-color="#f8f1ff"/></linearGradient></defs><text x="480" y="1118" font-size="27" letter-spacing="7" fill="url(#'+id+')">★★★★</text><text x="480" y="1160" font-size="45" font-style="italic" letter-spacing="2" fill="url(#'+id+')">LEGENDARY</text><text x="480" y="1210" font-size="'+size+'" fill="#fff">'+escape(c.n)+'</text><text x="480" y="1262" font-size="31" letter-spacing="1.2" fill="#eee8fa">250 PTS</text></svg>');
