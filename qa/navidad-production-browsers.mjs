@@ -279,6 +279,25 @@ async function run(){
   await A.page.evaluate(()=>{onStarted=true;onMode='entry';onI=0;showOn();ngDailyPopup()});
   assert.equal(await A.page.locator('#ngPopup[open]').count(),0);
   await A.page.evaluate(()=>{$('onb').classList.remove('on');onMode='consult'});
+  // Open the actual native dialog and validate responsive geometry at mobile and desktop sizes.
+  for(const [width,height] of [[320,568],[390,844],[844,390],[1366,768],[1920,1080]]){
+   await A.page.setViewportSize({width,height});
+   await A.page.evaluate(()=>{const p=$('ngPopup');if(p.open)p.close();p.showModal()});
+   await A.page.locator('#ngPopup .ng-art img').evaluate(img=>img.decode());
+   const g=await A.page.locator('#ngPopup').evaluate(p=>{
+    const r=p.getBoundingClientRect(),im=p.querySelector('img'),i=im.getBoundingClientRect(),x=p.querySelector('.ng-close').getBoundingClientRect();
+    return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,scrollHeight:p.scrollHeight,clientHeight:p.clientHeight,scrollWidth:p.scrollWidth,clientWidth:p.clientWidth,image:{left:i.left,right:i.right,top:i.top,bottom:i.bottom,width:i.width,height:i.height,naturalWidth:im.naturalWidth,naturalHeight:im.naturalHeight},close:{left:x.left,right:x.right,top:x.top,bottom:x.bottom,width:x.width,height:x.height}};
+   });
+   assert.ok(Math.abs((g.left+g.right)/2-width/2)<=2,'Horizontal centering '+width+' '+JSON.stringify(g));
+   assert.ok(Math.abs((g.top+g.bottom)/2-height/2)<=2,'Vertical centering '+height);
+   assert.ok(g.left>=15&&g.right<=width-15&&g.top>=15&&g.bottom<=height-15,'Dialog outside viewport');
+   assert.ok(g.scrollHeight<=g.clientHeight+1&&g.scrollWidth<=g.clientWidth+1,'Unexpected popup scroll');
+   assert.ok(g.image.width<=440&&g.image.left>=g.left-1&&g.image.right<=g.right+1&&g.image.top>=g.top-1&&g.image.bottom<=g.bottom+1,'Image clipped or oversized');
+   assert.ok(Math.abs(g.image.width/g.image.height-g.image.naturalWidth/g.image.naturalHeight)<.015,'Image distorted');
+   assert.ok(g.close.width>=44&&g.close.height>=44&&g.close.left>=g.left&&g.close.right<=g.right&&g.close.top>=g.top&&g.close.bottom<=g.bottom,'Close inaccessible');
+   await A.page.locator('#ngPopupClose').click();assert.equal(await A.page.locator('#ngPopup[open]').count(),0);
+  }
+  await A.page.setViewportSize({width:390,height:844});
   const original=clone(cloud.get(USER));
   await A.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('event')});
   await A.page.waitForFunction(()=>ngReady()&&$('pack').classList.contains('on'));
