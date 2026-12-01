@@ -3443,8 +3443,8 @@ function goty(k){const v=STORE.docs.map(d=>d.rate&&d.rate[k]).filter(x=>x!==unde
 const AUDIO_PREF_KEY='icmx-ui-lab-sound-v1';
 let soundMuted=LS.get(AUDIO_PREF_KEY)==='1';
 const MUSIC_VOLUME=.12,FADE_MS=900;
-const MUSIC_FILES={general:'audio/vinyl-dreams.mp3',reta:'audio/pixel-showdown.mp3'};
-const MUSIC={general:new Audio(MUSIC_FILES.general),reta:new Audio(MUSIC_FILES.reta)};
+const MUSIC_FILES={general:'audio/vinyl-dreams.mp3',reta:'audio/pixel-showdown.mp3',event:'audio/8-bit-christmas-swing.mp3'};
+const MUSIC=Object.fromEntries(Object.entries(MUSIC_FILES).map(([key,src])=>[key,new Audio(src)]));
 for(const audio of Object.values(MUSIC)){audio.loop=true;audio.preload='none';audio.volume=0}
 let musicAllowed=false,musicFade=0,musicWanted=null;
 // LAB: un solo SFX por carta especial, sin mezclar los pitidos anteriores.
@@ -3507,9 +3507,9 @@ function musicStop(){
 }
 function musicForScreen(){
  if(soundMuted||!musicAllowed||document.hidden){musicStop();return}
- const target=cur==='torneo'?'reta':'general',next=MUSIC[target];
+ const target=cur==='torneo'?'reta':cur==='event'||(cur==='pack'&&ngPack)?'event':'general',next=MUSIC[target];
  if(musicWanted===target&&!next.paused)return;
- const previousVolumes={general:MUSIC.general.volume,reta:MUSIC.reta.volume};
+ const previousVolumes=Object.fromEntries(Object.entries(MUSIC).map(([key,a])=>[key,a.volume]));
  musicWanted=target;
  const frame=++musicFade;
  // El play se solicita en el gesto del usuario o tras una interacción habilitada.
@@ -5219,7 +5219,7 @@ async function frame(x,W,H,title){x.fillStyle='#0c0b2a';x.fillRect(0,0,W,H);x.fi
 async function shareGrid(title,keys,name){toast('PREPARANDO IMAGEN...');await document.fonts.ready;const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');await frame(x,W,H,title);
  const n=keys.length,cols=n===1?1:3,cw=n===1?560:300,ch=cw*670/480,rows=Math.ceil(n/cols);let y0=(H-rows*ch-(rows-1)*24)/2;
  for(let i=0;i<n;i++){const card=NG_CARDS[keys[i]]||CB[cardKey(keys[i])||keys[i]];const row=i/cols|0,inRow=Math.min(cols,n-row*cols),col=i%cols;const x0=(W-inRow*cw-(inRow-1)*24)/2+col*(cw+24);if(card?.ng)await ngDrawInto(x,card,x0,y0+row*(ch+24),cw,ch);else if(card)await window.ICMX_CARD_RUNTIME.drawInto(x,card,updateCardValueUI(card),x0,y0+row*(ch+24),cw,ch)}
- deliver(cv,name)}
+ await deliver(cv,name)}
 async function shareTier(){toast('PREPARANDO IMAGEN...');await document.fonts.ready;const W=1080,cw=96,ch=120,per=9;const m=tierKeys();const rows=TN.map((_,i)=>m.filter(c=>S.rate[c.k]===i));
  const hs=rows.map(r=>Math.max(1,Math.ceil(r.length/per))*(ch+8)+12);const H=Math.max(1350,170+hs.reduce((a,b)=>a+b+12,0)+150);
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');await frame(x,W,H,'MI TIER');let y=150;
@@ -5358,28 +5358,39 @@ function ngMountFace(fx,c){ngClearFace(fx);window.ICMX_CARD_RUNTIME?.reset(fx);c
 /* Exporta las mismas caras montadas por el juego, no una plantilla de compartir distinta. */
 async function ngDrawInto(ctx,card,x,y,w,h){
  if(card.v==='l'){await ICMX_LEGENDARY.drawInto(ctx,{...card,d:card.original},x,y,w,h);return}
- const fx=document.createElement('div');fx.className='fx r-'+card.r;fx.style.cssText='position:fixed;left:-11000px;top:0;width:960px;height:1340px;overflow:hidden;animation:none;transform:none;';fx.append(new Image());for(const cls of ['foil','glare']){const i=document.createElement('i');i.className=cls;fx.append(i)}document.body.append(fx);
+ const fx=document.createElement('div');fx.className='fx r-'+card.r;fx.style.cssText='position:fixed;left:-11000px;top:0;width:960px;height:1340px;overflow:hidden;animation:none;transform:none;';fx.append(new Image());document.body.append(fx);
  try{
   if(!await ngMountFace(fx,card))throw Error('No se pudo montar '+card.k);
   await document.fonts.ready;
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const source=fx.querySelector('.icmx-cc')||fx;
-  const clone=source.cloneNode(true), cache=new Map();
-  const asData=async url=>{if(!url||url.startsWith('data:')||url.startsWith('#'))return url;const resolved=new URL(url,document.baseURI);if(resolved.hash&&resolved.origin===location.origin&&resolved.pathname===location.pathname)return resolved.hash;const absolute=resolved.href;if(!cache.has(absolute))cache.set(absolute,fetch(absolute).then(r=>{if(!r.ok)throw Error('Recurso '+r.status);return r.blob()}).then(b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)})));return cache.get(absolute)};
-  const originals=[source,...source.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];
-  for(let i=0;i<originals.length;i++){const o=originals[i],n=copies[i],cs=getComputedStyle(o);for(const prop of cs){let val=cs.getPropertyValue(prop);if(val.includes('url(')){for(const match of [...val.matchAll(/url\(["']?([^"')]+)["']?\)/g)]){if(!match[1].startsWith('#'))val=val.replace(match[0],'url("'+await asData(match[1])+'")')}}try{n.style.setProperty(prop,val,cs.getPropertyPriority(prop))}catch(_){}}
-   n.style.setProperty('animation','none','important');n.style.setProperty('transition','none','important');
-   if(o.tagName==='IMG'&&o.currentSrc){n.setAttribute('src',await asData(o.currentSrc));n.removeAttribute('srcset')}
-   if(o.localName==='image'){const href=o.getAttribute('href')||o.getAttributeNS('http://www.w3.org/1999/xlink','href');if(href&&!href.startsWith('#')){const data=await asData(href);n.setAttribute('href',data);n.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',data)}}
+  const cv=document.createElement('canvas');cv.width=960;cv.height=1340;const g=cv.getContext('2d');
+  const source=fx.querySelector('.icmx-cc');
+  if(!source){g.drawImage(fx.querySelector('img'),0,0,960,1340)}
+  else {
+   const v=card.v,full=v==='f',inset=full?0:24,iw=960-2*inset,ih=1340-2*inset;
+   const colors={b:['#b3202d','#8a1622','#6e101b'],e:['#ffb3e1','#ffe9a3','#b5ffd6','#a6e6ff','#d6bbff'],r:['#7a520f','#d9a83f','#fff0b4','#c8942f','#f3d27c','#9c6c1c','#e8c160'],f:['#0b0a10','#0b0a10']}[v];
+   const grad=g.createLinearGradient(0,0,960,1340);colors.forEach((c,i)=>grad.addColorStop(i/(colors.length-1),c));g.fillStyle=grad;g.fillRect(0,0,960,1340);
+   if(!full){const tex=await li('cartas/colecciones/plantilla/'+({b:'tejido',e:'cuadros',r:'cepillado'}[v])+'.svg');if(tex){const tile=document.createElement('canvas'),size=({b:[24,20],e:[16,16],r:[480,480]}[v]);tile.width=size[0];tile.height=size[1];tile.getContext('2d').drawImage(tex,0,0,...size);g.save();g.globalCompositeOperation=v==='b'?'source-over':'overlay';g.fillStyle=g.createPattern(tile,'repeat');g.fillRect(0,0,960,1340);g.restore()}}
+   g.save();g.beginPath();g.roundRect(inset,inset,iw,ih,full?0:28);g.clip();
+   const art=source.querySelector('.icmx-cc-arte'),pos=(art.style.objectPosition||'50% 50%').split(' ').map(s=>parseFloat(s)/100);const scale=Math.max(iw/art.naturalWidth,ih/art.naturalHeight),aw=art.naturalWidth*scale,ah=art.naturalHeight*scale;
+   g.drawImage(art,inset+(iw-aw)*(Number.isFinite(pos[0])?pos[0]:.5),inset+(ih-ah)*(Number.isFinite(pos[1])?pos[1]:.5),aw,ah);
+   const top=g.createLinearGradient(0,inset,0,inset+ih);top.addColorStop(0,'#0a090e66');top.addColorStop(.18,'#0a090e00');top.addColorStop(1,'#0a090e00');g.fillStyle=top;g.fillRect(inset,inset,iw,ih);
+   const shade=g.createLinearGradient(0,inset,0,inset+ih);[[0,'#0a090e00'],[.54,'#0a090e00'],[.63,'#0a090e38'],[.74,'#0a090e9e'],[.85,'#0a090ed9'],[1,'#0a090ef2']].forEach(([a,c])=>shade.addColorStop(a,c));g.fillStyle=shade;g.fillRect(inset,inset,iw,ih);g.restore();
+   if(!full){g.strokeStyle=({b:'#f3e3bf',e:'#ffffffb0',r:'#fff1c4'})[v];g.lineWidth=5;g.beginPath();g.roundRect(inset,inset,iw,ih,28);g.stroke()}
+   if(v==='e'||v==='r'){g.save();g.globalCompositeOperation='soft-light';g.globalAlpha=.35;const gl=g.createLinearGradient(0,0,960,800);const shades=v==='e'?['#ff8ad8','#ffe27a','#8dffb6','#7ad8ff']:['#0000','#ffe7a0','#fff7dc','#0000'];shades.forEach((c,i)=>gl.addColorStop(i/(shades.length-1),c));g.fillStyle=gl;g.fillRect(0,0,960,1340);g.restore()}
   }
-  clone.style.setProperty('position','relative','important');clone.style.setProperty('inset','auto','important');clone.style.setProperty('width','960px','important');clone.style.setProperty('height','1340px','important');clone.style.setProperty('transform','none','important');clone.style.setProperty('margin','0','important');
-  const font=await asData('f/AvenirNextLTPro-Bold.otf'),demi=await asData('f/AvenirNextLTPro-Demi.otf');
-  const wrap=document.createElementNS('http://www.w3.org/1999/xhtml','div');wrap.setAttribute('xmlns','http://www.w3.org/1999/xhtml');wrap.style.cssText='width:960px;height:1340px;overflow:hidden;margin:0';const style=document.createElementNS('http://www.w3.org/1999/xhtml','style');style.textContent='@font-face{font-family:AV;src:url('+font+');font-weight:700}@font-face{font-family:AV;src:url('+demi+');font-weight:600}';wrap.append(style,clone);
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1340" viewBox="0 0 960 1340"><foreignObject width="960" height="1340">'+new XMLSerializer().serializeToString(wrap)+'</foreignObject></svg>';
-  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();ctx.drawImage(im,x,y,w,h);
+  const original=(source||fx).querySelector('svg.icmx-data');if(!original)throw Error('Faltan datos '+card.k);
+  const svg=original.cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width','960');svg.setAttribute('height','1340');svg.removeAttribute('style');
+  const nodes=[...original.querySelectorAll('text')],copies=[...svg.querySelectorAll('text')];
+  for(let i=0;i<nodes.length;i++){const cs=getComputedStyle(nodes[i]);copies[i].setAttribute('fill',cs.fill);copies[i].setAttribute('font-family',cs.fontFamily);copies[i].setAttribute('font-weight',cs.fontWeight)}
+  const asData=async url=>{if(url.startsWith('data:')||url.startsWith('#'))return url;const response=await fetch(new URL(url,document.baseURI));if(!response.ok)throw Error('Recurso '+response.status);const b=await response.blob();return await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)})};
+  for(const n of svg.querySelectorAll('image')){const href=n.getAttribute('href')||n.getAttributeNS('http://www.w3.org/1999/xlink','href');if(href){const data=await asData(href);n.setAttribute('href',data);n.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',data)}}
+  const style=document.createElementNS('http://www.w3.org/2000/svg','style');style.textContent='.icmx-cc-acento{fill:'+({b:'#FFD400',e:'#9ff0dc',r:'#f6d27a',f:'#FFD400'})[card.v]+'}';
+  try{const [bold,demi]=await Promise.all([asData('f/AvenirNextLTPro-Bold.otf'),asData('f/AvenirNextLTPro-Demi.otf')]);style.textContent+='@font-face{font-family:AV;src:url('+bold+');font-weight:700}@font-face{font-family:AV;src:url('+demi+');font-weight:600}'}catch(_){}
+  svg.prepend(style);const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));await im.decode();g.drawImage(im,0,0,960,1340);
+  ctx.drawImage(cv,x,y,w,h);
  }finally{fx.remove()}
 }
-
 function ngTrade(after){withLock(()=>{const s=ngRead();if(ngDups()<15){toast('NECESITAS 15 REPETIDAS');return}let need=15;for(const k of Object.keys(s.have))while(need&&s.have[k]>1){s.have[k]--;need--}s.extra++;try{ngWrite(s)}catch(_){toast('NO SE PUDO GUARDAR');return}jingle();toast('¡SOBRE EXTRA!');after?.()})}
 function ngPanel(host='player1Panel',event=false){const p=$(host);p.hidden=false;const n=ngTotal(),discovered=NG_DESIGNS.filter(d=>ngDesignState(d).own).length;
  p.innerHTML='<div class="p1-hero ng-event-hero"><img class="ng-hero-art" src="assets/eventos/navidad-gamer/banner.webp" alt="Navidad Gamer · 1–31 dic"></div><div class="p1-status"><div class="p1-head"><b>CARTAS DEL EVENTO</b><small>'+n+' / 25</small></div><div class="p1-growing-meter" role="progressbar" aria-valuemin="0" aria-valuemax="25" aria-valuenow="'+n+'"><i style="width:'+(n/25*100)+'%"></i></div><div class="p1-counts"><span>'+discovered+' de 6 diseños descubiertos</span><b>'+ngPoints().toLocaleString('es-MX')+' PTS</b></div><p class="ng-explain">Las cartas que consigas aquí se guardan en tu álbum y suman puntos a tu cuenta. No afectan el desbloqueo de la colección original.</p>'+(event?'<div class="ng-event-actions"><button class="mgo" id="ngOpen" '+(ngReady()?'':'disabled')+'>'+(ngReady()?'ABRIR SOBRE':ngCollection?'PRÓXIMO SOBRE · '+ngClock():'CARGANDO CARTAS')+'</button><span class="ng-sub">3 cartas por sobre · '+(PRUEBA?'Sobres ilimitados en LAB':'1 sobre cada 6 horas')+'</span><button class="btn" id="ngViewAlbum">VER EN MI ÁLBUM</button><div class="p1-counts"><span>'+ngDups()+' repetidas del evento</span></div><button class="btn" id="ngTrade" '+(ngDups()>=15?'':'disabled')+'>CAMBIAR 15 REPETIDAS POR UN SOBRE</button></div>':'')+'</div>';
