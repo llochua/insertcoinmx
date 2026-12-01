@@ -4240,6 +4240,36 @@ function albumDesignState(d){
  const available=vs.filter(x=>x.st==='have'||x.st==='av'),got=available.filter(x=>x.h).length;
  return {...orig,vs,got,tot:available.length,own:got>0,all:VL.every(v=>vs.some(x=>x.v===v&&x.h)),done:VL.every(v=>vs.some(x=>x.v===v&&x.h)),cover:l?.c||[...vs].reverse().find(x=>x.h)?.c||orig.cover,rep:vs.reduce((n,x)=>n+Math.max(0,x.h-1),0)};
 }
+// Keep each stable design's DOM, decoded image and mounted SVG when other cards change.
+const albumRowSignatures=new WeakMap();
+function reconcileAlbumGrid(rows){
+ const grid=$('grid'),existing=new Map([...grid.children].map(node=>[node.dataset.albumKey,node]));
+ const desired=new Set(rows.map(row=>row.key));
+ const discard=node=>{
+  const fx=node.querySelector('.fx');
+  if(fx){faceCardObserver?.unobserve(fx);pendingFaceCards.delete(fx)}
+  node.remove();
+ };
+ for(const node of [...grid.children])if(!desired.has(node.dataset.albumKey))discard(node);
+ let cursor=grid.firstElementChild;
+ for(const row of rows){
+  let node=existing.get(row.key),fresh=false;
+  const signature=JSON.stringify([row.html,row.card?.k||null,row.value||null]);
+  if(!node||albumRowSignatures.get(node)!==signature){
+   const template=document.createElement('template');template.innerHTML=row.html;
+   const next=template.content.firstElementChild;
+   next.dataset.albumKey=row.key;albumRowSignatures.set(next,signature);
+   if(node){
+    if(cursor===node)cursor=node.nextElementSibling;
+    discard(node);
+   }
+   node=next;fresh=true;
+  }
+  if(node!==cursor)grid.insertBefore(node,cursor);
+  cursor=node.nextElementSibling;
+  if(fresh&&row.card)mountFaceValueLazy(node.querySelector('.fx'),row.card);
+ }
+}
 function renderAlbum(){
  document.querySelector('#album .vt').textContent='Álbum';
  $('album').classList.remove('ng-collection');
@@ -4257,9 +4287,16 @@ function renderAlbum(){
 
  const dn=LN.filter(x=>x.st.all).length;
  $('aSub').innerHTML=`<b>${LN.filter(x=>x.st.own).length}</b> de ${LN.length} diseños descubiertos · ${dn} completos`;
- $('grid').innerHTML=L.map(({d,st},i)=>(albumSeason(d)&&(i===0||!albumSeason(L[i-1].d))?'<h3 class="album-season-divider">Navidad Gamer</h3>':'')+(!st.own?`<button type="button" class="dt lock" data-release="${ngNumber(d)||''}" disabled aria-label="Diseño sin descubrir"><span class="cv"><span class="lk"><svg class="p1-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span class="p1-lock-name">???</span>${albumNumber(d)?`<small>${albumNumber(d)}</small>`:''}</span></span><span class="p1-unseen">SIN DESCUBRIR</span></button>`:`<button data-release="${ngNumber(d)||''}" class="dt own ${st.done?'done':''} ${st.all?'all':''} r-${st.cover.r}" data-d="${d.id}" aria-label="${d.n.replace(/"/g,'&quot;')}: ${st.got} de ${st.tot}"><span class="cv fx idle r-${st.cover.r}"><img ${st.cover.img?'data-icmx-original':'src'}="${imgOf(st.cover,'c')}" alt=""><i class="foil"></i><i class="glare"></i>${st.done?'<span class="cr">★</span>':st.was?'<span class="cr was" title="Lo completaste; llegó una versión nueva">★</span>':''}${st.rep?`<span class="x">+${st.rep}</span>`:''}${recent(d)?'<span class="nw">NUEVO</span>':''}</span><span class="p1-card-caption">${esc(d.n)}</span><small class="album-design-number">${albumNumber(d)}</small>${pips(st)}</button>`)).join('');
- if(!L.length)$('grid').innerHTML='<p class="p1-empty">No hay diseños en este filtro.</p>';
- for(const {d,st} of L)if(st.own)mountFaceValueLazy($('grid').querySelector('.dt[data-d="'+d.id+'"] .fx'),st.cover);
+ const rows=[];
+ for(const [i,{d,st}] of L.entries()){
+  if(albumSeason(d)&&(i===0||!albumSeason(L[i-1].d)))rows.push({key:'@navidad',html:'<h3 class="album-season-divider">Navidad Gamer</h3>'});
+  const html=!st.own?`<button type="button" class="dt lock" data-release="${ngNumber(d)||''}" disabled aria-label="Diseño sin descubrir"><span class="cv"><span class="lk"><svg class="p1-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span class="p1-lock-name">???</span>${albumNumber(d)?`<small>${albumNumber(d)}</small>`:''}</span></span><span class="p1-unseen">SIN DESCUBRIR</span></button>`:`<button data-release="${ngNumber(d)||''}" class="dt own ${st.done?'done':''} ${st.all?'all':''} r-${st.cover.r}" data-d="${d.id}" aria-label="${d.n.replace(/"/g,'&quot;')}: ${st.got} de ${st.tot}"><span class="cv fx idle r-${st.cover.r}"><img ${st.cover.img?'data-icmx-original':'src'}="${imgOf(st.cover,'c')}" alt=""><i class="foil"></i><i class="glare"></i>${st.done?'<span class="cr">★</span>':st.was?'<span class="cr was" title="Lo completaste; llegó una versión nueva">★</span>':''}${st.rep?`<span class="x">+${st.rep}</span>`:''}${recent(d)?'<span class="nw">NUEVO</span>':''}</span><span class="p1-card-caption">${esc(d.n)}</span><small class="album-design-number">${albumNumber(d)}</small>${pips(st)}</button>`;
+  const card=st.own?st.cover:null;
+  const value=card&&(!card.ng||card.original==='navidadgamer')?updateCardValueUI(card):null;
+  rows.push({key:d.id,html,card,value});
+ }
+ if(!rows.length)rows.push({key:'@empty',html:'<p class="p1-empty">No hay diseños en este filtro.</p>'});
+ reconcileAlbumGrid(rows);
  albumSeasonRenderKey=ngAlbumRenderKey();
  if(fd&&$('ficha').classList.contains('on'))renderFicha()}
 $('pTabs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;page=+b.dataset.p;beep(600,.04);renderAlbum();$('grid').parentNode.scrollTop=0};
