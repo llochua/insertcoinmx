@@ -43,8 +43,8 @@ for(const [begin,end] of [
  ['.disc.dx{background:var(--bg)}','.dx-top{position:'],
  [' const art=fa?',' D.className='+String.fromCharCode(96)+'disc on dx'],
 ]){
- assert.equal(region(LAB_HTML,begin,end),region(MAIN_HTML,begin,end),
-  'La colocación del arte de LAB debe seguir main: '+begin);
+ assert.equal(region(LAB_HTML,begin,end),region(CANDIDATE_HTML,begin,end),
+  'La colocación del arte de LAB debe seguir la versión candidata: '+begin);
 }
 assert(LAB_HTML.includes('const sampled=bgFromArtwork(im);')&&LAB_HTML.includes('sampled||ART_BG_GENERATED[d.id]'),'Falta muestreo universal y respaldo CORS');
 assert(LAB_HTML.includes('D.style.backgroundColor=color'),'El fondo no ocupa toda la escena');
