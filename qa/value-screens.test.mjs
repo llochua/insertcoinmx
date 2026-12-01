@@ -57,7 +57,10 @@ test('El historial actual de PTS se calcula mediante el motor existente',()=>{
   {k:'arcade_f',bx:false,img:'arcade_f'},
   {k:'bonus_b',bx:true,img:'bonus'}
  ];
- const ctx={S:{have:{abuket_b:3,abuket_e:2,bonus_b:5}},CARDS:catalog,window:{}};
+ const seasonal={have:{}},NG_POINTS={b:10,e:25,r:50,f:100,l:250};
+ const ctx={S:{have:{abuket_b:3,abuket_e:2,bonus_b:5}},CARDS:catalog,window:{},
+  VL:['b','e','r','f'],NG_POINTS,ngRead:()=>seasonal,
+  ngPoints:()=>Object.keys(seasonal.have).reduce((n,k)=>n+NG_POINTS[k.at(-1)],0)};
  vm.createContext(ctx);
  vm.runInContext(section+'\nglobalThis.testAPI={setEngine:(v)=>communityValueEngine=v,points:collectionPointsLocal,update:updateCardValueUI};',ctx);
  ctx.testAPI.setEngine({collectionPoints,VARIANT_POINTS});
@@ -71,6 +74,12 @@ test('El historial actual de PTS se calcula mediante el motor existente',()=>{
  assert.equal(ctx.testAPI.update({k:'abuket_b',v:'b',bx:false}).pop,null);
  ctx.S.have={arcade_f:1};assert.equal(ctx.testAPI.points(),100);
  ctx.S.have={};assert.equal(ctx.testAPI.points(),0);
+ seasonal.have={nggameover_b:3,ngnavidadgamer_l:1};
+ assert.equal(ctx.testAPI.points(),260,'Las cartas de temporada y Legendary cuentan una vez');
+ seasonal.have.ngnavidadgamer_b=1;ctx.S.have={navidadgamer_b:1};
+ catalog.push({k:'navidadgamer_b',bx:false,img:'navidadgamer'});
+ assert.equal(ctx.testAPI.points(),270,'La misma variante original no puntúa dos veces');
+ assert.equal(ctx.testAPI.update({k:'ngnavidadgamer_l',v:'l',bx:false}).points,250);
 });
 test('El nuevo renderer elimina los parches: un solo pie SVG sobre shell sin tinta',()=>{
  assert.match(shellGen,/def vaciar_pie_inferior\(marco\):/);
