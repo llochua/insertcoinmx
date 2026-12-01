@@ -2370,7 +2370,23 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
 .fx[data-ng-face]>.icmx-cc{position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:2;display:block}.fx[data-ng-face]>.foil,.fx[data-ng-face]>.glare{visibility:hidden}.fx[data-ng-face]>img{visibility:hidden}
 .dx.v-l .dx-back{box-shadow:0 0 46px #b4bbff88;border-color:#e8e6ff}
 .dx-cinema-l .dx-cinema-overlay{--cinema-accent:#e6e6f7;--cinema-soft:rgba(128,135,180,.65)}.dx.v-l .dx-v{color:#ede9ff}.dx.v-l .dx-value-earn{color:#ede9ff}
-#album #pTabs[hidden]{display:none!important}.ng-explain{margin:10px 0 0;color:#d9d2eb;font:600 12px/1.5 AV,system-ui,sans-serif}.ng-pack-score strong{color:#ffd400}#event .p1-scroll{overflow-y:auto}#event .ng-event-actions .mgo{min-height:48px}</style><script src="content/card-renderer.js?v=20261130cc2"></script><script>window.ICMX_COLLECTION_RENDERER=window.ICMX_CARD_RENDERER;</script><script src="content/collection-card-fx.js?v=20261130"></script><script src="qa/design-system/legendary-lab.js"></script><script src="qa/design-system/legendary-audio.js"></script></head><body>
+#album #pTabs[hidden]{display:none!important} .rs-act2 [hidden]{display:none!important}.rs-follow .ng-summary-one .rs-share{grid-column:1/-1}#album.ng-collection #aSub,#album.ng-collection #aCount{display:none}
+#album.ng-collection .p1-panel{margin-bottom:20px}
+.ng-hub{overflow:hidden;border:1px solid #5a4a79;border-radius:12px;background:linear-gradient(180deg,#211931,#171329);display:grid;gap:0}
+.ng-banner{min-width:0;display:flex;align-items:center;background:#0c1425}
+.ng-banner .ng-hero-art{display:block;width:100%;height:auto;border-radius:0}
+.ng-hub-body{padding:14px;display:grid;gap:8px;align-content:center;min-width:0}
+.ng-hub-open{display:grid;gap:8px;margin-top:6px}
+.ng-hub-open .rs-main{width:100%;box-sizing:border-box;min-height:48px;height:auto;padding:12px 10px;font:700 14px/1.2 AV,system-ui,sans-serif;box-shadow:0 4px 0 #ad8f00,0 10px 22px #ffd4001e}
+.ng-hub-open .rs-main:disabled{opacity:.7;box-shadow:none;cursor:default;background:#352d43;color:#e1d8ec}
+.ng-hub-open .ng-explain{margin:3px 0 0;text-align:center;color:#c0b7d4;font:600 11px/1.4 AV,system-ui,sans-serif}
+.ng-hub-trade{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:11px;margin-top:3px;border-top:1px solid #ffffff16;color:#c0b7d4;font:600 12px AV,system-ui,sans-serif}
+.ng-hub-trade span{white-space:nowrap}.ng-hub-trade span b{color:#fff}
+.ng-hub-trade .rs-trade{margin:0;width:auto;min-width:0;min-height:44px;padding:8px 12px!important;font-size:11px;line-height:1.2}
+.ng-hub-trade .rs-trade:disabled{opacity:.4;cursor:default}
+@media(min-width:700px){.ng-hub{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.ng-hub-body{padding:20px 24px}.ng-banner .ng-hero-art{object-fit:contain}}
+@media(max-width:360px){.ng-hub-body{padding:12px}.ng-hub-trade .rs-trade{padding:8px!important;font-size:10px}}
+.ng-explain{margin:10px 0 0;color:#d9d2eb;font:600 12px/1.5 AV,system-ui,sans-serif}.ng-pack-score strong{color:#ffd400}#event .p1-scroll{overflow-y:auto}#event .ng-event-actions .mgo{min-height:48px}</style><script src="content/card-renderer.js?v=20261130cc2"></script><script>window.ICMX_COLLECTION_RENDERER=window.ICMX_CARD_RENDERER;</script><script src="content/collection-card-fx.js?v=20261130"></script><script src="qa/design-system/legendary-lab.js"></script><script src="qa/design-system/legendary-audio.js"></script></head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
  <section id="icmxLabPanel" hidden>
@@ -3621,7 +3637,7 @@ function uxConfirmPackExit(){
  uxShow({kicker:'SOBRE YA ABIERTO',title:'Tus '+hand.length+' cartas están guardadas',
   desc:'Si sales ahora, terminará la revelación de este sobre. No perderás ninguna carta.',
   note:'Puedes continuar y ver el resumen completo antes de salir.',
-  primary:'SEGUIR REVELANDO',secondary:ngPack?'VOLVER AL EVENTO':'SALIR AL MENÚ',
+  primary:'SEGUIR REVELANDO',secondary:ngPack?'VER COLECCIÓN':'SALIR AL MENÚ',
   onSecondary:()=>go(ngPack?'event':'home')});
 }
 $('uxOverlay').addEventListener('pointerdown',e=>{if(e.target===$('uxOverlay'))uxClose()});
@@ -3639,8 +3655,8 @@ document.addEventListener('keydown',e=>{
 let cur='home',labHomePreview=null;
 const homePackReady=()=>labHomePreview?labHomePreview.ready:packReady();
 function go(id){
- const ngTarget=id==='event'||id==='eventpack'||id==='eventalbum';
- if(id==='eventalbum'){id='album';ngAlbum=true;page=4}else if(id==='album'){ngAlbum=false;page=0}
+ // Evento y colección comparten una única pantalla.
+ if(id==='event'||id==='eventalbum'){id='album';ngAlbum=true;page=4}else if(id==='album'){ngAlbum=false;page=0}
  if(id==='eventpack'){if(!ngReady()){toast('NO HAY SOBRE DISPONIBLE');return}id='pack';ngPack=true}else if(id==='pack'){ngPack=false}else if(id!=='pack'){ngPack=false}
  if(id!=='album')ngAlbum=false;
  if(id!=='pack'||!ngPack)ngForced=null;
@@ -3652,10 +3668,10 @@ function go(id){
   $('profileAccountPanel').hidden=true;
   $('profileWelcome').hidden=false;
  }
- if(id==='pack'){syncIn();if(!(ngPack?ngReady():packReady())){uxEmptyPacks();return}}if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(id!=='album'&&fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}}musicForScreen();if(id==='pack')resetPack();else if(id==='torneo')startTorneo();else refresh();if(id==='scores'||id==='album'||id==='pack')communityRanking?.refresh();if(id==='scores')playerRanking?.refresh()}
+ if(id==='pack'){syncIn();if(!(ngPack?ngReady():packReady())){uxEmptyPacks();return}}if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}$('album').querySelector('.p1-scroll').scrollTop=0}musicForScreen();if(id==='pack')resetPack();else if(id==='torneo')startTorneo();else refresh();if(id==='scores'||id==='album'||id==='pack')communityRanking?.refresh();if(id==='scores')playerRanking?.refresh()}
 /* los datos de la comunidad llegan en vivo: solo repintar pantallas pasivas, nunca reiniciar el sobre ni el torneo ni un arrastre */
 function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySelector('.chip.ghost'))return;({home:renderHome,event:renderNgEvent,album:renderAlbum,tier:renderTier,scores:renderScores,profile:renderProfile}[cur]||(()=>{}))()}
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){beep(880);go(g.dataset.go)}const b=e.target.closest('[data-home]');if(b){beep(440);if(uxPackInProgress())uxConfirmPackExit();else go((ngPack&&cur==='pack')||(ngAlbum&&cur==='album')?'event':'home')}});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){beep(880);go(g.dataset.go)}const b=e.target.closest('[data-home]');if(b){beep(440);if(uxPackInProgress())uxConfirmPackExit();else go(ngPack&&cur==='pack'?'event':'home')}});
 /* ---------- bienvenida ---------- */
 const ON=[
  {k:'EL ÁLBUM · 01 / 03',t:'Las playeras que hemos hecho, ahora tienen una carta.',p:'Redescubre nuestros diseños, consigue sus distintas versiones y completa tu colección.'},
@@ -4436,8 +4452,10 @@ function refreshSummaryActions(){
  const primary=$('sOtro'),secondary=$('sAlb'),wait=$('sWait'),timer=$('sNextTime');
  if(!primary||!secondary)return;
  const available=ngPack?ngReady():!!packReady();
- primary.textContent=ngPack?(available?'ABRIR OTRO SOBRE NAVIDEÑO':'VOLVER AL EVENTO'):(available?nextSummaryPackLabel():'VER MI ÁLBUM');
- secondary.textContent=ngPack?'VER COLECCIÓN NAVIDAD GAMER':available?'VER MI ÁLBUM':'VOLVER AL MENÚ';
+ primary.textContent=ngPack?(available?'ABRIR OTRO SOBRE':'VER COLECCIÓN'):(available?nextSummaryPackLabel():'VER MI ÁLBUM');
+ secondary.textContent=ngPack?'VER COLECCIÓN':available?'VER MI ÁLBUM':'VOLVER AL MENÚ';
+ secondary.hidden=ngPack&&!available;
+ primary.closest('.rs-act2').classList.toggle('ng-summary-one',ngPack&&!available);
  if(wait)wait.hidden=available;
  if(!available&&timer)timer.textContent=ngPack?ngClock():nextPackCountdown();
 }
@@ -4481,7 +4499,7 @@ function showSum(){$('stack').classList.remove('on');$('stHint').style.display='
  s.innerHTML=`<div class="rs2${entering?' rs-enter':''}">
   <header class="rs-finish" role="status">
    <div class="rs-finish-top"><span>${finish.kicker}</span><span>${finish.step}</span></div>
-   <h2>${finish.title}</h2><p>${ngPack?'Tus '+hand.length+' cartas se guardaron en Navidad Gamer. Los puntos se suman a tu cuenta.':'Tus '+hand.length+' cartas ya están en tu álbum.'}</p>${ngPack?`<p class="ng-pack-score"><strong>+${ngPackPoints()} PTS</strong> · ${collectionPointsLocal().toLocaleString('es-MX')} PTS en tu cuenta</p>`:''}
+   <h2>${finish.title}</h2><p>${ngPack?'Tus '+hand.length+' cartas ya están en tu colección Navidad Gamer.':'Tus '+hand.length+' cartas ya están en tu álbum.'}</p>${ngPack?`<p class="ng-pack-score"><strong>+${ngPackPoints()} PTS</strong> · ${collectionPointsLocal().toLocaleString('es-MX')} PTS en tu cuenta</p>`:''}
   </header>
   <div class="rh dx v-${v}${hasCol(d.id)?'':' neu'}" style="--bg:${dcol(d.id)}">${art}${v==='e'?'<i class="dx-mat holo"></i>':v==='r'?'<i class="dx-mat gold"></i>':''}<div class="dx-fade"></div>
    <button type="button" class="dx-card" data-k="${H.k}" aria-label="Ver ${esc(d.n)}, ${VSHORT[H.v]}${summaryStoryCta(H)?'. '+summaryStoryCta(H):''}"><span class="fx idle r-${H.img?H.r:'comun'}"><img src="${imgOf(H,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span></button>
@@ -4553,10 +4571,11 @@ const fday=f=>{const [y,m,d]=f.split('-').map(Number);return d+' '+['ene','feb',
 const pips=(st,n=1)=>`<span class="pp">${st.vs.map(x=>`<i class="p ${x.v} ${x.st}"></i>`).join('')}${n?`<b>${st.got}/${st.tot}</b>`:''}</span>`;
 function renderAlbum(){
  document.querySelector('#album .vt').textContent=ngAlbum?'Navidad Gamer':'Álbum';
- const back=document.querySelector('#album .vback');back.setAttribute('aria-label',ngAlbum?'Volver al evento':'Menú');
+ const back=document.querySelector('#album .vback');back.setAttribute('aria-label','Menú');
+ $('album').classList.toggle('ng-collection',ngAlbum);
  $('pTabs').hidden=ngAlbum;
- document.querySelector('#album .p1-section-label').textContent=ngAlbum?'COLECCIÓN NAVIDAD GAMER':'MI COLECCIÓN';
- const scope=ngAlbum?ngPanel('player1Panel',true):renderPlayer1Panel();
+ document.querySelector('#album .p1-section-label').textContent=ngAlbum?'MI COLECCIÓN':'MI COLECCIÓN';
+ const scope=ngAlbum?ngPanel():renderPlayer1Panel();
  const ids=new Set([...scope,...NG_DESIGNS.map(d=>d.id)]);
  const D=[...ids].map(id=>ngDesign(id)).filter(Boolean).map(d=>({d,st:dState(d)})).filter(x=>!x.d.bx||x.st.own);
  const filters=[...APAGES.map(([label,filter])=>[label,d=>!d.ng&&filter(d)]),['NAVIDAD GAMER',d=>!!d.ng]];
@@ -5451,16 +5470,26 @@ async function ngDrawInto(ctx,card,x,y,w,h){
  }finally{fx.remove()}
 }
 function ngTrade(after){withLock(()=>{const s=ngRead();if(ngDups()<15){toast('NECESITAS 15 REPETIDAS');return}let need=15;for(const k of Object.keys(s.have))while(need&&s.have[k]>1){s.have[k]--;need--}s.extra++;try{ngWrite(s)}catch(_){toast('NO SE PUDO GUARDAR');return}jingle();toast('¡SOBRE EXTRA!');after?.()})}
-function ngPanel(host='player1Panel',event=false){const p=$(host);const inCollection=host==='player1Panel';p.hidden=false;const n=ngTotal(),discovered=NG_DESIGNS.filter(d=>ngDesignState(d).own).length;
- p.innerHTML='<div class="p1-hero ng-event-hero"><img class="ng-hero-art" src="assets/eventos/navidad-gamer/banner.webp" alt="Navidad Gamer · 1–31 dic"></div><div class="p1-status"><div class="p1-head"><b>CARTAS DEL EVENTO</b><small>'+n+' / 25</small></div><div class="p1-growing-meter" role="progressbar" aria-valuemin="0" aria-valuemax="25" aria-valuenow="'+n+'"><i style="width:'+(n/25*100)+'%"></i></div><div class="p1-counts"><span>'+discovered+' de 6 diseños descubiertos</span><b>'+ngPoints().toLocaleString('es-MX')+' PTS</b></div><p class="ng-explain">Sobres exclusivos de Navidad Gamer, independientes de tus sobres normales. Sus cartas se guardan en esta colección y sus puntos se suman a tu cuenta.</p>'+(event?'<div class="ng-event-actions"><button class="mgo" id="'+(inCollection?'ngAlbumOpen':'ngOpen')+'" '+(ngReady()?'':'disabled')+'>'+(ngReady()?'ABRIR SOBRE NAVIDEÑO':ngCollection?'PRÓXIMO SOBRE NAVIDEÑO · '+ngClock():'CARGANDO CARTAS')+'</button><span class="ng-sub">3 cartas por sobre · '+(PRUEBA?'Sobres ilimitados en LAB':'1 sobre cada 6 horas')+'</span>'+(inCollection?'<button class="btn" id="ngAlbumBack">VOLVER AL EVENTO</button>':'<button class="btn" id="ngViewAlbum">VER COLECCIÓN NAVIDAD GAMER</button>')+'<div class="p1-counts"><span>'+ngDups()+' repetidas del evento</span></div><button class="btn" id="'+(inCollection?'ngAlbumTrade':'ngTrade')+'" '+(ngDups()>=15?'':'disabled')+'>CAMBIAR 15 REPETIDAS POR UN SOBRE</button></div>':'')+'</div>';
- if(event){$(inCollection?'ngAlbumOpen':'ngOpen').onclick=()=>go('eventpack');$(inCollection?'ngAlbumBack':'ngViewAlbum').onclick=()=>go(inCollection?'event':'eventalbum');$(inCollection?'ngAlbumTrade':'ngTrade').onclick=()=>ngTrade(inCollection?renderAlbum:renderNgEvent)}
+function ngPanel(){const p=$('player1Panel');p.hidden=false;const n=ngTotal(),discovered=NG_DESIGNS.filter(d=>ngDesignState(d).own).length;
+ p.innerHTML=`<div class="ng-hub">
+  <div class="ng-banner"><img class="ng-hero-art" src="assets/eventos/navidad-gamer/banner.webp" alt="Navidad Gamer · 1–31 dic"></div>
+  <div class="ng-hub-body">
+   <div class="p1-head"><b>CARTAS DEL EVENTO</b><small>${n} / 25</small></div>
+   <div class="p1-growing-meter" role="progressbar" aria-label="Cartas del evento" aria-valuemin="0" aria-valuemax="25" aria-valuenow="${n}"><i style="width:${n/25*100}%"></i></div>
+   <div class="p1-counts"><span>${discovered} de 6 diseños descubiertos</span><b>${ngPoints().toLocaleString('es-MX')} PTS</b></div>
+   <div class="ng-hub-open"><button type="button" class="rs-main" id="ngAlbumOpen" ${ngReady()?'':'disabled'}>${ngReady()?'ABRIR SOBRE NAVIDEÑO':ngCollection?'PRÓXIMO SOBRE · '+ngClock():'CARGANDO CARTAS'}</button>
+    <p class="ng-explain">3 cartas del evento por sobre · ${PRUEBA?'Sobres ilimitados en LAB':'1 sobre cada 6 horas'}. Independientes de tus sobres normales.</p></div>
+   <div class="ng-hub-trade"><span><b>${ngDups()} / 15</b> repetidas</span><button type="button" class="rs-trade" id="ngAlbumTrade" ${ngDups()>=15?'':'disabled'}>CANJEAR POR SOBRE</button></div>
+  </div></div>`;
+ $('ngAlbumOpen').onclick=()=>go('eventpack');
+ $('ngAlbumTrade').onclick=()=>ngTrade(renderAlbum);
  return new Set(NG_DESIGNS.map(d=>d.id))}
-function renderNgEvent(){ngPanel('ngEventPanel',true)}
+function renderNgEvent(){go('eventalbum')}
 function ngDailyPopup(){const p=$('ngPopup');if(!p||p.open||$('title')?.classList.contains('on')||$('onb')?.classList.contains('on'))return;const d=today();try{if(localStorage.getItem(NG_POP)===d)return;localStorage.setItem(NG_POP,d)}catch(_){}p.showModal()}
 $('ngPopupClose').onclick=()=>$('ngPopup').close();$('ngPopupEnter').onclick=()=>{$('ngPopup').close();mi=1;go('event')};
 function ngIssuePack(){if(opening||!ngReady())return;opening=true;clearTimeout(hintT);withLock(()=>{if(!ngReady()){opening=false;return}const s=ngRead();if(!PRUEBA){if(s.next<=Date.now())s.next=Date.now()+NG_SIX;else s.extra--;}hand=[];const forced=ngForced;ngForced=null;for(let i=0;i<3;i++){const x=Math.random();const v=forced?.[i]||ngRollVariant(x);const d=v==='l'?NG_DESIGNS[0]:NG_DESIGNS[Math.floor(Math.random()*NG_DESIGNS.length)];const c={...NG_CARDS[d.id+'_'+v]};c._new=!s.have[c.k];c._dnew=!Object.keys(s.have).some(k=>k.startsWith(d.id+'_'));c._doneB=VL.every(v=>s.have[d.id+'_'+v]);s.have[c.k]=(s.have[c.k]||0)+1;hand.push(c)}try{ngWrite(s)}catch(_){opening=false;toast('NO SE PUDO GUARDAR EL SOBRE');return}lastOpenedPack={kind:'navidad'};animateOpenedPack()})}
 fetch('cartas/colecciones/navidad-gamer/coleccion.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(collection=>{ngCollection=collection;const list=[{id:'navidadgamer',nombre:'Navidad Gamer',cartas:{}},...collection.disenos];for(const d of list){const id='ng'+d.id,record={id,n:d.nombre,cat:'GAMER',ng:true,bx:false,original:d.id};NG_DB[id]=record;NG_DESIGNS.push(record);for(const v of (d.id==='navidadgamer'?[...VL,'l']:VL)){NG_CARDS[id+'_'+v]={k:id+'_'+v,d:id,n:d.nombre,v,r:v==='l'?'legendary':VC[v],ng:true,original:d.id,face:d.cartas[v],img:true,bx:false}}}if(cur==='album')renderAlbum();else if(cur==='event')renderNgEvent();else if(cur==='profile')renderProfile()}).catch(()=>toast('NO SE PUDIERON CARGAR LAS CARTAS DEL EVENTO'));
-setInterval(()=>{if(cur==='event'||(cur==='album'&&ngAlbum)){const b=$(cur==='event'?'ngOpen':'ngAlbumOpen');if(b){b.disabled=!ngReady();b.textContent=ngReady()?'ABRIR SOBRE NAVIDEÑO':ngCollection?'PRÓXIMO SOBRE NAVIDEÑO · '+ngClock():'CARGANDO CARTAS'}}},1000);
+setInterval(()=>{if(cur==='album'&&ngAlbum){const b=$('ngAlbumOpen');if(b){b.disabled=!ngReady();b.textContent=ngReady()?'ABRIR SOBRE NAVIDEÑO':ngCollection?'PRÓXIMO SOBRE · '+ngClock():'CARGANDO CARTAS'}}},1000);
 
 /* ---------- arranque ---------- */
 // LAB: filas de popularidad no navegables.
