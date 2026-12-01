@@ -298,6 +298,19 @@ async function run(){
    await A.page.locator('#ngPopupClose').click();assert.equal(await A.page.locator('#ngPopup[open]').count(),0);
   }
   await A.page.setViewportSize({width:390,height:844});
+  // Regression: unchanged polls must preserve the actual album DOM, not just its HTML.
+  for(const d of [A,B,C]){
+   await d.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('album')});
+   await d.page.waitForFunction(()=>!ngFetching&&$('grid').children.length>0);
+   const stable=await d.page.evaluate(async()=>{
+    await ngRefresh(true);
+    const grid=$('grid'),first=grid.firstElementChild,key=albumSeasonRenderKey;
+    for(let i=0;i<3;i++)await ngRefresh(true);
+    return grid.firstElementChild===first&&albumSeasonRenderKey===key;
+   });
+   assert.equal(stable,true,'Unchanged event polls replaced album nodes');
+  }
+  console.log('PASS: identical seasonal polls preserve album DOM across three sessions.');
   const original=clone(cloud.get(USER));
   await A.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('event')});
   await A.page.waitForFunction(()=>ngReady()&&$('pack').classList.contains('on'));
@@ -327,6 +340,14 @@ async function run(){
   assert.match(await A.page.locator('#sum .ng-pack-score').innerText(),/285 PTS/);
   await A.page.evaluate(()=>go('album'));
   await B.page.evaluate(()=>ngRefresh(true));await B.page.waitForFunction(()=>ngTotal()===3);
+  assert.equal(await B.page.locator('#grid [data-d="nggameover"]').count(),1,'New inventory did not update the album');
+  assert.equal(await B.page.locator('#grid [data-d="nghyrule"]').count(),1,'New Holo did not update the album');
+  const stableAfter=await B.page.evaluate(async()=>{
+   const node=$('grid').querySelector('[data-d="nggameover"]');
+   await ngRefresh(true);
+   return !!node&&node===$('grid').querySelector('[data-d="nggameover"]');
+  });
+  assert.equal(stableAfter,true,'Poll replaced newly acquired card despite no inventory change');
   await C.page.evaluate(()=>ngRefresh(true));assert.equal(await C.page.evaluate(()=>ngTotal()),0);
   assert.equal(await A.page.evaluate(()=>JSON.stringify(S.have)),snapshotBefore);
   assert.deepEqual(cloud.get(USER).state.data.have,original.state.data.have);
