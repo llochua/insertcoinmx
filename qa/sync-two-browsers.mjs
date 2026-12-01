@@ -199,7 +199,7 @@ async function run(){
   const context=await browser.newContext({reducedMotion:'reduce',viewport:{width:390,height:844}});
   contexts.push(context);
   await context.addInitScript(({user,initial})=>{
-   localStorage.setItem('icmx-qa-user',user);
+   if(user)localStorage.setItem('icmx-qa-user',user);else localStorage.removeItem('icmx-qa-user');
    if(initial)localStorage.setItem('icmx-album2',JSON.stringify(initial));
   },{user,initial});
   await context.route('**/*',route=>{
@@ -433,7 +433,31 @@ async function run(){
     'volver a iniciar sesión no debe duplicar cartas ni sobres');
   console.log('✓ Cerrar y volver a iniciar sesión preserva la colección sin nuevas emisiones');
 
-  for(const [name,entry] of [['A',A],['B',B],['C',C],['D',D],['E',E]])
+  // Invitado existente sin nombre: no puede entrar a jugar ni perder su colección.
+  const G=await device(null,baseState());
+  const guestBefore=await read(G.page);
+  await G.page.locator('#title').click();
+  await G.page.locator('#onSkip').click();
+  await G.page.locator('#icmxGuestChoose').click();
+  await G.page.locator('#icmxGuestIni').fill('GUE');
+  assert.equal(await G.page.locator('#icmxGuestPlay').isDisabled(),true,'nombre vacío');
+  await G.page.locator('#icmxGuestHandle').fill('   ');
+  assert.equal(await G.page.locator('#icmxGuestPlay').isDisabled(),true,'solo espacios');
+  await G.page.evaluate(()=>go('pack'));
+  assert.equal(await G.page.evaluate(()=>cur),'home','acceso a sobres sin nombre');
+  await G.page.evaluate(()=>openPack());
+  assert.deepEqual((await read(G.page)).have,guestBefore.have,'identidad incompleta no debe emitir cartas');
+  await G.page.locator('#icmxGuestHandle').fill('qa_guest');
+  assert.equal(await G.page.locator('#icmxGuestPlay').isEnabled(),true);
+  await G.page.locator('#icmxGuestPlay').click();
+  await G.page.locator('#icmxGuestGate').waitFor({state:'hidden'});
+  assert.equal(await G.page.evaluate(()=>localStorage.getItem('icmx-guest-handle-v1')),'qa_guest');
+  assert.deepEqual((await read(G.page)).have,guestBefore.have,'guardar identidad conserva cartas');
+  await G.page.evaluate(()=>go('album'));
+  assert.equal(await G.page.evaluate(()=>cur),'album','nombre válido permite jugar');
+  console.log('✓ Invitado sin nombre bloqueado, identidad obligatoria y colección intacta');
+
+  for(const [name,entry] of [['A',A],['B',B],['C',C],['D',D],['E',E],['G',G]])
    assert.deepEqual(entry.exceptions,[],name+' tuvo errores JavaScript');
   result={passed:true,revision:cloud.get(USER).revision};
  }finally{
