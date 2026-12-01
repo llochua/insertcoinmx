@@ -342,6 +342,28 @@ async function run(){
   assert.deepEqual(incremental,{duplicateOnly:true,unchanged:true,discovery:true,expanded:true,unique:true});
   await B.page.evaluate(()=>{window.__qaStableOriginal=$('grid').querySelector('[data-album-key="abuket"]');window.__qaLockedEvent=$('grid').querySelector('[data-album-key="nggameover"]')});
   console.log('PASS: duplicate, discovery and expansion update only changed album nodes.');
+  // Public catalog is ready without a separate HTTP request.
+  const canonical=JSON.parse(await readFile(resolve(ROOT,'cartas/colecciones/navidad-gamer/coleccion.json'),'utf8'));
+  assert.deepEqual(await B.page.evaluate(()=>NG_MANIFEST),canonical);
+  // A session becoming ready must bypass an earlier poll's 15-second throttle.
+  const fastIdentity=await B.page.evaluate(async()=>{
+   if(ngFetching)return false;
+   const oldUid=ngLastFetchUid,oldTime=ngLastFetch,prior=ngRemote;
+   try{
+    ngLastFetch=Date.now();ngLastFetchUid=null;ngRemote=null;
+    await ngRefresh(false);
+    return ngRemote?.uid===cloudSync.navidadIdentity();
+   }finally{ngLastFetchUid=oldUid;ngLastFetch=oldTime;if(!ngRemote)ngRemote=prior}
+  });
+  assert.equal(fastIdentity,true,'Ready identity was throttled before first event fetch');
+  // Going out and back preserves existing header and grid DOM.
+  const revisit=await B.page.evaluate(()=>{
+   const first=$('grid').firstElementChild,header=$('player1Panel').firstElementChild,tab=$('pTabs').firstElementChild;
+   go('home');go('album');
+   return first===$('grid').firstElementChild&&header===$('player1Panel').firstElementChild&&tab===$('pTabs').firstElementChild;
+  });
+  assert.equal(revisit,true,'Revisiting unchanged album replaced nodes');
+  console.log('PASS: embedded manifest, immediate first identity fetch and unchanged album revisit.');
   const original=clone(cloud.get(USER));
   await A.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('event')});
   await A.page.waitForFunction(()=>ngReady()&&$('pack').classList.contains('on'));
