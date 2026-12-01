@@ -2,11 +2,14 @@ name: QA · Candidato Navidad Gamer
 on:
   push:
     branches: ['release/navidad-gamer-20261201']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   candidate:
+    if: github.event_name != 'pull_request' || github.head_ref == 'release/navidad-gamer-20261201'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -20,6 +23,7 @@ jobs:
       - run: npx playwright install chromium
       - run: node qa/navidad-production-browsers.mjs
   database:
+    if: github.event_name != 'pull_request' || github.head_ref == 'release/navidad-gamer-20261201'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     services:

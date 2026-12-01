@@ -256,7 +256,24 @@ async function run(){
    await d.page.waitForFunction(()=>!!ngRemote&&ngRemote.uid===cloudSync.navidadIdentity());
   }
   for(const path of ['c2/F_navidadgamer.webp','cs2/F_navidadgamer.webp','fa/navidadgamer.webp','audio/8-bit-christmas-swing.mp3','qa/design-system/legendary/navidadgamer.webp'])assert.ok((await A.page.request.get(origin+'/'+path)).ok(),path);
-  // A real active event must not cover the entry/onboarding.
+  // Verify complete seasonal pool, artwork and release isolation before opening anything.
+  const manifest=await A.page.evaluate(()=>({
+   designs:NG_DESIGNS.length,keys:Object.keys(NG_CARDS),regular:Object.values(NG_CARDS).filter(c=>c.v!=='l').length,
+   legendary:Object.values(NG_CARDS).filter(c=>c.v==='l').map(c=>c.k),
+   assets:Object.values(NG_CARDS).flatMap(c=>c.original==='navidadgamer'&&c.v!=='l'?[ngImage(c),'cs2/'+(c.v==='f'?'F_navidadgamer':c.v==='b'?'navidadgamer':'navidadgamer_'+c.v)+'.webp']:[ngArt(c)]),
+   original:player1.levels.reduce((n,l)=>n+l.designs.length,0),
+   music:MUSIC_FILES.event
+  }));
+  assert.equal(manifest.designs,6);
+  assert.equal(manifest.keys.length,25);
+  assert.equal(manifest.regular,24);
+  assert.deepEqual(manifest.legendary,['ngnavidadgamer_l']);
+  assert.equal(manifest.original,50);
+  assert.equal(manifest.music,'audio/8-bit-christmas-swing.mp3');
+  for(const path of [...new Set([...manifest.assets,manifest.music,'assets/eventos/navidad-gamer/banner.webp','assets/eventos/navidad-gamer/menu.webp','assets/eventos/navidad-gamer/popup.webp','assets/eventos/navidad-gamer/sobre.webp','assets/eventos/navidad-gamer/sobre-mask.png'])]){
+   const response=await A.page.request.get(origin+'/'+path);assert.ok(response.ok()&&(await response.body()).length>0,'Missing event resource: '+path);
+  }
+    // A real active event must not cover the entry/onboarding.
   await A.page.evaluate(()=>{$('title').classList.remove('on');onStarted=false;ngDailyPopup()});
   assert.equal(await A.page.locator('#ngPopup[open]').count(),0);
   await A.page.evaluate(()=>{onStarted=true;onMode='entry';onI=0;showOn();ngDailyPopup()});
@@ -266,6 +283,8 @@ async function run(){
   await A.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('event')});
   await A.page.waitForFunction(()=>ngReady()&&$('pack').classList.contains('on'));
   assert.equal(await A.page.locator('#pack [data-pack-variant="navidad"]').count(),1);
+  assert.equal(await A.page.locator('#pack').getAttribute('data-pack-scene'),'navidad');
+  assert.match(await A.page.locator('#pk .pkshine').evaluate(e=>getComputedStyle(e).maskImage),/sobre-mask\.png/);
   const snapshotBefore=await A.page.evaluate(()=>JSON.stringify(S.have));
   // Lose the first response after the server has already delivered the cards.
   loseReply=true;
@@ -286,6 +305,7 @@ async function run(){
   assert.equal(seasonRequests.size,1);
   await A.page.locator('#dcNext').click();await A.page.locator('#sum.on').waitFor();
   assert.ok(await A.page.locator('#sShare').isVisible());
+  assert.match(await A.page.locator('#sum .ng-pack-score').innerText(),/285 PTS/);
   await A.page.evaluate(()=>go('album'));
   await B.page.evaluate(()=>ngRefresh(true));await B.page.waitForFunction(()=>ngTotal()===3);
   await C.page.evaluate(()=>ngRefresh(true));assert.equal(await C.page.evaluate(()=>ngTotal()),0);
