@@ -2386,20 +2386,23 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
 .ng-hub-trade .rs-trade:disabled{opacity:.4;cursor:default}
 @media(min-width:700px){.ng-hub{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.ng-hub-body{padding:20px 24px}.ng-banner .ng-hero-art{object-fit:contain}}
 @media(max-width:360px){.ng-hub-body{padding:12px}.ng-hub-trade .rs-trade{padding:8px!important;font-size:10px}}
-#packs .packs-content{flex:1;min-height:0;overflow:auto;padding:12px 16px 24px}
-.packs-shell{max-width:760px;margin:0 auto;display:grid;gap:clamp(16px,3vh,28px)}
-.packs-intro{text-align:center}.packs-intro h2{font:700 clamp(24px,6vw,36px)/1.15 AVK,AV,system-ui,sans-serif;color:#fff;margin:0 0 6px}.packs-intro p{font:600 12px/1.4 AV,system-ui;color:#c0b7d4;margin:0}
-.packs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,4vw,34px);align-items:start}.packs-grid.single{grid-template-columns:minmax(0,1fr);max-width:360px;margin-inline:auto}
-.packs-option{display:grid;justify-items:center;gap:8px;min-width:0}
-.pack-choice{all:unset;box-sizing:border-box;width:100%;display:grid;justify-items:center;gap:6px;text-align:center;cursor:pointer;border-radius:12px;padding:10px 2px 12px;touch-action:manipulation}
-.pack-choice:focus-visible{outline:2px solid #ffd400;outline-offset:4px}.pack-choice:not(:disabled):active .packs-art{transform:scale(.96)}.pack-choice:disabled{cursor:default}.pack-choice:disabled .packs-art{opacity:.65}
-.packs-art{height:clamp(145px,31dvh,315px);width:100%;display:grid;place-items:center;background:radial-gradient(ellipse closest-side,#ffffff13,transparent 90%);transition:transform .15s}
-.packs-art img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 13px #0007);pointer-events:none}
-.pack-choice strong{font:700 clamp(13px,3.6vw,20px)/1.2 AV,system-ui,sans-serif;color:#fff}.packs-meta,.packs-end{font:600 11px/1.4 AV,system-ui,sans-serif;color:#c0b7d4}
-.packs-availability{font:700 clamp(12px,3vw,16px)/1.2 AV,system-ui,sans-serif;color:#ffd400;min-height:1.2em}.pack-choice:disabled .packs-availability{color:#c0b7d4}
-.packs-end{font-size:10px;text-align:center}.packs-trade{min-height:40px;background:transparent;border:0;color:#ffd400;font:600 11px/1.3 AV,system-ui;text-decoration:underline;text-underline-offset:3px;text-align:center;padding:6px}.packs-trade[hidden]{display:none}
-.packs-album{width:100%;max-width:340px;justify-self:center;min-height:44px;box-sizing:border-box}
-@media(min-width:700px){.packs-shell{padding-top:20px}.packs-art{height:clamp(220px,40dvh,340px)}}
+#packs .packs-content{flex:1;min-height:0;overflow:auto;padding:8px 16px 24px}
+.packs-shell{width:100%;max-width:420px;margin:auto;display:grid;gap:12px;text-align:center}
+.packs-heading{display:grid;gap:4px;min-height:64px;align-content:center}.packs-heading h2{font:700 clamp(23px,6vw,32px)/1.15 AVK,AV,system-ui,sans-serif;margin:0;color:#fff}.packs-heading p{margin:0;font:600 12px/1.35 AV,system-ui;color:#c0b7d4}
+.packs-carousel{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.packs-art{position:relative;display:block;width:100%;height:clamp(160px,36dvh,310px);min-height:0;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse closest-side,#ffffff15,transparent 95%)}
+.packs-art img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0;min-height:0;object-fit:contain;object-position:center;display:block;pointer-events:none;filter:drop-shadow(0 8px 8px #0007)}
+.packs-shell.is-empty .packs-art img{filter:grayscale(.65) brightness(.75);opacity:.78}
+.packs-arrow{box-sizing:border-box;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#ffffff12;border:1px solid #ffffff28;color:#fff;cursor:pointer}.packs-arrow svg{width:20px;height:20px}.packs-arrow[hidden]{visibility:hidden;display:grid}
+.packs-position{display:flex;align-items:center;justify-content:center;gap:7px;font:600 11px AV,system-ui;color:#c0b7d4}.packs-position i{width:7px;height:7px;border-radius:50%;background:#ffffff35}.packs-position i.on{background:#ffd400}
+.packs-state{display:grid;gap:5px;justify-items:center;align-content:center;min-height:56px}.packs-state strong{font:700 20px/1.2 AV,system-ui;color:#ffd400}.packs-state small{font:600 12px AV,system-ui;color:#c0b7d4}.packs-shell.is-empty .packs-state strong{color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+#packs .pack-choice{box-sizing:border-box;width:100%;min-height:48px;height:auto;padding:12px 8px;font:700 14px/1.2 AV,system-ui;border-radius:10px;box-shadow:0 4px 0 #ad8f00;touch-action:manipulation}
+#packs .pack-choice:disabled{background:#ffffff0d;color:#aaa1be;box-shadow:inset 0 0 0 1px #ffffff18;cursor:default}
+.packs-arrow:focus-visible,#packs .pack-choice:focus-visible{outline:2px solid #ffd400;outline-offset:3px}
+.packs-trade{min-height:40px;background:transparent;border:0;color:#ffd400;font:600 12px AV,system-ui;text-decoration:underline;text-underline-offset:3px;padding:6px}.packs-trade[hidden]{display:none}
+#packs .packs-album{width:100%;min-height:44px;box-sizing:border-box}
+@media(min-width:700px){.packs-shell{padding-top:12px}.packs-art{height:clamp(220px,37dvh,330px)}}
+@media(max-height:650px){.packs-shell{gap:8px}.packs-heading{min-height:48px}.packs-art{height:clamp(140px,32dvh,230px)}}
 .ng-explain{margin:10px 0 0;color:#d9d2eb;font:600 12px/1.5 AV,system-ui,sans-serif}.ng-pack-score strong{color:#ffd400}#event .p1-scroll{overflow-y:auto}#event .ng-event-actions .mgo{min-height:48px}</style><script src="content/card-renderer.js?v=20261130cc2"></script><script>window.ICMX_COLLECTION_RENDERER=window.ICMX_CARD_RENDERER;</script><script src="content/collection-card-fx.js?v=20261130"></script><script src="qa/design-system/legendary-lab.js"></script><script src="qa/design-system/legendary-audio.js"></script></head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
@@ -2412,7 +2415,7 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
    <button type="button" data-lab-home="0:0">Inicio · sin sobres ni repetidas</button>
    <button type="button" data-lab-home="1:15">Inicio · 2 sobres + 15 repetidas</button>
    <button type="button" data-lab-home="0:15">Inicio · sin sobres + 15 repetidas</button>
-   <button type="button" data-lab-action="pack">Abrir un sobre</button><button type="button" data-lab-action="ng-popup">Navidad · pop-up</button><button type="button" data-lab-action="ng-ready">Navidad · sobre disponible</button><button type="button" data-lab-action="ng-special">Navidad · probar Holo, Dorada y Especial</button><button type="button" data-lab-action="ng-legendary">Navidad · probar Legendary</button>
+   <button type="button" data-lab-action="packs">Sobres · selector</button><button type="button" data-lab-action="packs-empty">Sobres · ambos agotados</button><button type="button" data-lab-action="packs-mixed">Sobres · normal agotado</button><button type="button" data-lab-action="pack">Abrir un sobre</button><button type="button" data-lab-action="ng-popup">Navidad · pop-up</button><button type="button" data-lab-action="ng-ready">Navidad · sobre disponible</button><button type="button" data-lab-action="ng-special">Navidad · probar Holo, Dorada y Especial</button><button type="button" data-lab-action="ng-legendary">Navidad · probar Legendary</button>
    <button type="button" data-lab-seed="5">Reta · 5 diseños</button>
    <button type="button" data-lab-seed="7">Reta · 7 diseños</button>
    <button type="button" data-lab-seed="8">Reta · 8 diseños</button>
@@ -3666,19 +3669,20 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- navegación ---------- */
-let cur='home',labHomePreview=null;
+let cur='home',labHomePreview=null,packSelection=0,labPacksPreview=null;
 const homePackReady=()=>labHomePreview?labHomePreview.ready:packReady();
 function go(id){
  // El evento es una entrada directa al sobre; el álbum siempre es común.
- if(id==='event')id=ngReady()?'eventpack':'packs';
+ if(id==='event'){packSelection=1;id=ngReady()?'eventpack':'packs'}
  if(id==='eventalbum')id='album';
  if(id==='album'){ngAlbum=false;page=0}
- if(id==='eventpack'){if(!ngReady()){go('packs');return}id='pack';ngPack=true}else if(id==='pack'){ngPack=false}else if(id!=='pack'){ngPack=false}
+ if(id==='eventpack'){packSelection=1;if(!ngReady()){go('packs');return}id='pack';ngPack=true}else if(id==='pack'){packSelection=0;ngPack=false}else if(id!=='pack'){ngPack=false}
  if(id!=='album')ngAlbum=false;
  if(id!=='pack'||!ngPack)ngForced=null;
 
  if(id!=='pack')stopRevealSfx();
  if(id!=='home')labHomePreview=null;
+ if(id!=='packs')labPacksPreview=null;
  if(id!=='profile'&&$('profile')?.classList.contains('account-focus')){
   $('profile').classList.remove('account-focus');
   $('profileAccountPanel').hidden=true;
@@ -5497,35 +5501,42 @@ async function ngDrawInto(ctx,card,x,y,w,h){
  }finally{fx.remove()}
 }
 function ngTrade(after){withLock(()=>{const s=ngRead();if(ngDups()<15){toast('NECESITAS 15 REPETIDAS');return}let need=15;for(const k of Object.keys(s.have))while(need&&s.have[k]>1){s.have[k]--;need--}s.extra++;try{ngWrite(s)}catch(_){toast('NO SE PUDO GUARDAR');return}jingle();toast('¡SOBRE EXTRA!');after?.()})}
-function normalPackStatus(){
- const n=freePacksLeft()+S.extra;
- return PRUEBA||S.test?'Sobres ilimitados':packReady()?n+' disponible'+(n===1?'':'s'):'En '+nextPackCountdown();
-}
-function eventPackStatus(){
- const state=ngRead(),n=(state.next<=Date.now()?1:0)+(state.extra||0);
- return !ngCollection?'Cargando cartas…':PRUEBA?'Sobres ilimitados':ngReady()?n+' disponible'+(n===1?'':'s'):'En '+ngClock();
+function packSelectorState(event){
+ const count=labPacksPreview?(event?labPacksPreview.event:labPacksPreview.standard):event?((ngRead().next<=Date.now()?1:0)+(ngRead().extra||0)):freePacksLeft()+S.extra;
+ const ready=labPacksPreview?count>0:event?ngReady():packReady(),loading=event&&!ngCollection;
+ const unlimited=!labPacksPreview&&(PRUEBA||(!event&&S.test));
+ const timer=labPacksPreview?event?'03:42:18':'01:24:36':event?ngClock():nextPackCountdown();
+ return {ready:ready&&!loading,loading,count,unlimited,timer,dups:event?ngDups():dups()};
 }
 function renderPackSelector(){
- const host=$('packsContent'),season=ngSeasonActive();
- host.innerHTML=`<div class="packs-shell"><div class="packs-intro"><h2>Elige tu sobre</h2><p>Cada tipo tiene su propia disponibilidad.</p></div><div class="packs-grid${season?'':' single'}">
- <article class="packs-option">
- <button type="button" class="pack-choice" id="chooseStandard" ${packReady()?'':'disabled'} aria-label="Abrir sobre de la colección original">
- <span class="packs-art"><img src="sobre.png" alt="" draggable="false"></span><strong>Colección original</strong><span class="packs-meta">5 cartas por sobre</span><span class="packs-availability" id="standardAvailability">${normalPackStatus()}</span></button>
- <button type="button" class="packs-trade" id="standardTrade" ${dups()>=TRADE_COST?'':'hidden'}>Canjear 15 repetidas</button></article>
- ${season?`<article class="packs-option seasonal">
- <button type="button" class="pack-choice" id="chooseNavidad" ${ngReady()?'':'disabled'} aria-label="Abrir sobre Navidad Gamer">
- <span class="packs-art"><img src="assets/eventos/navidad-gamer/sobre.webp" alt="" draggable="false"></span><strong>Navidad Gamer</strong><span class="packs-meta">3 cartas por sobre</span><span class="packs-availability" id="navidadAvailability">${eventPackStatus()}</span></button>
- <span class="packs-end">Hasta el 31 de diciembre</span><button type="button" class="packs-trade" id="navidadTrade" ${ngDups()>=TRADE_COST?'':'hidden'}>Canjear 15 repetidas del evento</button></article>`:''}</div><button type="button" class="rs-sec2 packs-album" data-go="album">VER MI ÁLBUM</button></div>`;
- $('chooseStandard').onclick=()=>go('pack');
- $('standardTrade').onclick=()=>trade(renderPackSelector);
- if(season){$('chooseNavidad').onclick=()=>go('eventpack');$('navidadTrade').onclick=()=>ngTrade(renderPackSelector)}
+ const host=$('packsContent'),season=ngSeasonActive();if(!season)packSelection=0;
+ const event=packSelection===1,kind=event?'navidad':'standard',state=packSelectorState(event);
+ const arrow=(id,label,path)=>`<button type="button" class="packs-arrow" id="${id}" aria-label="${label}" ${season?'':'hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></button>`;
+ host.innerHTML=`<div class="packs-shell">
+ <header class="packs-heading"><h2>${event?'Navidad Gamer':'Colección original'}</h2><p>${event?'3 cartas por sobre · Hasta el 31 de diciembre':'5 cartas por sobre'}</p></header>
+ <div class="packs-carousel">${arrow('packPrev','Sobre anterior','m15 5-7 7 7 7')}<div class="packs-art"><img src="${PACK_PRESENTATIONS[kind].image}" alt="${PACK_PRESENTATIONS[kind].label}" draggable="false"></div>${arrow('packNext','Sobre siguiente','m9 5 7 7-7 7')}</div>
+ ${season?`<div class="packs-position" aria-label="Sobre ${packSelection+1} de 2"><i class="${event?'':'on'}"></i><i class="${event?'on':''}"></i><span>${packSelection+1} / 2</span></div>`:''}
+ <div class="packs-state" aria-live="polite"><small id="packStateLabel"></small><strong id="packStateValue"></strong></div>
+ <button type="button" class="rs-main pack-choice" id="choosePack">ABRIR SOBRE</button>
+ <button type="button" class="packs-trade" id="packTrade" hidden>Canjear 15 repetidas${event?' del evento':''}</button>
+ <button type="button" class="rs-sec2 packs-album" data-go="album">VER MI ÁLBUM</button>
+ </div>`;
+ const change=()=>{if(!season)return;packSelection=1-packSelection;beep(660,.03);renderPackSelector()};
+ $('packPrev').onclick=change;$('packNext').onclick=change;
+ $('choosePack').onclick=()=>{if(labPacksPreview){labPacksPreview=null;renderPackSelector();return}go(event?'eventpack':'pack')};
+ $('packTrade').onclick=()=>{if(labPacksPreview)return;(event?ngTrade:trade)(renderPackSelector)};
  updatePackSelector();
 }
 function updatePackSelector(){
- if(cur!=='packs')return;
- const a=$('chooseStandard'),b=$('chooseNavidad');
- if(a){a.disabled=!packReady();$('standardAvailability').textContent=normalPackStatus();$('standardTrade').hidden=dups()<TRADE_COST}
- if(b){b.disabled=!ngReady();$('navidadAvailability').textContent=eventPackStatus();$('navidadTrade').hidden=ngDups()<TRADE_COST}
+ if(cur!=='packs'||!$('choosePack'))return;
+ const state=packSelectorState(packSelection===1),button=$('choosePack');
+ const label=state.loading?'CARGANDO':state.ready?'SOBRES DISPONIBLES':'PRÓXIMO SOBRE EN';
+ const value=state.loading?'…':state.ready?(state.unlimited?'Ilimitados':String(state.count)):state.timer;
+ if($('packStateLabel').textContent!==label)$('packStateLabel').textContent=label;
+ if($('packStateValue').textContent!==value)$('packStateValue').textContent=value;
+ button.disabled=!state.ready;button.textContent=state.ready?'ABRIR SOBRE':state.loading?'CARGANDO':'SIN SOBRES DISPONIBLES';
+ button.closest('.packs-shell').classList.toggle('is-empty',!state.ready);
+ $('packTrade').hidden=state.dups<TRADE_COST||!!labPacksPreview;
 }
 function ngDailyPopup(){if(!ngSeasonActive())return;const p=$('ngPopup');if(!p||p.open||$('title')?.classList.contains('on')||$('onb')?.classList.contains('on'))return;const d=today();try{if(localStorage.getItem(NG_POP)===d)return;localStorage.setItem(NG_POP,d)}catch(_){}p.showModal()}
 $('ngPopupClose').onclick=()=>$('ngPopup').close();$('ngPopupEnter').onclick=()=>{$('ngPopup').close();mi=1;go('event')};
@@ -5590,6 +5601,7 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
   if([5,7,8].includes(n)){seed(n);return}
   const action=b.dataset.labAction;
   if(action==='ng-popup'){closeMenu();go('home');if(!$('ngPopup').open)$('ngPopup').showModal();return}
+  if(['packs','packs-empty','packs-mixed'].includes(action)){closeMenu();packSelection=0;labPacksPreview=action==='packs-empty'?{standard:0,event:0}:action==='packs-mixed'?{standard:0,event:1}:null;go('packs');return}
   if(['ng-ready','ng-special','ng-legendary'].includes(action)){closeMenu();const s=ngRead();s.next=0;ngWrite(s);ngForced=action==='ng-special'?['e','r','f']:action==='ng-legendary'?['b','e','l']:null;go('eventpack');return}
   if(action==='levelup'){syncIn();MINE.length=0;S.have=Object.fromEntries(player1.levels[0].designs.slice(0,24).map(id=>[id+'_b',1]));S.rate={};S.logro={};S.test=1;S.fg=1;save();closeMenu();go('pack');labForceLevelUp=true;return}
   if(['home','pack','album','profile','tier'].includes(action)){closeMenu();go(action);return}
