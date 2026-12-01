@@ -1,0 +1,21 @@
+name: QA · Candidato Navidad Gamer
+on:
+  push:
+    branches: ['release/navidad-gamer-20261201']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test content/cloud-sync.test.mjs qa/release-reset.test.mjs
+      - run: node tests/player1-levels.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - run: node qa/navidad-production-browsers.mjs

@@ -74,7 +74,9 @@ assert.ok(api.visibleDesigns(oldFirst).includes('invader'));
 assert.ok(!api.eligibleDesigns(oldFirst).includes('invader'));
 const oldBoth=Object.fromEntries([...l1.designs,...l2.designs].map(id=>[({"ochentas":"invader","blooper":"sensei","fatman":"bustfiction","zodiac":"docecasas","triforce":"gunsncontrols","poketaco":"keepcalm","aku":"caritele","bitwars":"guardianes","virtual":"gojira"}[id]||id)+'_b',1]));
 assert.equal(api.collectionProgress(oldBoth).discovered,50);
-const sql=fs.readFileSync(path.join(__dirname,'../supabase/sql/player1_pack_progression_STAGED.sql'),'utf8');
+assert.equal(api.collectionProgress(oldBoth).designTotal,75);
+const all=Object.fromEntries(api.levels.flatMap(l=>l.designs.map(id=>[id+'_b',1])));assert.equal(api.collectionProgress(all).designTotal,99);assert.equal(api.collectionProgress(all).hasExpansion,false);assert.equal(api.collectionProgress(all).discovered,99);
+const sql=fs.readFileSync(path.join(__dirname,'../supabase/sql/navidad_gamer_2026_STAGED.sql'),'utf8');
 for(const [i,level] of api.levels.entries()){
  const match=sql.match(new RegExp('v_level'+(i+1)+' constant text\\[\\] := ARRAY\\[([^\\]]+)\\]'));
  assert.ok(match);

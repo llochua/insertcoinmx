@@ -3301,6 +3301,7 @@ document.addEventListener('keydown',e=>{
 /* ---------- navegación ---------- */
 let cur='home',packSelection=0;
 function go(id){
+ if(serverPackBusy&&cur==='pack')return;
  // El evento es una entrada directa al sobre; el álbum siempre es común.
  if(id==='event')id=ngSeasonActive()?'eventpack':'pack';
  if(id==='packs')id=packSelection===1&&ngSeasonActive()?'eventpack':'pack';
@@ -3655,7 +3656,8 @@ function openServerPack(){
  });
 }
 function openPack(){
- if(!canStartPack()||opening||serverPackBusy)return;
+ if(opening||serverPackBusy)return;
+ if(cur==='pack'&&!canStartPack())return;
  if(ngPack){ngIssuePack();return}
  if(cloudSync?.requiresServer?.()){openServerPack();return}
  if(VERIFIED_GUEST_PLAY){toast('PREPARANDO TU PARTIDA<br>NO SE CONSUMIÓ EL SOBRE');return}
@@ -4140,7 +4142,7 @@ function showSum(){$('stack').classList.remove('on');$('stHint').style.display='
  const card=c=>`<button type="button" class="rc ${c._new?'nw':'rp'}" data-k="${c.k}" aria-label="Ver ${esc(c.n)}, ${VSHORT[c.v]}${summaryStoryCta(c)?'. '+summaryStoryCta(c):''}"><span class="fx idle r-${c.img?c.r:'comun'}"><img src="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span><b>${esc(c.n)}</b>${summaryStoryCta(c)?`<span class="rc-story-cta">${summaryStoryCta(c)} <span aria-hidden="true">→</span></span>`:''}${tag(c)}</button>`;
  const rest=groups.filter(g=>g.card.k!==H.k).map(g=>g.card),G={comp:rest.filter(c=>c._comp),dnew:rest.filter(c=>c._new&&!c._comp&&c._dnew),vnew:rest.filter(c=>c._new&&!c._comp&&!c._dnew),rep:rest.filter(c=>!c._new)};
  const sec=(t,L)=>L.length?`<section class="rs-group"><h3>${t}<span>${t==='Repetidas'?L.reduce((n,c)=>n+counts.get(c.k),0):L.length}</span></h3><div class="rg">${L.map(card).join('')}</div></section>`:'';
- const n=ngPack?ngDups():dups(),PD=ngPack?NG_DESIGNS:DESIGNS.filter(x=>!x.bx),disc=PD.filter(x=>dState(x).own).length;
+ const n=ngPack?ngDups():dups(),disc=new Set([...DESIGNS.filter(d=>!d.bx&&dState(d).own).map(d=>d.id),...NG_DESIGNS.filter(d=>ngDesignState(d).own).map(d=>d.original==='navidadgamer'?'navidadgamer':d.id)]).size;
  const tradeH=n>=TRADE_COST?'<button class="rs-trade" id="sTrade">Cambiar 15 repetidas por un sobre extra</button>':`<p class="rb-p">Llevas ${n} de 15 repetidas para un sobre extra</p>`;
  const finish=summaryStatus();
  s.innerHTML=`<div class="rs2${entering?' rs-enter':''}">
@@ -4222,7 +4224,7 @@ function albumDesignState(d){
  const vs=orig.vs.map(x=>{const y=event.vs.find(z=>z.v===x.v);return y?.h?{...(x.h?x:y),h:x.h+y.h,st:'have'}:x.h?x:y||x});
  const l=event.vs.find(x=>x.v==='l'&&x.h);if(l)vs.push(l);
  const available=vs.filter(x=>x.st==='have'||x.st==='av'),got=available.filter(x=>x.h).length;
- return {...orig,vs,got,tot:available.length,own:got>0,cover:l?.c||[...vs].reverse().find(x=>x.h)?.c||orig.cover,rep:vs.reduce((n,x)=>n+Math.max(0,x.h-1),0)};
+ return {...orig,vs,got,tot:available.length,own:got>0,all:VL.every(v=>vs.some(x=>x.v===v&&x.h)),done:VL.every(v=>vs.some(x=>x.v===v&&x.h)),cover:l?.c||[...vs].reverse().find(x=>x.h)?.c||orig.cover,rep:vs.reduce((n,x)=>n+Math.max(0,x.h-1),0)};
 }
 function renderAlbum(){
  document.querySelector('#album .vt').textContent='Álbum';
@@ -4977,8 +4979,8 @@ function renderProfile(){
  progress.setAttribute('aria-valuemax',String(total));
  progress.setAttribute('aria-valuenow',String(discovered));
  $('profileProgressFill').style.width=(total?discovered/total*100:0)+'%';
- $('profileDesigns').textContent=DESIGNS.filter(d=>!d.bx&&dState(d).own).length+NG_DESIGNS.filter(d=>ngDesignState(d).own).length;
- $('profileDuplicates').textContent=dups()+ngDups();
+ $('profileDesigns').textContent=new Set([...DESIGNS.filter(d=>!d.bx&&dState(d).own).map(d=>d.id),...NG_DESIGNS.filter(d=>ngDesignState(d).own).map(d=>d.original==='navidadgamer'?'navidadgamer':d.id)]).size;
+ $('profileDuplicates').textContent=dups()+ngDups()+sharedSeasonCopies();
  $('profileRatings').textContent=Object.keys(S.rate||{}).length;
  const identity=arcadeIdentity();
  $('profilePlayerName').textContent=validArcadeIni(identity.ini)?identity.ini:(identity.registered?'Jugador registrado':'Jugador invitado');
@@ -5073,7 +5075,7 @@ const ngEmpty=()=>({have:{},next:0,extra:0,revision:0});
 const ngRead=()=>ngRemote&&ngRemote.uid===cloudSync?.navidadIdentity?.()?ngRemote.state:ngEmpty();
 const ngNow=()=>Date.now()+(ngRead().offset||0);
 const ngSeasonActive=()=>{const now=ngNow();return now>=Date.parse('2026-12-01T00:00:00-06:00')&&now<Date.parse('2027-01-01T00:00:00-06:00')};
-const ngReady=()=>ngSeasonActive()&&!!ngCollection&&!!ngRemote&&ngRemote.uid===cloudSync?.navidadIdentity?.()&&(ngRead().next<=ngNow()||ngRead().extra>0);
+const ngReady=()=>ngSeasonActive()&&ngRead().active!==false&&!!ngCollection&&!!ngRemote&&ngRemote.uid===cloudSync?.navidadIdentity?.()&&(ngRead().next<=ngNow()||ngRead().extra>0);
 function ngAccept(r){if(!r?.state||r.uid!==cloudSync?.navidadIdentity?.())return false;if(ngRemote?.uid===r.uid&&ngRemote.state.revision>r.state.revision)return false;ngRemote={uid:r.uid,state:{...r.state,offset:r.state.serverNow-Date.now()}};return true}
 async function ngRefresh(force=false){
  if(!cloudSync?.navidadState||ngFetching||serverPackBusy||(!force&&Date.now()-ngLastFetch<15000))return;
