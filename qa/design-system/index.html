@@ -3335,9 +3335,10 @@ function renderPopPanel(node,id){
 
 const validValueCards=()=>CARDS.filter(c=>!c.bx&&c.img).map(c=>c.k);
 function collectionPointsLocal(){
- if(!communityValueEngine){const valid=new Set(validValueCards());return Object.keys(S.have||{}).filter(k=>valid.has(k)).reduce((sum,k)=>sum+(NG_POINTS[k.at(-1)]||0),0)+ngPoints()}
+ const fallback=()=>{const valid=new Set(validValueCards());return Object.keys(S.have||{}).filter(k=>valid.has(k)).reduce((sum,k)=>sum+(NG_POINTS[k.at(-1)]||0),0)+ngPoints()};
+ if(!communityValueEngine)return fallback();
  try{return communityValueEngine.collectionPoints(Object.keys(S.have||{}),validValueCards()).points+ngPoints()}
- catch(_){return null}
+ catch(_){return fallback()}
 }
 const valueVariantPoints=v=>v==='l'?250:communityValueEngine?.VARIANT_POINTS?.[v]??null;
 function updateCardValueUI(card){
@@ -5357,14 +5358,14 @@ function ngMountFace(fx,c){ngClearFace(fx);window.ICMX_CARD_RUNTIME?.reset(fx);c
 /* Exporta las mismas caras montadas por el juego, no una plantilla de compartir distinta. */
 async function ngDrawInto(ctx,card,x,y,w,h){
  if(card.v==='l'){await ICMX_LEGENDARY.drawInto(ctx,{...card,d:card.original},x,y,w,h);return}
- const fx=document.createElement('div');fx.className='fx r-'+card.r;fx.style.cssText='position:fixed;left:-11000px;top:0;width:960px;height:1340px;overflow:hidden;animation:none;transform:none;';fx.append(new Image());document.body.append(fx);
+ const fx=document.createElement('div');fx.className='fx r-'+card.r;fx.style.cssText='position:fixed;left:-11000px;top:0;width:960px;height:1340px;overflow:hidden;animation:none;transform:none;';fx.append(new Image());for(const cls of ['foil','glare']){const i=document.createElement('i');i.className=cls;fx.append(i)}document.body.append(fx);
  try{
   if(!await ngMountFace(fx,card))throw Error('No se pudo montar '+card.k);
   await document.fonts.ready;
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const source=fx.querySelector('.icmx-cc')||fx;
   const clone=source.cloneNode(true), cache=new Map();
-  const asData=async url=>{if(!url||url.startsWith('data:')||url.startsWith('#'))return url;const absolute=new URL(url,document.baseURI).href;if(!cache.has(absolute))cache.set(absolute,fetch(absolute).then(r=>{if(!r.ok)throw Error('Recurso '+r.status);return r.blob()}).then(b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)})));return cache.get(absolute)};
+  const asData=async url=>{if(!url||url.startsWith('data:')||url.startsWith('#'))return url;const resolved=new URL(url,document.baseURI);if(resolved.hash&&resolved.origin===location.origin&&resolved.pathname===location.pathname)return resolved.hash;const absolute=resolved.href;if(!cache.has(absolute))cache.set(absolute,fetch(absolute).then(r=>{if(!r.ok)throw Error('Recurso '+r.status);return r.blob()}).then(b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)})));return cache.get(absolute)};
   const originals=[source,...source.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];
   for(let i=0;i<originals.length;i++){const o=originals[i],n=copies[i],cs=getComputedStyle(o);for(const prop of cs){let val=cs.getPropertyValue(prop);if(val.includes('url(')){for(const match of [...val.matchAll(/url\(["']?([^"')]+)["']?\)/g)]){if(!match[1].startsWith('#'))val=val.replace(match[0],'url("'+await asData(match[1])+'")')}}try{n.style.setProperty(prop,val,cs.getPropertyPriority(prop))}catch(_){}}
    n.style.setProperty('animation','none','important');n.style.setProperty('transition','none','important');
