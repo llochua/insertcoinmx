@@ -144,6 +144,7 @@ const server=createServer(async(req,res)=>{
 const SDK_STUB=String.raw`
 export function createClient(){
  const uid=()=>localStorage.getItem('icmx-qa-user');
+ const player=()=>uid()?{id:uid(),email:'qa@example.invalid',user_metadata:{icmx_initials:'QAT'}}:null;
  const offline=()=>window.__qaCloudOffline===true;
  const fetchJSON=async(url,opts)=>{
   if(offline())throw Error('offline');
@@ -153,15 +154,15 @@ export function createClient(){
  };
  return {
   auth:{
-   async getUser(){return {data:{user:uid()?{id:uid(),email:'qa@example.invalid'}:null},error:null}},
-   async getSession(){return {data:{session:uid()?{user:{id:uid()}}:null},error:null}},
+   async getUser(){return {data:{user:player()},error:null}},
+   async getSession(){return {data:{session:uid()?{user:player()}:null},error:null}},
    onAuthStateChange(callback){
-    Promise.resolve().then(()=>callback('INITIAL_SESSION',uid()?{user:{id:uid()}}:null));
+    Promise.resolve().then(()=>callback('INITIAL_SESSION',uid()?{user:player()}:null));
     return {data:{subscription:{unsubscribe(){}}}};
    }
   },
   from(table){
-   if(table==='player_profiles')return {select(){return this},eq(){return this},async maybeSingle(){return {data:null,error:null}}};
+   if(table==='player_profiles')return {select(){return this},eq(field,value){this.id=value;return this},async maybeSingle(){return {data:{public_handle:this.id.replace(/-/g,'_'),is_public:true},error:null}}};
    if(table!=='player_snapshots')throw Error('Unexpected table');
    return {
     select(){return this},
@@ -362,6 +363,7 @@ async function run(){
     'una cuenta pendiente no puede acuñar cartas en local');
   assert.equal(cloud.has(LEGACY),false);
   console.log('✓ Colección local previa permanece intacta, sin migración automática ni sobres locales');
+  await until(()=>D.page.evaluate(()=>!!globalThis.icmxAccountIdentity?.handle),'identidad verificada de la cuenta de prueba');
   await D.page.evaluate(()=>{document.getElementById('title').classList.remove('on');go('profile');revealProfileAuth('login')});
   await D.page.locator('#profileResolveConflict').waitFor({state:'visible'});
   await D.page.locator('#profileResolveConflict').click();
