@@ -48,3 +48,16 @@ jobs:
           psql -h localhost -U postgres -d icmx_qa -v ON_ERROR_STOP=1 -f qa/navidad-db-fixture.sql
           psql -h localhost -U postgres -d icmx_qa -v ON_ERROR_STOP=1 -f supabase/sql/navidad_gamer_2026_STAGED.sql
           psql -h localhost -U postgres -d icmx_qa -v ON_ERROR_STOP=1 -f qa/navidad-db-test.sql
+
+  production-auth-smoke:
+    # One-time production guest test on the explicitly authorized release PR.
+    if: github.event_name == 'pull_request' && github.head_ref == 'release/navidad-gamer-20261201'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Comprobar Auth y RPC reales con invitados QA independientes
+        run: node qa/navidad-production-auth-smoke.mjs
