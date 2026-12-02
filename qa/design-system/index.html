@@ -4365,12 +4365,12 @@ function mountPackRating(D,c){
   if(hex)D.classList.toggle('bg-light',lum(hex)>.48);
   rateEvent('invitacion_calificar_mostrada',{diseno:c.d,origen:'sobre'});
   panel.onclick=e=>{
-   e.stopPropagation();const button=e.target.closest('[data-r]');if(!button||hand[idx]!==c||!panel.isConnected||panel.dataset.answered)return;
-   const result=commitDesignRating(c.d,+button.dataset.r,{toggle:false,source:'sobre'});if(!result)return;
-   if(!result.saved){delete S.rate[c.d];panel.querySelector('.ic-rate-status').textContent='No se pudo guardar. Intenta de nuevo.';return}
-   panel.dataset.answered='true';
-   panel.querySelectorAll('button').forEach(x=>{x.setAttribute('aria-pressed',String(x===button));x.setAttribute('aria-disabled','true')});
-   playRate(button);panel.querySelector('.ic-rate-status').textContent='Añadido a tu Tier';
+   e.stopPropagation();const button=e.target.closest('[data-r]');if(!button||hand[idx]!==c||!panel.isConnected)return;
+   const previous=S.rate[c.d],r=+button.dataset.r;
+   const result=commitDesignRating(c.d,r,{toggle:true,source:'sobre'});if(!result)return;
+   if(!result.saved){if(previous===undefined)delete S.rate[c.d];else S.rate[c.d]=previous;panel.querySelector('.ic-rate-status').textContent='No se pudo guardar. Intenta de nuevo.';return}
+   panel.querySelectorAll('button').forEach(x=>{clearTimeout(x._rateTimer);x.classList.remove('play');x.setAttribute('aria-pressed',String(result.next!==null&&+x.dataset.r===result.next))});
+   if(result.next!==null)playRate(button);panel.querySelector('.ic-rate-status').textContent=result.next===null?'¿Qué te parece este diseño?':'Añadido a tu Tier';
    // Mantener reacción y confirmación hasta que el jugador avance.
   };
  },650);
