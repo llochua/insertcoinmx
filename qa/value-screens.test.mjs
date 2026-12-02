@@ -42,8 +42,8 @@ test('Valor y POP sobre la imagen, con reacciones antes de la narrativa y sin f�
  assert.doesNotMatch(html,/738 POP|480 PTS/);
 });
 test('Los sobres distinguen una primera obtención de una repetida',()=>{
- key('c._new?(valueVariantPoints(v)===null?');
- key('"REPETIDA · 0 PTS"');
+ key("c._new?(c.ng?'+'+NG_POINTS[v]+' PTS':valueVariantPoints(v)===null?");
+ key(":'0 PTS'}</div>${baseHtml(c)}");
  assert.deepEqual({...VARIANT_POINTS},{b:10,e:25,r:50,f:100});
 });
 test('El historial actual de PTS se calcula mediante el motor existente',()=>{
