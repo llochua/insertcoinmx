@@ -361,6 +361,16 @@ try{
   await page.waitForTimeout(1000);
   assert.equal(await page.locator('#dcRatePanel .ic-rate-status').textContent(),'Añadido a tu Tier');
   assert.equal(await page.locator('#dcRatePanel [data-r="1"]').getAttribute('aria-pressed'),'true');
+  // La selección sigue siendo editable hasta cambiar de carta.
+  await page.locator('#dcRatePanel [data-r="3"]').click();
+  assert.equal(await page.locator('#dcRatePanel [data-r="3"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#dcRatePanel [data-r="1"]').getAttribute('aria-pressed'),'false');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),3);
+  await page.locator('#dcRatePanel [data-r="3"]').click();
+  assert.equal(await page.locator('#dcRatePanel [aria-pressed="true"]').count(),0);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),undefined);
+  await page.locator('#dcRatePanel [data-r="0"]').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),0);
   assert.equal(await page.locator('#dcNext').isEnabled(),true,'continuar después de calificar');
   await page.evaluate(()=>showCard());
   assert.equal(await page.locator('#dcRatePanel').count(),0,'no repetir invitación');
