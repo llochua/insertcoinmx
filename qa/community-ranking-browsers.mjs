@@ -19,7 +19,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch(process.env.ICMX_CHROME==='true'?{headless:true,channel:'chrome'}:{headless:true});
 const votes=new Map(),errors=[],contexts=[];
-const ids=['abuket','arcade','1up'];
+const ids=['abuket','arcade','1up','navidadgamer'];
 const aggregates=()=>ids.map(id=>{
  const rows=[...votes.values()].filter(v=>v.id===id);
  const likes=rows.filter(v=>v.like!=null),tiers=rows.filter(v=>v.tier!=null);
@@ -27,7 +27,7 @@ const aggregates=()=>ids.map(id=>{
 });
 const sdk=`export function createClient(){const user=()=>window.__qaIdentity?{id:window.__qaIdentity,email:'test@example.invalid',user_metadata:{icmx_initials:'TST',icmx_handle:'qa_'+window.__qaIdentity}}:null;
 return {auth:{onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}},async getSession(){return {data:{session:user()?{user:user(),access_token:'test-'+user().id}:null},error:null}},async getUser(){return {data:{user:user()},error:null}}},from(table){if(table!=='player_profiles')throw Error('Unexpected table');return {select(){return this},eq(){return this},async maybeSingle(){return {data:{public_handle:'qa_'+user().id,is_public:true},error:null}}}}};}`;
-const cloud=`export function sameProgress(){return true} export async function startCloudSync(){return {check(){},changed(){},requiresServer(){return false},isAccount(){return false},canImport(){return false}}}`;
+const cloud=`export function sameProgress(){return true} export async function startCloudSync(){return {check(){},changed(){},requiresServer(){return false},isAccount(){return false},canImport(){return false},navidadIdentity(){return window.__qaIdentity||'guest-qa'}}}`;
 async function open(identity,width){
  const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});contexts.push(context);
  await context.addInitScript(id=>{window.__qaIdentity=id;localStorage.setItem('icmx-guest-handle-v1','qa_guest');localStorage.setItem('icmx-album2',JSON.stringify({have:{abuket_b:2,abuket_e:1},ini:'TST',rate:{},seen:1,sv:2,mv:2}));},identity);
@@ -129,7 +129,7 @@ try{
  await b.locator('#zClose').click();await b.evaluate(()=>go('scores'));
  await b.getByRole('button',{name:'POPULARIDAD',exact:true}).click();
  await b.screenshot({path:'qa/screenshots/global-pop-desktop.png',fullPage:true});
- // Candidato real: sobre regular, cambios sucesivos, regreso y exclusión del evento.
+ // Candidato real: sobre regular, cambios sucesivos y regreso.
  await a.evaluate(()=>openCard('abuket_b'));
  await a.locator('#zRate [data-r="1"]').click();
  await a.waitForFunction(()=>communityRanking?.state.aggregates.find(x=>x.id==='abuket')?.tiers.genial===0);
@@ -154,5 +154,45 @@ try{
  await a.waitForFunction(()=>communityRanking?.state.aggregates.find(x=>x.id==='abuket')?.tiers.mmm===0);
  assert.equal(votes.get('alpha:abuket').tier,null);
  assert.equal(await a.evaluate(()=>JSON.stringify(S.have)),before,'revelación y voto no alteran inventario');
+ // Evento: inventario aislado simulado, con la playera y un hoodie.
+ for(const page of [a,b,guest]){
+  await page.evaluate(()=>{
+   if($('zoom').open)$('zoom').close();
+   go('pack');ngPack=true;
+   ngRemote={uid:cloudSync.navidadIdentity(),state:{have:{},revision:1,next:0,extra:0,offset:0}};
+   ngRemote.state.have={ngnavidadgamer_b:1,ngnavidadgamer_e:1,ngnavidadgamer_r:1,nggameover_b:1};
+   hand=['ngnavidadgamer_b','ngnavidadgamer_e','ngnavidadgamer_r','nggameover_b'].map(k=>({...NG_CARDS[k],_new:false,_doneB:true}));
+   const random=Math.random;Math.random=()=>0;try{buildStack()}finally{Math.random=random}
+  });
+  await page.locator('#dcRatePanel').waitFor({state:'visible'});
+  assert.equal(await page.locator('#disc.editorial-reveal-v2').count(),1);
+  await page.locator('#dcRatePanel [data-r="2"]').click();
+  await page.locator('#dcNext').click();
+  assert.equal(await page.locator('#dcRatePanel').count(),0);
+  await page.locator('.editorial-story-reveal').click();
+  await page.locator('#editorialStoryReader').waitFor({state:'visible'});
+  assert.match(await page.locator('#editorialStoryText').textContent(),/ugly sweaters/);
+  await page.locator('#editorialStoryClose').click();
+  await page.locator('#dcNext').click();
+  await page.locator('.editorial-story-reveal').click();
+  await page.locator('#editorialStoryReader').waitFor({state:'visible'});
+  assert.match(await page.locator('#editorialStoryText').textContent(),/gorrito de Santa/);
+  await page.locator('#editorialStoryClose').click();
+  await page.locator('#dcNext').click();
+  assert.equal(await page.locator('#disc.editorial-reveal-v2').count(),1);
+  assert.equal(await page.locator('#dcRatePanel,.editorial-story-reveal').count(),0);
+  await page.locator('#dcCard').click();
+  assert.equal(await page.locator('#zVoting').isVisible(),false);
+  await page.locator('#zClose').click();
+  await page.evaluate(()=>{go('tier');renderTier()});
+  assert.equal(await page.locator('#tier .chip[data-k="navidadgamer"]').count(),1);
+  assert.equal(await page.locator('#tier .chip[data-k="nggameover"]').count(),0);
+  assert.equal(await page.evaluate(()=>S.rate.navidadgamer),2);
+ }
+ await a.waitForFunction(()=>communityRanking?.state.aggregates.find(x=>x.id==='navidadgamer')?.tiers.ok>=1);
+ assert.equal(votes.get('alpha:navidadgamer').tier,2);
+ assert.equal(votes.get('beta:navidadgamer').tier,2);
+ assert.equal(votes.has('guest-qa:navidadgamer'),false);
+ assert.equal(await a.evaluate(()=>JSON.stringify(S.have)),before,'evento no altera inventario regular');
  assert.deepEqual(errors,[]);console.log('PASS: two authenticated browser identities, reaction replacement/retraction, shared POP, guest local-only, inventory preserved');
 }finally{await Promise.allSettled(contexts.map(c=>c.close()));await browser.close();await new Promise(r=>server.close(r));}
