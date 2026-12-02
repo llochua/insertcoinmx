@@ -32,12 +32,16 @@ test('an incomplete Reta never reaches the RPC',async()=>{
  let calls=0;const c=createCommunityRanking({request:async()=>{calls++;return []}});
  await assert.rejects(c.reta('2026-11-21',[]));assert.equal(calls,0);
 });
-test('a stale fetch cannot replace newer rankings',async()=>{
+test('concurrent reads share a request; forced refresh waits for older read and wins',async()=>{
  const pending=[],c=createCommunityRanking({request:()=>new Promise(r=>pending.push(r))});
- const a=c.refresh(),b=c.refresh();
- pending[1]([{id:'new',tiers:{goty:1}}]);await b;
- pending[0]([{id:'old'}]);await a;
+ const a=c.refresh(),b=c.refresh(),fresh=c.refresh(true);
+ assert.equal(pending.length,1,'ordinary reads must share the same request');
+ pending[0]([{id:'old'}]);await Promise.all([a,b]);
+ assert.equal(pending.length,2,'forced refresh must not use a read started before the mutation');
+ pending[1]([{id:'new',tiers:{goty:1}}]);await fresh;
  assert.equal(c.state.rows[0].id,'new');
+ await c.refresh();
+ assert.equal(pending.length,2,'fresh cached ranking must not trigger another request');
 });
 test('votes send only the action and derive POP from aggregated server response',async()=>{
  const calls=[],c=createCommunityRanking({request:async(name,args)=>{calls.push([name,args]);return name.endsWith('aggregates')?[]:null}});
