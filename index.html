@@ -2533,6 +2533,16 @@ button.editorial-story:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #zoom .editorial-story-detail{border-top:1px solid #ffffff26;padding-top:14px;margin-top:0}
 #zoom .editorial-reveal-odds{font-size:11px;opacity:.8}
 @media(max-height:540px){#zoom #zFx{width:min(100%,320px,max(150px,calc((100dvh - 185px)*480/670)))!important}#zoom #zRate .rb.zr-emoji{height:48px;min-height:48px}}
+</style><style id="album-navigation-performance">
+/* Keep the approved artwork/layout; only animate the foreground. */
+body:has(#ficha.on,#zoom[open],#editorialStoryReader[open]) #grid .fx,
+body:has(#ficha.on,#zoom[open],#editorialStoryReader[open]) #grid .fx *,
+body:has(#zoom[open],#editorialStoryReader[open]) #fVers .fx,
+body:has(#zoom[open],#editorialStoryReader[open]) #fVers .fx *,
+body:has(#editorialStoryReader[open]) #zFx,
+body:has(#editorialStoryReader[open]) #zFx *,
+body:has(#editorialStoryReader[open]) #disc *{animation-play-state:paused!important}
+body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 </style></head><body>
 <noscript><h1>Insert Coin MX</h1><p>Insert Coin MX es una marca mexicana de playeras con diseños inspirados en videojuegos, anime y cultura pop. Las playeras que hemos hecho ahora tienen una carta. Redescubre nuestros diseños, consigue sus distintas versiones y completa tu colección. Activa JavaScript para jugar.</p><p><a href="https://www.instagram.com/insertcoinmx/">Instagram</a> · <a href="https://www.facebook.com/insertcoinmex">Facebook</a></p></noscript>
 <dialog id="ngPopup" aria-label="Evento Navidad Gamer"><button type="button" class="ng-art" id="ngPopupEnter" aria-label="Ver evento Navidad Gamer"><img src="assets/eventos/navidad-gamer/popup.webp" alt="Navidad Gamer · 1–31 dic · Ver evento"></button><button type="button" class="ng-close" id="ngPopupClose" aria-label="Cerrar">×</button></dialog><div class="crt">
@@ -2804,7 +2814,7 @@ window.ICMX_VERIFIED_GUEST_PLAY=/^(?:www\.)?insertcoinmx\.com$/i.test(location.h
 <script src="content/player1-levels.js?v=20261201-stages"></script>
 <script src="content/card-texts.js?v=20261124-editorial3"></script>
 <script src="content/card-data-adapter.js?v=20261124-hidden"></script>
-<script src="content/card-renderer.js?v=20261130rank"></script><script src="content/navidad-card-data.js?v=1"></script><script src="content/navidad-card-renderer.js?v=1"></script><script src="content/collection-card-fx.js?v=1"></script><script src="qa/design-system/legendary-lab.js?v=20261201thumb"></script><script src="qa/design-system/legendary-audio.js"></script>
+<script src="content/card-renderer.js?v=20261130rank"></script><script src="content/navidad-card-data.js?v=1"></script><script src="content/navidad-card-renderer.js?v=1"></script><script src="content/collection-card-fx.js?v=20261202perf"></script><script src="qa/design-system/legendary-lab.js?v=20261201thumb"></script><script src="qa/design-system/legendary-audio.js"></script>
 <script src="content/card-runtime.js?v=20261130rank"></script>
 <script>/* ===== CATÁLOGO · Etapas 2 y 3 =====
    Un diseño = una línea; cada diseño tiene CUATRO versiones coleccionables:
@@ -2980,12 +2990,22 @@ function openEditorial(c){
  if(!storyFor(c))return;const dlg=$('editorialStoryReader');storyReturn=document.activeElement;
  dlg.dataset.variant=c.v;$('editorialStoryKicker').textContent=storyTitle(c);$('editorialStoryName').textContent=c.n||DB[c.d]?.n||'';
  $('editorialStoryText').textContent=storyFor(c);
- const art=$('editorialStoryArt'),src=artOf(c.d);dlg.style.setProperty('--story-bg',dcol(c.d));
- art.onload=()=>{if(art.getAttribute('src')!==src)return;const col=bgFromArtwork(art);if(col)dlg.style.setProperty('--story-bg',col)};
- art.src=src;art.alt='Diseño original de '+(c.n||DB[c.d]?.n||'');if(art.complete&&art.naturalWidth)art.onload();
+ const art=$('editorialStoryArt'),src=artOf(c.d);
+ dlg.style.setProperty('--story-bg',dcol(c.d));
+ art.onload=null;art.decoding='async';
+ if(art.getAttribute('src')!==src)art.removeAttribute('src');
+ art.alt='Diseño original de '+(c.n||DB[c.d]?.n||'');
+ if(!dlg.open)dlg.showModal();
+ $('editorialStoryScroll').scrollTop=0;
+ // Most designs already have a generated background; do not read pixels on navigation.
+ if(!hasCol(c.d)){
+  art.onload=()=>{if(!dlg.open||art.getAttribute('src')!==src)return;const col=bgFromArtwork(art);if(col){AUTO_BG_COLORS[c.d]=col;dlg.style.setProperty('--story-bg',col)}};
+ }
+ if(art.getAttribute('src')!==src)art.src=src;
+ else if(art.onload&&art.complete&&art.naturalWidth)art.onload();
  storyRead.add(c.k);try{localStorage.setItem(storyReadKey,JSON.stringify([...storyRead]))}catch(e){}
  document.querySelectorAll('[data-story-key]').forEach(el=>{if(el.dataset.storyKey===c.k){el.classList.remove('is-unread','is-new');const label=el.querySelector('small');if(label)label.textContent='Volver a leer'}});
- if(!dlg.open)dlg.showModal();$('editorialStoryScroll').scrollTop=0;$('editorialStoryClose').focus({preventScroll:true});
+ $('editorialStoryClose').focus({preventScroll:true});
 }
 const storyHtml=c=>{const txt=storyFor(c);return txt?'<section class="dx-narrative" aria-label="Texto editorial de la carta"><div class="dx-narrative-label">'+storyLabel(c)+'</div><p>'+esc(txt)+'</p></section>':''};
 /* Habilidad y frase aprobadas del Drive; solo en la versión Base. */
@@ -4266,9 +4286,19 @@ function fxAim(fx,x,y){
   fx._holoX=fx._holoY=null;
  },2500)
 }
-document.addEventListener('pointermove',e=>{const fx=e.target.closest&&e.target.closest('.fx');if(!fx)return;const r=fx.getBoundingClientRect();fxAim(fx,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:true});
-document.addEventListener('touchmove',e=>{const p=e.touches[0];if(!p)return;const el=document.elementFromPoint(p.clientX,p.clientY);const fx=el&&el.closest&&el.closest('.fx');if(!fx)return;const r=fx.getBoundingClientRect();fxAim(fx,Math.min(1,Math.max(0,(p.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(p.clientY-r.top)/r.height)))},{passive:true});
-window.addEventListener('deviceorientation',e=>{if(e.gamma==null)return;const x=Math.max(0,Math.min(1,.5+e.gamma/50)),y=Math.max(0,Math.min(1,.5+(e.beta-45)/50));document.querySelectorAll('.sc.top .fx,.zoom[open] .fx,#title.on .tc.m .fx').forEach(fx=>fxAim(fx,x,y))});
+document.addEventListener('pointermove',e=>{const fx=e.target.closest&&e.target.closest('.fx');if(!fx||(e.pointerType==='touch'&&fx.closest('#grid,#fVers')))return;const r=fx.getBoundingClientRect();fxAim(fx,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:true});
+document.addEventListener('touchmove',e=>{const p=e.touches[0];if(!p)return;const el=document.elementFromPoint(p.clientX,p.clientY);const fx=el&&el.closest&&el.closest('.fx');if(!fx||fx.closest('#grid,#fVers'))return;const r=fx.getBoundingClientRect();fxAim(fx,Math.min(1,Math.max(0,(p.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(p.clientY-r.top)/r.height)))},{passive:true});
+let foilMotionFrame=0,foilMotionX=.5,foilMotionY=.5;
+window.addEventListener('deviceorientation',e=>{
+ if(e.gamma==null||document.hidden||$('editorialStoryReader').open)return;
+ foilMotionX=Math.max(0,Math.min(1,.5+e.gamma/50));foilMotionY=Math.max(0,Math.min(1,.5+(e.beta-45)/50));
+ if(foilMotionFrame)return;
+ foilMotionFrame=requestAnimationFrame(()=>{
+  foilMotionFrame=0;if(document.hidden||$('editorialStoryReader').open)return;
+  const selector=$('zoom').open?'#zoom .fx':cur==='pack'?'.sc.top .fx':'#title.on .tc.m .fx';
+  document.querySelectorAll(selector).forEach(fx=>fxAim(fx,foilMotionX,foilMotionY));
+ });
+});
 let mdown=false;
 ST.addEventListener('mousedown',e=>{mdown=true;gStart(e.clientX,e.clientY,e.target)});
 window.addEventListener('mousemove',e=>{if(mdown)gMove(e.clientX,e.clientY)});
@@ -4385,7 +4415,11 @@ $('tearZone').addEventListener('pointercancel',()=>{tx=null;$('cutp').style.widt
 /* ---------- álbum (Etapa 5: por diseño) ----------
    Estado de cada versión: have = la tienes · av = existe en sobres y te falta · soon = aún sin ilustración (no sale en sobres).
    Una versión sin imagen que ya tengas cuenta como conseguida (nunca se esconde lo que es tuyo). */
-let page=0,fd=null,albumSeasonRenderKey=null;
+let page=0,fd=null,albumSeasonRenderKey=null,albumRefreshPending=false;
+function flushAlbumRefresh(){
+ if(!albumRefreshPending||cur!=='album'||fd||$('zoom').open||$('editorialStoryReader').open)return;
+ requestAnimationFrame(()=>{if(albumRefreshPending&&cur==='album'&&!fd&&!$('zoom').open&&!$('editorialStoryReader').open){albumRefreshPending=false;renderAlbum()}});
+}
 const player1=window.ICMX_PLAYER1_LEVELS;
 function player1View(owned){
  return {eligible:new Set(player1.eligibleDesigns(owned))};
@@ -4485,20 +4519,25 @@ function renderAlbum(){
 $('pTabs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;page=+b.dataset.p;beep(600,.04);renderAlbum();$('grid').parentNode.scrollTop=0};
 $('grid').onclick=e=>{const t=e.target.closest('.dt.own[data-d]');if(!t||t.disabled||!ngDesign(t.dataset.d)||!albumDesignState(ngDesign(t.dataset.d)).own)return;beep(880,.04);openFicha(t.dataset.d)};
 function openFicha(id){if(!ngDesign(id)||!albumDesignState(ngDesign(id)).own)return;fd=id;ga('ver_ficha',{diseno:id});renderFicha();$('ficha').classList.add('on');$('ficha').setAttribute('aria-hidden','false');$('ficha').querySelector('.fsh').scrollTop=0}
-function closeFicha(){fd=null;$('ficha').classList.remove('on');$('ficha').setAttribute('aria-hidden','true')}
+function closeFicha(){fd=null;$('ficha').classList.remove('on');$('ficha').setAttribute('aria-hidden','true');flushAlbumRefresh()}
 function renderFicha(){const d=ngDesign(fd);if(!d||!albumDesignState(d).own)return closeFicha();const st=albumDesignState(d);
  $('fMeta').innerHTML=d.cat+(d.bx?' · BONUS':albumNumber(d)?' · '+albumNumber(d):' · ARCHIVO')+(st.done?'<span class="fdone">★ COMPLETO</span>':st.was?'<span class="fdone was">★ COMPLETADO '+fday(S.logro[d.id]).toUpperCase()+' · NUEVA VERSIÓN</span>':'');$('fName').textContent=d.n;
  $('fDesignValue').hidden=!!d.ng;if(!d.ng)renderPopPanel($('fDesignValue'),d.id);
  const r=d.ng?undefined:S.rate[d.id];$('fProg').innerHTML=pips(st,0)+`<span><b>${st.got}</b> de ${st.tot} conseguidas</span>`+(r!==undefined?`<span class="rt" style="background:${TC[r]}">${TN[r]}</span>`:'');
  const inLevel=d.ng||player1View(S.have).eligible.has(d.id);const col=st.vs.filter(x=>x.st==='have'||((inLevel||d.id==='navidadgamer')&&x.st==='av'&&(!albumSeason(d)||ngSeasonActive())));$('fVers').className='fv n'+col.length;$('fVers').style.setProperty('--n',col.length);
- $('fVers').innerHTML=col.map(x=>{const lb=`<span class="vl"><i class="${x.v}"></i>${VN[x.v]}${x.st==='have'?(x.h>1?`<em>· x${x.h}</em>`:''):'<em>· te falta</em>'}</span>`;
+ const variants=col.map(x=>{const lb=`<span class="vl"><i class="${x.v}"></i>${VN[x.v]}${x.st==='have'?(x.h>1?`<em>· x${x.h}</em>`:''):'<em>· te falta</em>'}</span>`;
   return x.st==='have'?`<button class="vc have" data-k="${x.c.k}" aria-label="Ver ${VN[x.v]} en grande"><span class="cv fx idle r-${x.c.img?x.c.r:'comun'}"><img ${x.c.img?'data-icmx-original':'src'}="${imgOf(x.c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span>${lb}${storyModule(x.c,'span','editorial-story-ficha')}</button>`
    :`<div class="vc av"><span class="cv"><svg class="p1-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span>EN SOBRES</span></span>${lb}</div>`}).join('');
- for(const x of col)if(x.st==='have')mountFaceValueLazy($('fVers').querySelector('.vc[data-k="'+x.c.k+'"] .fx'),x.c);
+ const vers=$('fVers');
+ if(albumMarkup.get(vers)!==variants){
+  for(const fx of vers.querySelectorAll('.fx')){faceCardObserver?.unobserve(fx);pendingFaceCards.delete(fx);window.ICMX_CARD_RUNTIME?.reset(fx);ngClearFace(fx)}
+  setAlbumMarkup(vers,variants);
+  for(const x of col)if(x.st==='have')mountFaceValueLazy(vers.querySelector('.vc[data-k="'+x.c.k+'"] .fx'),x.c);
+ }
  const soon=st.vs.filter(x=>x.st==='soon');$('fSoon').innerHTML=!inLevel?'Diseño de tu archivo · conservas las variantes obtenidas.':soon.length?'Ilustración en camino:'+soon.map(x=>`<span>${VN[x.v]}</span>`).join(''):''}
 $('fVers').onclick=e=>{const b=e.target.closest('.vc.have');if(b){if(e.target.closest('[data-story-key]'))openEditorial(cardFor(b.dataset.k));else openCard(b.dataset.k)}};
-function preloadFichaCard(e){const b=e.target.closest('.vc.have');if(b&&!NG_CARDS[b.dataset.k])window.ICMX_CARD_RUNTIME?.preload(CB[b.dataset.k]);}
-for(const type of ['pointerover','pointerdown','focusin'])$('fVers').addEventListener(type,preloadFichaCard);
+function preloadFichaCard(e){if(e.pointerType!=='mouse'||e.target.closest('[data-story-key]'))return;const b=e.target.closest('.vc.have');if(b&&!NG_CARDS[b.dataset.k])window.ICMX_CARD_RUNTIME?.preload(CB[b.dataset.k]);}
+$('fVers').addEventListener('pointerover',preloadFichaCard);
 $('fClose').onclick=closeFicha;
 $('ficha').onclick=e=>{if(e.target.id==='ficha')closeFicha()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('zoom').open&&fd)closeFicha()});
@@ -4539,6 +4578,7 @@ function openCard(k,options={}){
   fx.classList.remove('is-loading','is-error');
   fx.classList.add('idle');
   status.textContent='';
+  if(!cc.ng&&fx.dataset.icmxDynamic)window.ICMX_CARD_RUNTIME?.mount(fx,cc,updateCardValueUI(cc));
  };
  setVoting(!cc.ng||cc.original==='navidadgamer'&&!!DB.navidadgamer);
  if(!zoom.open)zoom.showModal();
@@ -4549,7 +4589,7 @@ function openCard(k,options={}){
   img.onload=ready;img.onerror=failed;img.src=img.dataset.icmxOriginal;
   if(img.complete&&img.naturalWidth)ready();
  }
- if(communityRanking&&communityRanking.state.status!=='loading')communityRanking.refresh();
+ if(communityRanking?.state.status==='idle')requestAnimationFrame(()=>{if(valid()&&communityRanking.state.status==='idle')communityRanking.refresh()});
  zoom.scrollTop=0;
  // Un toque en «Así se diseñó» o «Leer la anécdota» lleva al relato directamente.
  if(storyFirst)requestAnimationFrame(()=>{
@@ -4576,12 +4616,12 @@ $('zRate').onclick=e=>{
   });
  }
  beep(next===null?330:[1319,1047,784,523][r],.08);paintRate();zGo();
- if(cur==='album')renderAlbum();if(cur==='tier')renderTier();
+ if(cur==='album')albumRefreshPending=true;if(cur==='tier')renderTier();
  const current=$('zRate').querySelector('[data-r="'+r+'"]');if(current)current.focus({preventScroll:true});
 };
  $('editorialStoryClose').onclick=$('editorialStoryDone').onclick=()=>$('editorialStoryReader').close();
 $('editorialStoryReader').addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
-$('editorialStoryReader').addEventListener('close',()=>{const back=storyReturn;storyReturn=null;const pill=$('disc').querySelector('.editorial-story-reveal.editorial-story-exit');if(pill){pill.classList.remove('editorial-story-exit');pill.classList.add('editorial-story-return')}if(back?.isConnected)back.focus({preventScroll:true})});
+$('editorialStoryReader').addEventListener('close',()=>{if($('editorialStoryReader').open)return;const back=storyReturn;storyReturn=null;$('editorialStoryArt').onload=null;const pill=$('disc').querySelector('.editorial-story-reveal.editorial-story-exit');if(pill){pill.classList.remove('editorial-story-exit');pill.classList.add('editorial-story-return')}if(back?.isConnected)back.focus({preventScroll:true});if($('zoom').open&&CB[zk]){zGo();if($('zFx').dataset.icmxDynamic)window.ICMX_CARD_RUNTIME?.mount($('zFx'),CB[zk],updateCardValueUI(CB[zk]))}flushAlbumRefresh()});
 $('zClose').onclick=()=>$('zoom').close();
 function closeZoomByCard(){if($('zoom').open)$('zoom').close()}
 $('zFx').addEventListener('click',closeZoomByCard);
@@ -4593,12 +4633,14 @@ $('zoom').addEventListener('close',()=>{
  if($('zoom').open)return; // un cierre anterior no debe limpiar la carta que acaba de reabrirse
  ++zLoadToken; // invalida cargas previas, también si se cierra con Escape
  const img=$('zImg');img.onload=null;img.onerror=null;
- window.ICMX_CARD_RUNTIME?.reset($('zFx'));img.removeAttribute('src');delete img.dataset.icmxOriginal;
+ window.ICMX_CARD_RUNTIME?.reset($('zFx'));ngClearFace($('zFx'));img.removeAttribute('src');delete img.dataset.icmxOriginal;
  $('zFx').querySelectorAll(':scope > svg.icmx-data').forEach(el=>el.remove());
  delete img.dataset.icmxDynamic;
  $('zFx').className='fx';$('zLoad').textContent='';
  const back=zReturnFocus;zReturnFocus=null;
  if(back?.isConnected&&typeof back.focus==='function')back.focus({preventScroll:true});
+ if(fd&&albumRefreshPending&&cur==='album'){requestAnimationFrame(()=>{if(fd&&!$('zoom').open&&!$('editorialStoryReader').open)renderFicha()})}
+ flushAlbumRefresh();
 });
 /* ---------- tier ---------- */
 const mine=()=>CARDS.filter(c=>S.have[c.k]);
@@ -5461,9 +5503,13 @@ setInterval(()=>{updatePackSelector();if(!document.hidden)ngRefresh()},1000);
   playerRanking.refresh();
   communityRanking=mod.createCommunityRanking({request:globalThis.icmxCommunityRequest,historyRequest:()=>globalThis.icmxCommunityRequest('icmx_popularity_history'),onChange:()=>{
    if(cur==='scores')renderCommunityBoard();
-   if(cur==='album'&&!fd&&!$('zoom').open)renderAlbum();
-   if(fd)renderFicha();
-   if($('zoom').open&&CB[zk]){mountFaceValue($('zFx'),CB[zk]);zGo()}
+   const reading=$('editorialStoryReader').open,zooming=$('zoom').open;
+   if(cur==='album'){
+    if(fd||zooming||reading)albumRefreshPending=true;
+    else renderAlbum();
+   }
+   if(fd&&!zooming&&!reading){const d=ngDesign(fd);if(d&&!d.ng)renderPopPanel($('fDesignValue'),d.id)}
+   if(zooming&&!reading&&CB[zk]){if($('zFx').dataset.icmxDynamic)window.ICMX_CARD_RUNTIME?.mount($('zFx'),CB[zk],updateCardValueUI(CB[zk]));zGo()}
    if(cur==='pack'&&$('disc').classList.contains('on')&&hand[idx])mountFaceValue($('disc').querySelector('.rh .dx-card .fx'),hand[idx]);
   }});
   if(['scores','album','pack'].includes(cur)||$('zoom').open)communityRanking.refresh();
@@ -5472,7 +5518,7 @@ setInterval(()=>{updatePackSelector();if(!document.hidden)ngRefresh()},1000);
  communityValueEngine=mod;
  if(cur==='scores')renderScores();
  if(cur==='profile')renderProfile();
- if($('zoom').open&&CB[zk])mountFaceValue($('zFx'),CB[zk]);
+ if($('zoom').open&&!$('editorialStoryReader').open&&CB[zk]&&$('zFx').dataset.icmxDynamic)window.ICMX_CARD_RUNTIME?.mount($('zFx'),CB[zk],updateCardValueUI(CB[zk]));
  if(cur==='pack'&&$('disc').classList.contains('on'))showCard();
 }).catch(()=>{/* El juego sigue utilizable si el módulo de puntos no carga. */});
 if(MIGD)save(); // progreso del modelo anterior ya convertido: guardarlo
