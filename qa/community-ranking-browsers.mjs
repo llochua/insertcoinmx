@@ -129,5 +129,30 @@ try{
  await b.locator('#zClose').click();await b.evaluate(()=>go('scores'));
  await b.getByRole('button',{name:'POPULARIDAD',exact:true}).click();
  await b.screenshot({path:'qa/screenshots/global-pop-desktop.png',fullPage:true});
+ // Candidato real: sobre regular, cambios sucesivos, regreso y exclusión del evento.
+ await a.evaluate(()=>openCard('abuket_b'));
+ await a.locator('#zRate [data-r="1"]').click();
+ await a.waitForFunction(()=>communityRanking?.state.aggregates.find(x=>x.id==='abuket')?.tiers.genial===0);
+ await a.locator('#zClose').click();
+ await a.evaluate(()=>{
+  go('pack');
+  hand=[{...CB.abuket_b,_new:false,_dnew:false,_doneB:true},{...CB.abuket_e,_new:false,_dnew:false,_doneB:true}];
+  const savedRandom=Math.random;Math.random=()=>0;
+  try{buildStack()}finally{Math.random=savedRandom}
+ });
+ await a.locator('#dcRatePanel').waitFor({state:'visible'});
+ await a.locator('#dcRatePanel [data-r="0"]').click();
+ await a.locator('#dcRatePanel [data-r="3"]').click();
+ await a.waitForFunction(()=>communityRanking?.state.aggregates.find(x=>x.id==='abuket')?.tiers.mmm===1);
+ assert.equal(votes.get('alpha:abuket').tier,3);
+ assert.equal(aggregates()[0].tiers.goty,1,'únicamente el voto de beta sigue en primera categoría');
+ await a.locator('#dcNext').click();
+ assert.equal(await a.locator('#dcRatePanel').count(),0,'Holo sin invitación');
+ await a.locator('#dcPrev').click();
+ assert.equal(await a.locator('#dcRatePanel [data-r="3"]').getAttribute('aria-pressed'),'true');
+ await a.locator('#dcRatePanel [data-r="3"]').click();
+ await a.waitForFunction(()=>communityRanking?.state.aggregates.find(x=>x.id==='abuket')?.tiers.mmm===0);
+ assert.equal(votes.get('alpha:abuket').tier,null);
+ assert.equal(await a.evaluate(()=>JSON.stringify(S.have)),before,'revelación y voto no alteran inventario');
  assert.deepEqual(errors,[]);console.log('PASS: two authenticated browser identities, reaction replacement/retraction, shared POP, guest local-only, inventory preserved');
 }finally{await Promise.allSettled(contexts.map(c=>c.close()));await browser.close();await new Promise(r=>server.close(r));}
