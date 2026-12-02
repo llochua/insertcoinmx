@@ -2426,22 +2426,23 @@ button.lab-story:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(max-height:620px){.disc.dx.lab-reveal-v2 .lab-reveal-panel{bottom:calc(69px + env(safe-area-inset-bottom))}.disc.dx.lab-reveal-v2 .dx-card{width:clamp(72px,18dvh,115px)!important}.disc.dx.lab-reveal-v2 .lab-story-reveal{top:32%;min-height:62px}.disc.dx.lab-reveal-v2 .lab-story-reveal .lab-story-icon{width:43px;height:43px}.disc.dx.lab-reveal-v2 .dx-info{max-height:35dvh}.disc.dx.lab-reveal-v2 .dx-info h2{font-size:clamp(23px,5.2vw,34px)}}
 @media(max-width:350px){.disc.dx.lab-reveal-v2 .lab-story-reveal{gap:9px;padding-right:12px!important}.disc.dx.lab-reveal-v2 .lab-story-reveal .lab-story-icon{width:43px;height:43px}.disc.dx.lab-reveal-v2 .lab-story-reveal .lab-story-copy small{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.disc.dx.lab-reveal-v2 .lab-story-reveal{animation:none!important}}
-</style><style id="lab-story-fullscreen-v3">
-#labStoryReader{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;background:#151329}
-#labStoryReader .lab-reader-head{padding: max(12px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 12px max(20px,env(safe-area-inset-left))}
-#labStoryReader #labStoryScroll{width:100%;padding:clamp(18px,4vw,36px) max(20px,env(safe-area-inset-right)) 32px max(20px,env(safe-area-inset-left));scrollbar-color:#6b6687 #151329;scrollbar-width:thin}
-#labStoryScroll figure,#labStoryName,#labStoryText{width:min(100%,680px);margin-inline:auto}
-#labStoryScroll figure{margin-bottom:22px;background:#0e0d1b;border-radius:12px}
-#labStoryArt{max-height:42dvh;object-fit:contain}
-#labStoryReader footer{padding-inline:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
-#labStoryDone{max-width:680px;margin-inline:auto}
-@media(min-width:900px) and (min-height:520px){
- #labStoryReader #labStoryScroll{display:grid;grid-template-columns:minmax(0,420px) minmax(0,540px);grid-template-rows:auto 1fr;align-content:start;align-items:start;justify-content:center;column-gap:clamp(24px,5vw,70px);padding-top:clamp(28px,7vh,72px)}
- #labStoryScroll figure{grid-column:1;grid-row:1/3;margin:0}
- #labStoryArt{max-height:65dvh}
- #labStoryName{grid-column:2;grid-row:1;margin:0 0 20px}
- #labStoryText{grid-column:2;grid-row:2;font-size:clamp(16px,1.6vw,20px)}
-}
+</style><style id="lab-story-immersive-v4">
+/* One composition at all widths, original illustration on its own sampled background. */
+#labStoryReader{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;background:#11101b;--story-bg:#1b1826;--story-fg:#fff}
+#labStoryReader .lab-reader-head{position:absolute;z-index:3;top:0;left:0;right:0;pointer-events:none;padding: max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));border:0;justify-content:flex-end;background:none}
+#labStoryReader #labStoryClose{pointer-events:auto;background:#11101bd9;border-color:#ffffff55;backdrop-filter:blur(10px);box-shadow:0 4px 16px #0003}
+#labStoryReader #labStoryScroll{width:100%;padding:0;display:flex;flex-direction:column;align-items:stretch;overflow:auto;scrollbar-width:thin;scrollbar-color:#69647d #11101b}
+#labStoryScroll figure{position:relative;display:flex;align-items:center;justify-content:center;flex:1 0 54dvh;min-height:280px;width:100%;margin:0;border-radius:0;background:var(--story-bg);overflow:hidden;isolation:isolate}
+#labStoryArt{display:block;max-width:100%;width:100%;height:100%;position:absolute;inset:0;max-height:none;object-fit:contain;object-position:center;pointer-events:none}
+#labStoryScroll figure::after{content:"";position:absolute;inset:auto 0 0;height:clamp(22px,5dvh,56px);background:linear-gradient(transparent,#11101b);pointer-events:none}
+#labStoryScroll .lab-story-editorial{position:relative;flex:none;width:min(100%,720px);margin:0 auto;padding:clamp(18px,3.3dvh,32px) max(22px,env(safe-area-inset-left),env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom));}
+#labStoryKicker{display:block;color:var(--st);font:800 13px/1.3 AV,system-ui,sans-serif;letter-spacing:.055em;margin:0 0 9px}
+#labStoryName{font:800 clamp(30px,5vw,48px)/1.05 AV,system-ui,sans-serif;letter-spacing:-.035em;margin:0 0 14px;color:#fff}
+#labStoryText{font:500 clamp(15px,2.15dvh,18px)/1.55 AV,system-ui,sans-serif;max-width:66ch;white-space:pre-line;color:#eeeaf7;margin:0}
+#labStoryReader footer{padding:0;border:0;margin:22px 0 0}
+#labStoryDone{width:100%;max-width:none;min-height:46px;border-radius:12px;background:var(--st);font:800 14px/1.2 AV,system-ui,sans-serif;color:#11101b}
+@media(min-width:760px){#labStoryScroll figure{flex-basis:60dvh;min-height:350px}}
+@media(max-height:560px){#labStoryScroll figure{flex-basis:55dvh;min-height:220px}}
 </style><style id="lab-detail-rating-priority">
 #zoom #zFx{width:min(100%,600px,max(184px,calc((100dvh - 220px)*480/670)))!important}
 #zoom .z-return-hint{margin:0 0 2px;opacity:.7}
@@ -2733,7 +2734,7 @@ button.lab-story:focus-visible{outline:2px solid #fff;outline-offset:3px}
  <section id="zNarrative" class="lab-story-detail" hidden></section>
  <p id="labRevealOdds" class="lab-reveal-odds" hidden></p>
 </dialog>
-<dialog id="labStoryReader" aria-labelledby="labStoryName"><header class="lab-reader-head"><span id="labStoryKicker"></span><button type="button" id="labStoryClose" aria-label="Cerrar lectura">×</button></header><div id="labStoryScroll"><figure><img id="labStoryArt" alt=""></figure><h2 id="labStoryName"></h2><p id="labStoryText"></p></div><footer><button id="labStoryDone" type="button">Volver a la carta</button></footer></dialog>
+<dialog id="labStoryReader" aria-labelledby="labStoryName"><header class="lab-reader-head"><button type="button" id="labStoryClose" aria-label="Cerrar lectura">×</button></header><div id="labStoryScroll"><figure><img id="labStoryArt" alt=""></figure><article class="lab-story-editorial"><span id="labStoryKicker"></span><h2 id="labStoryName"></h2><p id="labStoryText"></p><footer><button id="labStoryDone" type="button">Volver a la carta</button></footer></article></div></dialog>
 <div class="toast" id="toast"></div>
 <div class="ux-backdrop" id="uxOverlay" role="dialog" aria-modal="true" aria-labelledby="uxTitle" aria-describedby="uxDesc" aria-hidden="true">
  <div class="ux-panel"><div class="ux-kicker" id="uxKicker"></div><h2 id="uxTitle"></h2><p id="uxDesc"></p>
@@ -3259,7 +3260,10 @@ let storyReturn=null;
 function openEditorial(c){
  if(!storyFor(c))return;const dlg=$('labStoryReader');storyReturn=document.activeElement;
  dlg.dataset.variant=c.v;$('labStoryKicker').textContent=storyTitle(c);$('labStoryName').textContent=c.n||DB[c.d]?.n||'';
- $('labStoryText').textContent=storyFor(c);$('labStoryArt').src=artOf(c.d);$('labStoryArt').alt='Diseño original de '+(c.n||DB[c.d]?.n||'');
+ $('labStoryText').textContent=storyFor(c);
+ const art=$('labStoryArt'),src=artOf(c.d);dlg.style.setProperty('--story-bg',dcol(c.d));
+ art.onload=()=>{if(art.getAttribute('src')!==src)return;const col=bgFromArtwork(art);if(col)dlg.style.setProperty('--story-bg',col)};
+ art.src=src;art.alt='Diseño original de '+(c.n||DB[c.d]?.n||'');if(art.complete&&art.naturalWidth)art.onload();
  storyRead.add(c.k);try{localStorage.setItem(storyReadKey,JSON.stringify([...storyRead]))}catch(e){}
  document.querySelectorAll('[data-story-key]').forEach(el=>{if(el.dataset.storyKey===c.k){el.classList.remove('is-unread','is-new');const label=el.querySelector('small');if(label)label.textContent='Volver a leer'}});
  if(!dlg.open)dlg.showModal();$('labStoryScroll').scrollTop=0;$('labStoryClose').focus({preventScroll:true});
