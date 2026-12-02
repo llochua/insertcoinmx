@@ -188,8 +188,8 @@ try{
   await page.locator('#icmxLabToggle').click();
   await page.locator('[data-lab-action="album"]').click();
   await page.locator('#album.on .album-season-divider').waitFor({state:'visible'});
-  assert.equal(await page.locator('#grid .dt[data-release=""]').count(),6);
-  assert.ok(await page.locator('#grid .dt.own[data-release=""]').count());
+  assert.equal(await page.locator('#grid .album-season-divider ~ .dt').count(),6);
+  assert.ok(await page.locator('#grid .album-season-divider ~ .dt.own').count());
   // Restore event fixture so original progress scenarios start from an empty event.
   await page.evaluate(()=>{localStorage.removeItem(LAB_NG_KEY);ngAccept({uid:'lab-local',state:{...labEventRead(),revision:ngRead().revision}});ngRemote={uid:'lab-local',state:labEventRead()};renderAlbum()});
   console.log('PASS Navidad Gamer: popup, 25 cards, 3-card pack, independent inventory and album');
@@ -246,7 +246,7 @@ try{
   assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).own').count(),25);
   assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])[data-release="26"]').isDisabled(),true);
   assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])[data-release="50"]').count(),1);
-  assert.match(await page.locator('.p1-hero h2').innerText(),/COLECCIÓN ORIGINAL/);
+  assert.equal(await page.locator('.p1-hero h2').innerText(),'MI ÁLBUM');
   await page.evaluate(()=>go('profile'));
   assert.equal(await page.locator('#profileCards').innerText(),'25/50');
   assert.equal(await page.locator('#profileProgress').getAttribute('aria-valuemax'),'50');
@@ -254,15 +254,16 @@ try{
   assert.equal(await page.locator('#profileVariantCount').innerText(),'25/200');
   await page.evaluate(()=>go('album'));
   await page.screenshot({path:'qa/screenshots/ui-lab-player1-level2-'+width+'.png'});
-  // Owned, unreleased cards remain in inventory but must not appear in the album.
+  // Owned seasonal and historical designs are preserved in the integrated album.
   await page.evaluate(()=>{S.have.navidadgamer_b=1;renderAlbum()});
   assert.equal(await page.locator('[data-level="legacy"]').count(),0);
-  assert.equal(await page.locator('#grid [data-d="navidadgamer"][data-release]:not([data-release=""])').count(),0);
+  assert.equal(await page.locator('#grid .album-season-divider ~ [data-d="navidadgamer"]').count(),1);
   assert.equal(await page.evaluate(()=>S.have.navidadgamer_b),1);
   assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])').count(),50);
   await page.evaluate(()=>{const l1=player1.levels[0].designs,l2=player1.levels[1].designs;S.have=Object.fromEntries(l1.slice(0,24).map(id=>[id+'_b',1]));S.have[l2[0]+'_b']=1;renderAlbum()});
-  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])').count(),25);
-  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).own').count(),24);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])').count(),26);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).own').count(),25);
+  assert.equal(await page.locator('#grid .dt[data-release="26"].own').count(),1,'La carta previa se conserva sin desbloquear el sobre de expansión');
   await page.evaluate(()=>{S.have[player1.levels[0].designs[24]+'_b']=1;renderAlbum()});
   assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])').count(),50);
   assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).own').count(),26);
