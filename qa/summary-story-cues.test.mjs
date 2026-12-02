@@ -16,7 +16,7 @@ function fixture(){
  const store=new Map(),nodes=new Map(),events=[]; let samples=0;
  const focus={isConnected:true,focus(){this.focused=true}};
  const $=id=>{
-  if(!nodes.has(id))nodes.set(id,{dataset:{},style:{setProperty(){}},open:false,complete:false,showModal(){this.open=true;events.push('open:'+id)},focus(){this.focused=true},getAttribute(k){return this[k]},removeAttribute(k){delete this[k]},set src(value){this._src=value;events.push('src:'+id)},get src(){return this._src}});
+  if(!nodes.has(id))nodes.set(id,{dataset:{},style:{setProperty(){}},open:false,complete:false,showModal(){this.open=true;events.push('open:'+id)},focus(){this.focused=true},getAttribute(k){return this[k]},removeAttribute(k){if(k==='src')delete this._src;else delete this[k]},set src(value){this._src=value;events.push('src:'+id)},get src(){return this._src}});
   return nodes.get(id);
  };
  const sandbox={
