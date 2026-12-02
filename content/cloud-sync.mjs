@@ -738,7 +738,7 @@ export async function startCloudSync({readLocal,restoreLocal,onStatus,verifiedGu
   if(!sessionActive||session?.user?.id!==accountUid)accountUid=null;
   setTimeout(check,0);
  });
- // Read on user navigation or wake; no periodic snapshot polling.
+ // Read on actual browser wake; ordinary game navigation never calls this.
  const checkOnDemand=()=>{if(!stopped&&!busy&&!issuing&&Date.now()-lastCheckStarted>=30000)return check()};
  const onFocus=()=>{if(!document.hidden){clearTimeout(wakeTimer);wakeTimer=setTimeout(checkOnDemand,150)}};
  const onOnline=()=>{if(!document.hidden){clearTimeout(wakeTimer);wakeTimer=setTimeout(check,150)}};
@@ -750,7 +750,7 @@ export async function startCloudSync({readLocal,restoreLocal,onStatus,verifiedGu
  document.addEventListener('visibilitychange',onFocus);
  window.addEventListener('storage',onStorage);
  check();
- return {changed,check,checkOnDemand,enrollGuestIdentity,issuePack,exchangeDuplicates,navidadState,navidadAction,navidadIdentity:()=>accountUid,navidadPending:action=>!!(accountUid&&localStorage.getItem('icmx-navidad-request-v1:'+accountUid+':'+action)),isAccount:()=>Boolean(accountUid),canImport:()=>importAvailable,importGuest,getConflict,useCloud,listConflictArchives,requiresServer:()=>Boolean(verifiedGuests||sessionActive||accountUid||localStorage.getItem(ACCOUNT_BINDING)||hasStoredSession()),stop(){
+ return {changed,check,enrollGuestIdentity,issuePack,exchangeDuplicates,navidadState,navidadAction,navidadIdentity:()=>accountUid,navidadPending:action=>!!(accountUid&&localStorage.getItem('icmx-navidad-request-v1:'+accountUid+':'+action)),isAccount:()=>Boolean(accountUid),canImport:()=>importAvailable,importGuest,getConflict,useCloud,listConflictArchives,requiresServer:()=>Boolean(verifiedGuests||sessionActive||accountUid||localStorage.getItem(ACCOUNT_BINDING)||hasStoredSession()),stop(){
   stopped=true;clearTimeout(debounce);clearTimeout(wakeTimer);
   listener?.subscription?.unsubscribe();
   window.removeEventListener('focus',onFocus);
