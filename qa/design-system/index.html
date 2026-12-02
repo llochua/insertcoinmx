@@ -2351,7 +2351,40 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
 #profile .profile-account:not([hidden]){margin-top:20px}
 @media(max-width:360px){#profile .profile-scroll{padding-inline:12px}#profile .pc-ticket,#profile .pc-collection{padding-inline:13px}#profile .pc-avatar{width:55px;height:55px;flex-basis:55px}#profile .pc-identity{gap:11px}#profile .pc-player-name h2{font-size:18px}#profile .pc-score-number #profileValuePoints{font-size:43px}#profile .pc-stats span{font-size:9px}#profile .pc-stats{padding-inline:6px}#profile .pc-collection-title{font-size:16px}}
 </style>
-</head><body>
+<style id="lab-editorial-module">
+.lab-story{--st:#9ee9ff;--stbg:#172a3d;display:flex!important;align-items:center;gap:9px;box-sizing:border-box;min-width:0;max-width:100%;min-height:57px;padding:10px 11px!important;border:1px solid var(--st)!important;border-radius:12px!important;background:var(--stbg)!important;color:#fff!important;text-align:left;cursor:pointer;box-shadow:0 5px 16px #0004;font:600 13px/1.25 AV,system-ui,sans-serif;text-decoration:none}
+.lab-story.v-r{--st:#f5d273;--stbg:#332a19}
+.lab-story-icon{display:grid;place-items:center;flex:none;color:var(--st);width:24px}.lab-story-icon svg{width:23px;height:23px}
+.lab-story-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.lab-story-copy strong{font:700 14px/1.15 AV,system-ui,sans-serif;color:#fff;overflow-wrap:normal}.lab-story-copy small{font:500 11px/1.25 AV,system-ui,sans-serif;color:var(--st)}
+.lab-story-arrow{flex:none;width:15px;height:15px;color:var(--st)}.lab-story.is-unread{box-shadow:0 0 15px color-mix(in srgb,var(--st) 24%,transparent),0 5px 18px #0006}
+button.lab-story:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.disc.dx.has-narrative .dx-controls,.disc.dx.has-narrative:not(.cov) .dx-controls{width:min(580px,calc(100% - 24px));gap:8px}
+.disc.dx.has-narrative .dx-info{bottom:calc(96px + env(safe-area-inset-bottom));max-height:calc(100% - 185px)}
+.disc.dx.has-narrative .dx-card{bottom:calc(185px + env(safe-area-inset-bottom))!important}
+.disc.dx .lab-story-reveal{flex:1;max-width:360px;min-height:66px;margin:0;z-index:1}.disc.dx .lab-story-reveal.is-new{animation:labStoryIn .65s .25s both}.disc.dx.dx-cinema .lab-story-reveal.is-new{animation-delay:1.5s}
+@keyframes labStoryIn{0%{transform:translateY(8px);opacity:0}65%{box-shadow:0 0 28px var(--st)}100%{transform:none;opacity:1}}
+.rs2 .rg .rc .lab-story,.rs2 .rh .lab-story{align-self:stretch;width:100%;margin:5px 0 0}
+.rs2 .rg .rc .lab-story,.lab-story-ficha{gap:6px;padding:8px!important}
+.rs2 .rg .rc .lab-story-icon,.lab-story-ficha .lab-story-icon{width:17px}.rs2 .rg .rc .lab-story-icon svg,.lab-story-ficha .lab-story-icon svg{width:17px;height:17px}
+.rs2 .rg .rc .lab-story-copy strong,.lab-story-ficha .lab-story-copy strong{font-size:12px}.rs2 .rg .rc .lab-story-copy small,.lab-story-ficha .lab-story-copy small{font-size:10px}
+.rs2 .rh .lab-story{max-width:320px}.lab-story-ficha{width:100%;margin-top:6px}
+.lab-story-detail{width:min(100%,440px);flex:none;margin:6px auto 0}.lab-story-detail[hidden]{display:none!important}.lab-story-detail .lab-story{width:100%}
+#labStoryReader{--st:#9ee9ff;position:fixed;inset:0;margin:auto;width:min(100%,520px);max-width:100%;height:min(100%,820px);max-height:100%;padding:0;border:1px solid #514c6b;border-radius:18px;background:#151329;color:#fff;overflow:hidden;font-family:AV,system-ui,sans-serif}
+#labStoryReader[data-variant="r"]{--st:#f5d273}#labStoryReader[open]{display:flex;flex-direction:column}#labStoryReader::backdrop{background:#080713d9}
+.lab-reader-head{display:flex;flex:none;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid #ffffff24;color:var(--st);font:700 15px/1.4 AV,system-ui,sans-serif}
+#labStoryClose{width:44px;height:44px;border:1px solid #ffffff40;border-radius:50%;font:28px/1 system-ui;color:white}
+#labStoryScroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:20px 24px 32px}
+#labStoryScroll figure{margin:0 0 22px;display:grid;place-items:center;background:#0d0c1a;border-radius:12px;overflow:hidden}
+#labStoryArt{width:100%;max-height:32dvh;object-fit:contain;display:block}
+#labStoryName{font:800 clamp(27px,7vw,40px)/1.1 AV,system-ui,sans-serif;margin-bottom:18px;color:#fff}
+#labStoryText{white-space:pre-line;font:500 16px/1.65 AV,system-ui,sans-serif;color:#e7e4f1}
+#labStoryReader footer{flex:none;padding:12px 20px max(14px,env(safe-area-inset-bottom));border-top:1px solid #ffffff24}
+#labStoryDone{display:block;width:100%;min-height:48px;border-radius:10px;background:var(--st);color:#12111b;font:800 14px AV,system-ui,sans-serif}
+@media(max-width:350px){.disc.dx .lab-story-reveal{padding:8px!important;gap:5px}.disc.dx .lab-story-reveal .lab-story-icon{width:17px}.disc.dx .lab-story-reveal .lab-story-icon svg{width:17px}.lab-story-copy strong{font-size:12px}.lab-story-copy small{font-size:10px}.lab-story-arrow{width:12px}.disc.dx.has-narrative .dx-controls .dx-arrow{flex-basis:40px;width:40px;height:40px;min-height:40px}}
+@media(max-height:620px){.disc.dx.has-narrative .dx-card{bottom:calc(145px + env(safe-area-inset-bottom))!important}}
+@media(max-width:550px){#labStoryReader{height:100%;border-radius:0;border:0}}
+@media(prefers-reduced-motion:reduce){.disc.dx .lab-story-reveal{animation:none!important}}
+</style></head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
  <section id="icmxLabPanel" hidden>
@@ -2625,10 +2658,12 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
  <header class="z-bar"><h2 id="zName"></h2><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button><button type="button" class="ic-close" id="zClose" aria-label="Cerrar vista ampliada" title="Cerrar vista ampliada" autofocus><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M7.5 10.5h6M16 16l5 5"/></svg></button></header>
  <div class="fx idle" id="zFx" role="button" tabindex="0" aria-label="Tocar carta para regresar" title="Tocar para regresar"><img id="zImg" alt=""><i class="foil"></i><i class="glare"></i><span class="z-load" id="zLoad" role="status" aria-live="polite"></span></div>
  <p class="z-return-hint" aria-hidden="true">TOCA LA CARTA PARA VOLVER</p>
+ <section id="zNarrative" class="lab-story-detail" hidden></section>
  <div id="zVoting" hidden><p class="z-rate-title">¿Qué te parece este diseño?</p><div id="zRate" role="group" aria-label="Califica este diseño con una reacción"></div><p id="zLikeStatus" role="status" aria-live="polite"></p></div>
- <section class="z-narrative" id="zNarrative" tabindex="-1" hidden><div class="z-narrative-kicker" id="zNarrativeKicker"></div><p id="zNarrativeText"></p></section>
+ 
  <section id="zDesignPopularity" class="icmx-pop-panel" aria-label="Popularidad global"></section>
 </dialog>
+<dialog id="labStoryReader" aria-labelledby="labStoryName"><header class="lab-reader-head"><span id="labStoryKicker"></span><button type="button" id="labStoryClose" aria-label="Cerrar lectura">×</button></header><div id="labStoryScroll"><figure><img id="labStoryArt" alt=""></figure><h2 id="labStoryName"></h2><p id="labStoryText"></p></div><footer><button id="labStoryDone" type="button">Volver a la carta</button></footer></dialog>
 <div class="toast" id="toast"></div>
 <div class="ux-backdrop" id="uxOverlay" role="dialog" aria-modal="true" aria-labelledby="uxTitle" aria-describedby="uxDesc" aria-hidden="true">
  <div class="ux-panel"><div class="ux-kicker" id="uxKicker"></div><h2 id="uxTitle"></h2><p id="uxDesc"></p>
@@ -3144,7 +3179,21 @@ const storyLabel=c=>c.v==='r'?'ANÉCDOTAS Y CURIOSIDADES':'CÓMO LO DISEÑAMOS';
 // En el resumen, el relato se descubre desde la propia carta, no en un módulo aparte.
 // Solo se ofrece cuando existe un texto editorial aprobado para esa versión.
 const summaryStoryCta=c=>storyFor(c)?(c.v==='e'?'Así se diseñó':'Leer la anécdota'):'';
-const storyHtml=c=>{const txt=storyFor(c);return txt?'<section class="dx-narrative" aria-label="Texto editorial de la carta"><div class="dx-narrative-label">'+storyLabel(c)+'</div><p>'+esc(txt)+'</p></section>':''};
+const storyTitle=c=>c.v==='e'?'Cómo se diseñó':'La anécdota';
+const storyReadKey='icmx-lab-story-read-v1';
+const storyRead=new Set((()=>{try{let a=JSON.parse(localStorage.getItem(storyReadKey)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}})());
+const storyUnread=c=>!!storyFor(c)&&!storyRead.has(c.k);
+const storyIcon=c=>c.v==='e'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 9-5 2-2 5-9-9 7-7Z"/><path d="m5 10-2 8 3 3 8-2M9 15l-3 3"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-3-6-3-9-2v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-3-1-6-1-9 2v15"/></svg>';
+const storyModule=(c,tag='button',extra='')=>!storyFor(c)?'':`<${tag} ${tag==='button'?'type="button"':''} class="lab-story v-${c.v} ${storyUnread(c)?'is-unread':''} ${c._new&&storyUnread(c)?'is-new':''} ${extra}" data-story-key="${esc(c.k)}"><span class="lab-story-icon">${storyIcon(c)}</span><span class="lab-story-copy"><strong>${storyTitle(c)}</strong><small>${storyUnread(c)?(c._new?'Contenido desbloqueado':'Sin leer'):'Volver a leer'}</small></span><svg class="lab-story-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></${tag}>`;
+let storyReturn=null;
+function openEditorial(c){
+ if(!storyFor(c))return;const dlg=$('labStoryReader');storyReturn=document.activeElement;
+ dlg.dataset.variant=c.v;$('labStoryKicker').textContent=storyTitle(c);$('labStoryName').textContent=c.n||DB[c.d]?.n||'';
+ $('labStoryText').textContent=storyFor(c);$('labStoryArt').src=artOf(c.d);$('labStoryArt').alt='Diseño original de '+(c.n||DB[c.d]?.n||'');
+ storyRead.add(c.k);try{localStorage.setItem(storyReadKey,JSON.stringify([...storyRead]))}catch(e){}
+ document.querySelectorAll('[data-story-key]').forEach(el=>{if(el.dataset.storyKey===c.k){el.classList.remove('is-unread','is-new');const label=el.querySelector('small');if(label)label.textContent='Volver a leer'}});
+ if(!dlg.open)dlg.showModal();$('labStoryScroll').scrollTop=0;$('labStoryClose').focus({preventScroll:true});
+}
 /* Habilidad y frase aprobadas del Drive; solo en la versión Base. */
 const baseHtml=c=>{
  if(!c||c.v!=='b')return '';
@@ -4104,6 +4153,7 @@ const dxArrow=dir=>dir==='left'?'<svg viewBox="0 0 24 24" aria-hidden="true" fil
 const REACTION_EMOJI=['🤯','😍','😐','😒'];
 const dxControls=(covered=false)=>`<nav class="dx-controls" aria-label="Navegación de cartas">
  <button type="button" id="dcPrev" class="dx-arrow" aria-label="Carta anterior" title="Anterior"${idx===0?' disabled':''}>${dxArrow('left')}</button>
+ ${!covered?storyModule(hand[idx],'button','lab-story-reveal'):''}
  ${covered?'<button type="button" id="dcReveal" class="dx-primary">Revelar carta</button>':`<button type="button" id="dcNext" class="dx-arrow" aria-label="${idx===hand.length-1?'Ver resumen':'Siguiente carta'}" title="${idx===hand.length-1?'Ver resumen':'Siguiente'}">${dxArrow('right')}</button>`}
 </nav>`;
 function finishDiscovery(){
@@ -4240,11 +4290,12 @@ function showCard(){const D=$('disc'),c=hand[idx];if(!c)return;
   ${dxTop()}${dxControls()}
   <div class="dx-info"><div class="dx-lab">${lab}</div><h2>${esc(d.n)}</h2>${baseHtml(c)}
    <div class="dx-value-earn ${c._new?"":"is-duplicate"}">${c._new?(valueVariantPoints(v)===null?"PUNTOS EN PREPARACIÓN":"+"+valueVariantPoints(v)+" PTS · NUEVA VARIANTE"):"REPETIDA · 0 PTS"}</div>
-   <div class="dx-tags"><span class="dx-v">${VSHORT[v].toUpperCase()}</span>${c._new?`<span class="dx-s">${c._dnew?'NUEVA':'NUEVA VARIANTE'}</span>`:`<span class="dx-s">×${S.have[c.k]}</span>`}${c._new&&PCT[v]?`<span class="dx-p">${PCT[v]} de cada 100</span>`:''}</div>${storyHtml(c)}</div>
+   <div class="dx-tags"><span class="dx-v">${VSHORT[v].toUpperCase()}</span>${c._new?`<span class="dx-s">${c._dnew?'NUEVA':'NUEVA VARIANTE'}</span>`:`<span class="dx-s">×${S.have[c.k]}</span>`}${c._new&&PCT[v]?`<span class="dx-p">${PCT[v]} de cada 100</span>`:''}</div></div>
   <button class="dx-card" id="dcCard" aria-label="Ampliar carta"><span class="fx idle r-${c.img?c.r:'comun'}"><img src="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span><span class="dx-read" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span>${icAward(c)}</button><div class="dx-art-flash" id="dcArtStatus" role="status" aria-live="polite"></div>`;
  resolveArtworkBackground(d,D);
  mountFaceValue($('dcCard').querySelector('.fx'),c);
  $('dcCard').onclick=()=>openCard(c.k);
+ const storyEntry=D.querySelector('.lab-story-reveal');if(storyEntry)storyEntry.onclick=()=>openEditorial(c);
  dxNav();
  $('dcArtBack').onclick=()=>{setArtworkView(false);$('dcNext').focus({preventScroll:true});ga('vista_ilustracion',{origen:'regresar',accion:'ver_carta'})};
  D.onkeydown=e=>{if(e.key==='Escape'&&D.classList.contains('dx-art-only')){e.preventDefault();setArtworkView(false);$('dcNext').focus({preventScroll:true})}};
@@ -4384,7 +4435,7 @@ function showSum(){$('stack').classList.remove('on');$('stHint').style.display='
  const vchips=st.vs.filter(x=>x.st!=='soon').map(x=>`<span class="rh-c${x.h?' on':''}">${x.h?'✓ ':''}${VSHORT[x.v]}</span>`).join('');
  const groups=groupSummaryCards(hand,H),counts=new Map(groups.map(g=>[g.card.k,g.count]));
  const tag=c=>{const qty=counts.get(c.k)||1,total=S.have[c.k]||0;return `<span class="rc-t"><span class="dx-v v-${c.v}">${VSHORT[c.v].toUpperCase()}</span>${c._new?'<span class="rc-n">NUEVA</span>':''}${!c._new||qty>1?`<span class="rc-qty">+${qty}</span><span class="rc-total">${total} en tu colección</span>`:''}</span>`};
- const card=c=>`<button type="button" class="rc ${c._new?'nw':'rp'}" data-k="${c.k}" aria-label="Ver ${esc(c.n)}, ${VSHORT[c.v]}${summaryStoryCta(c)?'. '+summaryStoryCta(c):''}"><span class="fx idle r-${c.img?c.r:'comun'}"><img src="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span><b>${esc(c.n)}</b>${summaryStoryCta(c)?`<span class="rc-story-cta">${summaryStoryCta(c)} <span aria-hidden="true">→</span></span>`:''}${tag(c)}</button>`;
+ const card=c=>`<button type="button" class="rc ${c._new?'nw':'rp'}" data-k="${c.k}" aria-label="Ver ${esc(c.n)}, ${VSHORT[c.v]}${summaryStoryCta(c)?'. '+summaryStoryCta(c):''}"><span class="fx idle r-${c.img?c.r:'comun'}"><img src="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span><b>${esc(c.n)}</b>${storyModule(c,'span','rc-story-cta')}${tag(c)}</button>`;
  const rest=groups.filter(g=>g.card.k!==H.k).map(g=>g.card),G={comp:rest.filter(c=>c._comp),dnew:rest.filter(c=>c._new&&!c._comp&&c._dnew),vnew:rest.filter(c=>c._new&&!c._comp&&!c._dnew),rep:rest.filter(c=>!c._new)};
  const sec=(t,L)=>L.length?`<section class="rs-group"><h3>${t}<span>${t==='Repetidas'?L.reduce((n,c)=>n+counts.get(c.k),0):L.length}</span></h3><div class="rg">${L.map(card).join('')}</div></section>`:'';
  const n=dups(),PD=DESIGNS.filter(x=>!x.bx),disc=PD.filter(x=>dState(x).own).length;
@@ -4397,7 +4448,7 @@ function showSum(){$('stack').classList.remove('on');$('stHint').style.display='
   </header>
   <div class="rh dx v-${v}${hasCol(d.id)?'':' neu'}" style="--bg:${dcol(d.id)}">${art}${v==='e'?'<i class="dx-mat holo"></i>':v==='r'?'<i class="dx-mat gold"></i>':''}<div class="dx-fade"></div>
    <button type="button" class="dx-card" data-k="${H.k}" aria-label="Ver ${esc(d.n)}, ${VSHORT[H.v]}${summaryStoryCta(H)?'. '+summaryStoryCta(H):''}"><span class="fx idle r-${H.img?H.r:'comun'}"><img src="${imgOf(H,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span></button>
-   <div class="dx-info"><div class="dx-lab">${lab}</div><h2>${esc(d.n)}</h2>${H._comp?`<div class="rh-vs">${vchips}</div>${counts.get(H.k)>1?tag(H):''}`:tag(H)}${summaryStoryCta(H)?`<button type="button" class="rh-story-cta" data-k="${H.k}" aria-label="${summaryStoryCta(H)} de ${esc(d.n)}">${summaryStoryCta(H)} <span aria-hidden="true">→</span></button>`:''}</div></div>
+   <div class="dx-info"><div class="dx-lab">${lab}</div><h2>${esc(d.n)}</h2>${H._comp?`<div class="rh-vs">${vchips}</div>${counts.get(H.k)>1?tag(H):''}`:tag(H)}${storyModule(H,'button','rh-story-cta')}</div></div>
   <section class="rs-follow" aria-label="Qué sigue después de este sobre">
    <div class="rs-wait" id="sWait" ${packReady()?'hidden':''}>
     <span>PRÓXIMOS 2 SOBRES</span><strong>En <time id="sNextTime">${nextPackCountdown()}</time></strong>
@@ -4417,7 +4468,8 @@ function showSum(){$('stack').classList.remove('on');$('stHint').style.display='
  mountFaceValueLazy(s.querySelector('.rh .dx-card .fx'),H);
  if(entering){s.scrollTop=0;ga('resumen_sobre_visto',{tipo:lastOpenedPack?.kind||'extra',paso:lastOpenedPack?.number||0});showLevelUpIfPending()}
  refreshSummaryActions();
- s.querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>openCard(b.dataset.k,{storyFirst:!!e.target.closest('.rc-story-cta,.rh-story-cta')}));
+ s.querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{const entry=e.target.closest('[data-story-key]');if(entry)openEditorial(hand.find(c=>c.k===entry.dataset.storyKey)||cardFor(entry.dataset.storyKey));else openCard(b.dataset.k)});
+ s.querySelectorAll('.rh-story-cta').forEach(b=>b.onclick=()=>openEditorial(hand.find(c=>c.k===b.dataset.storyKey)||cardFor(b.dataset.storyKey)));
  if($('sTrade'))$('sTrade').onclick=()=>trade(()=>{showSum();$('sOtro').focus({preventScroll:false})});
  $('sOtro').onclick=()=>{syncIn();const more=packReady();ga('resumen_sobre_accion',{accion:more?'abrir_siguiente':'ver_album'});go(more?'pack':'album')};
  $('sAlb').onclick=()=>{syncIn();const more=packReady();ga('resumen_sobre_accion',{accion:more?'ver_album':'volver_menu'});go(more?'album':'home')};
@@ -4485,11 +4537,11 @@ function renderFicha(){const d=DB[fd];if(!d||!dState(d).own)return closeFicha();
  const r=S.rate[d.id];$('fProg').innerHTML=pips(st,0)+`<span><b>${st.got}</b> de ${st.tot} conseguidas</span>`+(r!==undefined?`<span class="rt" style="background:${TC[r]}">${TN[r]}</span>`:'');
  const inLevel=player1View(S.have).eligible.has(d.id);const col=st.vs.filter(x=>x.st==='have'||(inLevel&&x.st==='av'));$('fVers').className='fv n'+col.length;$('fVers').style.setProperty('--n',col.length);
  $('fVers').innerHTML=col.map(x=>{const lb=`<span class="vl"><i class="${x.v}"></i>${VN[x.v]}${x.st==='have'?(x.h>1?`<em>· x${x.h}</em>`:''):'<em>· te falta</em>'}</span>`;
-  return x.st==='have'?`<button class="vc have" data-k="${x.c.k}" aria-label="Ver ${VN[x.v]} en grande"><span class="cv fx idle r-${x.c.img?x.c.r:'comun'}"><img ${x.c.img?'data-icmx-original':'src'}="${imgOf(x.c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span>${lb}</button>`
+  return x.st==='have'?`<button class="vc have" data-k="${x.c.k}" aria-label="Ver ${VN[x.v]} en grande"><span class="cv fx idle r-${x.c.img?x.c.r:'comun'}"><img ${x.c.img?'data-icmx-original':'src'}="${imgOf(x.c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span>${lb}${storyModule(x.c,'span','lab-story-ficha')}</button>`
    :`<div class="vc av"><span class="cv"><svg class="p1-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span>EN SOBRES</span></span>${lb}</div>`}).join('');
  for(const x of col)if(x.st==='have')mountFaceValueLazy($('fVers').querySelector('.vc[data-k="'+x.c.k+'"] .fx'),x.c);
  const soon=st.vs.filter(x=>x.st==='soon');$('fSoon').innerHTML=!inLevel?'Diseño de tu archivo · conservas las variantes obtenidas.':soon.length?'Ilustración en camino:'+soon.map(x=>`<span>${VN[x.v]}</span>`).join(''):''}
-$('fVers').onclick=e=>{const b=e.target.closest('.vc.have');if(b)openCard(b.dataset.k)};
+$('fVers').onclick=e=>{const b=e.target.closest('.vc.have');if(b){if(e.target.closest('[data-story-key]'))openEditorial(cardFor(b.dataset.k));else openCard(b.dataset.k)}};
 function preloadFichaCard(e){const b=e.target.closest('.vc.have');if(b)window.ICMX_CARD_RUNTIME?.preload(CB[b.dataset.k]);}
 for(const type of ['pointerover','pointerdown','focusin'])$('fVers').addEventListener(type,preloadFichaCard);
 $('fClose').onclick=closeFicha;
@@ -4507,7 +4559,7 @@ function openCard(k,options={}){
  zReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
  zk=cc.k;
  $('zName').textContent=cc.n+' · '+VN[cc.v];
- const stxt=storyFor(cc),sn=$('zNarrative');sn.hidden=!stxt;$('zNarrativeKicker').textContent=stxt?storyLabel(cc):'';$('zNarrativeText').textContent=stxt;
+ const stxt=storyFor(cc),sn=$('zNarrative');sn.hidden=!stxt;sn.innerHTML=storyModule(cc);if(stxt)sn.querySelector('button').onclick=()=>openEditorial(cc);
  // Ocultar arte anterior ANTES de asignar el src o abrir el diálogo.
  fx.className='fx is-loading r-'+(cc.img?cc.r:'comun');
  status.textContent='CARGANDO CARTA';
@@ -4546,9 +4598,7 @@ function openCard(k,options={}){
  // Un toque en «Así se diseñó» o «Leer la anécdota» lleva al relato directamente.
  if(storyFirst)requestAnimationFrame(()=>{
   if(token!==zLoadToken||!zoom.open)return;
-  const narrative=$('zNarrative');
-  narrative.scrollIntoView({block:'start',behavior:'auto'});
-  narrative.focus({preventScroll:true});
+  openEditorial(cc);
  });
  // La carga de la carta se inicia antes de solicitar el ranking.
 }
@@ -4573,7 +4623,10 @@ $('zRate').onclick=e=>{
  if(cur==='album')renderAlbum();if(cur==='tier')renderTier();
  const current=$('zRate').querySelector('[data-r="'+r+'"]');if(current)current.focus({preventScroll:true});
 };
- $('zClose').onclick=()=>$('zoom').close();
+ $('labStoryClose').onclick=$('labStoryDone').onclick=()=>$('labStoryReader').close();
+$('labStoryReader').addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
+$('labStoryReader').addEventListener('close',()=>{const back=storyReturn;storyReturn=null;if(back?.isConnected)back.focus({preventScroll:true})});
+$('zClose').onclick=()=>$('zoom').close();
 function closeZoomByCard(){if($('zoom').open)$('zoom').close()}
 $('zFx').addEventListener('click',closeZoomByCard);
 $('zFx').addEventListener('keydown',e=>{
