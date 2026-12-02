@@ -2998,7 +2998,7 @@ function openEditorial(c){
  if(!dlg.open)dlg.showModal();
  $('editorialStoryScroll').scrollTop=0;
  // Most designs already have a generated background; do not read pixels on navigation.
- if(!hasCol(c.d)){
+ if(!(AUTO_BG_COLORS[c.d]||ART_BG_GENERATED[c.d]||RBG[c.d]||ICOL[c.d])){
   art.onload=()=>{if(!dlg.open||art.getAttribute('src')!==src)return;const col=bgFromArtwork(art);if(col){AUTO_BG_COLORS[c.d]=col;dlg.style.setProperty('--story-bg',col)}};
  }
  if(art.getAttribute('src')!==src)art.src=src;
@@ -4464,7 +4464,7 @@ function reconcileAlbumGrid(rows){
  const desired=new Set(rows.map(row=>row.key));
  const discard=node=>{
   const fx=node.querySelector('.fx');
-  if(fx){faceCardObserver?.unobserve(fx);pendingFaceCards.delete(fx)}
+  if(fx){faceCardObserver?.unobserve(fx);pendingFaceCards.delete(fx);window.ICMX_CARD_RUNTIME?.reset(fx);ngClearFace(fx)}
   node.remove();
  };
  for(const node of [...grid.children])if(!desired.has(node.dataset.albumKey))discard(node);
@@ -4488,6 +4488,7 @@ function reconcileAlbumGrid(rows){
  }
 }
 function renderAlbum(){
+ if(!fd&&!$('zoom').open&&!$('editorialStoryReader').open)albumRefreshPending=false;
  document.querySelector('#album .vt').textContent='Álbum';
  $('album').classList.remove('ng-collection');
  $('pTabs').hidden=false;
@@ -4533,6 +4534,11 @@ function renderFicha(){const d=ngDesign(fd);if(!d||!albumDesignState(d).own)retu
   for(const fx of vers.querySelectorAll('.fx')){faceCardObserver?.unobserve(fx);pendingFaceCards.delete(fx);window.ICMX_CARD_RUNTIME?.reset(fx);ngClearFace(fx)}
   setAlbumMarkup(vers,variants);
   for(const x of col)if(x.st==='have')mountFaceValueLazy(vers.querySelector('.vc[data-k="'+x.c.k+'"] .fx'),x.c);
+ }else{
+  for(const x of col)if(x.st==='have'&&!x.c.ng){
+   const fx=vers.querySelector('.vc[data-k="'+x.c.k+'"] .fx');
+   if(fx?.dataset.icmxDynamic)window.ICMX_CARD_RUNTIME?.mount(fx,x.c,updateCardValueUI(x.c));
+  }
  }
  const soon=st.vs.filter(x=>x.st==='soon');$('fSoon').innerHTML=!inLevel?'Diseño de tu archivo · conservas las variantes obtenidas.':soon.length?'Ilustración en camino:'+soon.map(x=>`<span>${VN[x.v]}</span>`).join(''):''}
 $('fVers').onclick=e=>{const b=e.target.closest('.vc.have');if(b){if(e.target.closest('[data-story-key]'))openEditorial(cardFor(b.dataset.k));else openCard(b.dataset.k)}};
