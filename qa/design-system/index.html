@@ -3710,6 +3710,7 @@ document.addEventListener('keydown',e=>{
 let cur='home',labHomePreview=null;
 const homePackReady=()=>labHomePreview?labHomePreview.ready:packReady();
 function go(id){
+ if(cur==='pack'&&id!=='pack')cancelLabPackTransition();
  if(id!=='pack')stopRevealSfx();
  if(id!=='home')labHomePreview=null;
  if(id!=='profile'&&$('profile')?.classList.contains('account-focus')){
@@ -3990,7 +3991,7 @@ function setPackPresentation(kind='standard'){
  img.alt=PACK_PRESENTATIONS[active].label;
  return active;
 }
-function resetPack(){stopRevealSfx();pendingLevelUp=false;setPackPresentation('standard');$('disc').classList.remove('on');$('leak').className='leak';{const t=new Date();$('pkMeta').textContent='5 cartas · '+t.getDate()+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][t.getMonth()]}{const F=FA;const d=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);const a=$('pkArt');if(a&&F.length)a.style.backgroundImage=`url(fa/${F[d%F.length].fk.slice(2)}.webp?v=${IMGV})`}const e=$('env');e.style.display='flex';e.classList.remove('cut');$('cutp').style.width='0';$('hand').style.display='';
+function resetPack(){cancelLabPackTransition();stopRevealSfx();pendingLevelUp=false;setPackPresentation('standard');$('disc').classList.remove('on');$('leak').className='leak';{const t=new Date();$('pkMeta').textContent='5 cartas · '+t.getDate()+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][t.getMonth()]}{const F=FA;const d=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);const a=$('pkArt');if(a&&F.length)a.style.backgroundImage=`url(fa/${F[d%F.length].fk.slice(2)}.webp?v=${IMGV})`}const e=$('env');e.style.display='flex';e.classList.remove('cut');$('cutp').style.width='0';$('hand').style.display='';
  $('stack').classList.remove('on');$('sum').classList.remove('on');$('stHint').style.display='none';$('openBtn').style.visibility='visible'}
 let tx=null;
 $('tearZone').addEventListener('pointerdown',e=>{tx=e.clientX;$('hand').style.display='none';try{$('tearZone').setPointerCapture(e.pointerId)}catch(_){}});
@@ -4001,6 +4002,9 @@ $('openBtn').onclick=openPack;
 /* abrir sobre: en un solo bloque, dentro del candado, se adopta lo guardado, se revisa que haya sobre,
    se suman las cartas, se gasta el sobre y se guarda. La animación empieza después. */
 let opening=false,serverPackBusy=false;
+let labPackAnimationTimer=0,labPackUnlockTimer=0;
+function cancelLabPackTransition(){clearTimeout(labPackAnimationTimer);clearTimeout(labPackUnlockTimer);labPackAnimationTimer=0;labPackUnlockTimer=0;opening=false;}
+function scheduleLabPackReveal(delay){clearTimeout(labPackAnimationTimer);labPackAnimationTimer=setTimeout(()=>{labPackAnimationTimer=0;if(cur!=='pack')return;$('env').style.display='none';buildStack()},delay);}
 function openServerPack(){
  if(opening||serverPackBusy)return;
  serverPackBusy=true;clearTimeout(hintT);
@@ -4048,7 +4052,7 @@ function openServerPack(){
   setTimeout(()=>opening=false,900);$('env').classList.add('cut');
   const bv=hand.reduce((a,c)=>VORD[c.v]<VORD[a]?c.v:a,'b');
   leak(bv);idx=0;
-  setTimeout(()=>{$('env').style.display='none';buildStack()},bv==='b'?450:1000);
+  scheduleLabPackReveal(bv==='b'?450:1000);
  }).catch(()=>{
   serverPackBusy=false;
   toast('SIN RESPUESTA DEL SERVIDOR<br>REINTENTA SIN DUPLICAR');
@@ -4084,7 +4088,7 @@ function openPack(){
   ga('abrir_sobre',{tipo:p.welcome?'bienvenida':p.daily?'diario':p.extra?'extra':'prueba',primero:fp0?1:0});
   hand.forEach(c=>ga('carta_obtenida',{diseno:c.d,rareza:VC[c.v],nueva:c._new?1:0}));
   {const u1=uniq();GOALS.forEach(g=>{if(u0<g[0]&&u1>=g[0])ga('hito',{hito:g[1],cartas:u1})})}
-  setTimeout(()=>opening=false,900);$('env').classList.add('cut');const bv=hand.reduce((a,c)=>VORD[c.v]<VORD[a]?c.v:a,'b');leak(bv);idx=0;setTimeout(()=>{$('env').style.display='none';buildStack()},bv==='b'?450:1000)})}
+  clearTimeout(labPackUnlockTimer);labPackUnlockTimer=setTimeout(()=>{labPackUnlockTimer=0;opening=false},900);$('env').classList.add('cut');const bv=hand.reduce((a,c)=>VORD[c.v]<VORD[a]?c.v:a,'b');leak(bv);idx=0;scheduleLabPackReveal(bv==='b'?450:1000)})}
 /* ===== DESCUBRIMIENTO: una carta a la vez; la playera original es el escenario, la carta la complementa =====
    Cada caso tiene su respuesta: diseño nuevo, versión nueva de un diseño que ya tenías, repetida (útil para canje),
    versión especial (sale boca abajo) y colección completada (solo diseños con 2+ versiones disponibles). */
