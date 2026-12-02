@@ -70,25 +70,35 @@ function decorate(node,variant){
 // ── Giroscopio ──
 let base=null,tx=.5,ty=.5,cx=.5,cy=.5,running=false,listening=false;
 function onOrientation(e){
-  if(e.gamma==null)return;
+  if(e.gamma==null||document.hidden||document.getElementById('editorialStoryReader')?.open)return;
   if(!base)base={b:e.beta,g:e.gamma};
   tx=Math.min(1,Math.max(0,.5+(e.gamma-base.g)/50));
   ty=Math.min(1,Math.max(0,.5+(e.beta-base.b)/50));
   if(!running){running=true;requestAnimationFrame(loop);}
 }
 function visibleCards(){
-  const live=[...cards].filter(n=>n.isConnected);
-  const onScreen=live.filter(n=>{const r=n.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;});
+  const reader=document.getElementById('editorialStoryReader');
+  const zoom=document.getElementById('zoom');
+  const ficha=document.getElementById('ficha');
+  const foreground=reader?.open?reader:zoom?.open?zoom:ficha?.classList.contains('on')?ficha:null;
+  const live=[];
+  for(const n of cards){
+    if(!n.isConnected){cards.delete(n);if(pointerCard===n)pointerCard=null;continue;}
+    if(!foreground||foreground.contains(n))live.push(n);
+  }
+  const onScreen=live.filter(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;});
   if(innerWidth>700)return onScreen;
   let best=null,d=1e9;const mid=innerWidth/2;
   for(const n of onScreen){const r=n.getBoundingClientRect(),dd=Math.abs(r.left+r.width/2-mid);if(dd<d){d=dd;best=n;}}
   return best?[best]:[];
 }
 function loop(){
+  if(document.hidden||document.getElementById('editorialStoryReader')?.open){running=false;return;}
   cx+=(tx-cx)*.12;cy+=(ty-cy)*.12;
-  const v=visibleCards();
-  for(const n of cards){if(n===pointerCard)continue;if(v.includes(n))setLight(n,cx,cy);else if(n.style.animation==='none')clearLight(n);}
-  requestAnimationFrame(loop);
+  const v=new Set(visibleCards());
+  for(const n of cards){if(n===pointerCard&&v.has(n))continue;if(v.has(n))setLight(n,cx,cy);else if(n.style.animation==='none')clearLight(n);}
+  if(Math.abs(tx-cx)>.003||Math.abs(ty-cy)>.003)requestAnimationFrame(loop);
+  else running=false;
 }
 function listen(){if(listening)return;listening=true;addEventListener('deviceorientation',onOrientation);}
 function needsPermission(){
