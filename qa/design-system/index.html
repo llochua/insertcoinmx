@@ -2442,6 +2442,18 @@ button.lab-story:focus-visible{outline:2px solid #fff;outline-offset:3px}
  #labStoryName{grid-column:2;grid-row:1;margin:0 0 20px}
  #labStoryText{grid-column:2;grid-row:2;font-size:clamp(16px,1.6vw,20px)}
 }
+</style><style id="lab-detail-rating-priority">
+#zoom #zFx{width:min(100%,600px,max(184px,calc((100dvh - 220px)*480/670)))!important}
+#zoom .z-return-hint{margin:0 0 2px;opacity:.7}
+#zoom #zVoting{width:min(100%,440px);padding:8px 0 0;margin:0 auto;gap:9px}
+#zoom .z-rate-title{font:800 clamp(17px,4.4vw,20px)/1.25 AV,system-ui,sans-serif;color:#fff}
+#zoom #zRate{width:min(100%,360px);gap:9px}
+#zoom #zRate .rb.zr-emoji{height:56px;min-height:56px;border-radius:12px!important;font-size:30px!important;background:#ffffff0b;border-color:#ffffff40!important}
+#zoom #zRate .rb.zr-emoji.on{background:#ffd40022!important;border-color:#ffd400!important}
+#zoom #zDesignPopularity{margin:0 auto 10px}
+#zoom .lab-story-detail{border-top:1px solid #ffffff26;padding-top:14px;margin-top:0}
+#zoom .lab-reveal-odds{font-size:11px;opacity:.8}
+@media(max-height:540px){#zoom #zFx{width:min(100%,320px,max(150px,calc((100dvh - 185px)*480/670)))!important}#zoom #zRate .rb.zr-emoji{height:48px;min-height:48px}}
 </style></head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
@@ -2716,11 +2728,10 @@ button.lab-story:focus-visible{outline:2px solid #fff;outline-offset:3px}
  <header class="z-bar"><h2 id="zName"></h2><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button><button type="button" class="ic-close" id="zClose" aria-label="Cerrar vista ampliada" title="Cerrar vista ampliada" autofocus><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M7.5 10.5h6M16 16l5 5"/></svg></button></header>
  <div class="fx idle" id="zFx" role="button" tabindex="0" aria-label="Tocar carta para regresar" title="Tocar para regresar"><img id="zImg" alt=""><i class="foil"></i><i class="glare"></i><span class="z-load" id="zLoad" role="status" aria-live="polite"></span></div>
  <p class="z-return-hint" aria-hidden="true">TOCA LA CARTA PARA VOLVER</p>
+ <div id="zVoting" hidden><p class="z-rate-title">¿Qué te parece este diseño?</p><div id="zRate" role="group" aria-label="Califica este diseño con una reacción"></div><p id="zLikeStatus" role="status" aria-live="polite"></p></div>
+ <section id="zDesignPopularity" class="icmx-pop-panel" aria-label="Popularidad global"></section>
  <section id="zNarrative" class="lab-story-detail" hidden></section>
  <p id="labRevealOdds" class="lab-reveal-odds" hidden></p>
- <div id="zVoting" hidden><p class="z-rate-title">¿Qué te parece este diseño?</p><div id="zRate" role="group" aria-label="Califica este diseño con una reacción"></div><p id="zLikeStatus" role="status" aria-live="polite"></p></div>
- 
- <section id="zDesignPopularity" class="icmx-pop-panel" aria-label="Popularidad global"></section>
 </dialog>
 <dialog id="labStoryReader" aria-labelledby="labStoryName"><header class="lab-reader-head"><span id="labStoryKicker"></span><button type="button" id="labStoryClose" aria-label="Cerrar lectura">×</button></header><div id="labStoryScroll"><figure><img id="labStoryArt" alt=""></figure><h2 id="labStoryName"></h2><p id="labStoryText"></p></div><footer><button id="labStoryDone" type="button">Volver a la carta</button></footer></dialog>
 <div class="toast" id="toast"></div>
