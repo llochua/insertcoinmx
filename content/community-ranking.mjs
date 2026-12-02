@@ -13,7 +13,7 @@ export function createCommunityRanking({request,historyRequest=null,onChange=()=
   get state(){return state},
   get(id){return state.rows.find(row=>row.id===id)||null},
   async refresh(force=false){
-   if(active){if(!force)return active;await active;}
+   while(active){if(!force)return active;await active;}
    if(!force&&['ready','disabled'].includes(state.status)&&Date.now()-refreshedAt<TTL)return state;
    const seq=++sequence;
    if(state.status!=='ready')publish({...state,status:'loading'});
