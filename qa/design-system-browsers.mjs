@@ -321,6 +321,80 @@ try{
    await page.waitForFunction(()=>!document.getElementById('zoom').open);
   }
   console.log('OK: production Zoom in LAB '+width+'px; no legacy downloads');
+
+  // Reacciones V2: fixture local, sin consumir sobres ni consultar el servidor.
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const rules=await page.evaluate(()=>{
+   const a=CB['arcade_b'],b=CB['booit_b'],full=CB['sonic_f'];
+   const cards=[{...a,_new:false},b,full,{...a,ng:true}];
+   return {
+    threshold:choosePackRating(cards,{},false,()=>.30),
+    repeat:choosePackRating(cards,{[b.d]:0},false,()=>0),
+    rated:choosePackRating(cards,{[a.d]:0,[b.d]:3},true,()=>0),
+    full:choosePackRating([full],{},true,()=>0)
+   };
+  });
+  assert.deepEqual(rules,{threshold:-1,repeat:0,rated:-1,full:-1});
+  await page.evaluate(()=>{
+   delete S.rate.arcade;save();
+   hand=[{...CB.arcade_b,_new:false,_dnew:false,_comp:false,_doneB:true},{...CB.booit_b,_new:false,_dnew:false,_comp:false,_doneB:true}];
+   labForceRating=true;buildStack();
+  });
+  assert.equal(await page.locator('#dcNext').isDisabled(),true,'Pausa de lectura inicial');
+  const originalArt=await page.locator('#disc .dx-art').evaluate(el=>({top:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight,left:el.offsetLeft}));
+  await page.locator('#dcRatePanel').waitFor({state:'visible'});
+  assert.equal(await page.locator('#dcRatePanel button').count(),4);
+  const state=await page.evaluate(()=>{
+   const D=document.getElementById('disc'),art=D.querySelector('.dx-art'),panel=D.querySelector('#dcRatePanel'),ink=getComputedStyle(D).getPropertyValue('--rate-ink').trim();
+   return {art:{top:art.offsetTop,width:art.offsetWidth,height:art.offsetHeight,left:art.offsetLeft},hidden:getComputedStyle(D.querySelector('.dx-info')).display==='none'&&getComputedStyle(D.querySelector('.dx-card')).display==='none',colors:[...panel.querySelectorAll('button')].map(b=>getComputedStyle(b).color),ink,background:getComputedStyle(panel).backgroundColor};
+  });
+  assert.deepEqual(state.art,originalArt,'El arte conserva tamaño y posición');
+  assert.equal(state.hidden,true,'Sustituye datos y miniatura, no agrega otra fila');
+  assert.equal(state.background,'rgba(0, 0, 0, 0)');
+  assert.deepEqual(state.colors,Array(4).fill(state.ink==='#242230'?'rgb(36, 34, 48)':'rgb(242, 239, 247)'));
+  await page.screenshot({path:'qa/screenshots/ui-lab-reactions-'+width+'.png'});
+  const reaction=await page.locator('#dcRatePanel [data-r="1"]').evaluate(b=>{
+   b.click();const shade=b.querySelector('.shade');
+   return {pressed:b.getAttribute('aria-pressed'),color:getComputedStyle(b).color,animation:getComputedStyle(shade).animationName,active:shade.getAnimations().some(a=>a.animationName==='icRateLike')};
+  });
+  assert.deepEqual(reaction,{pressed:'true',color:'rgb(97, 217, 174)',animation:'icRateLike',active:true});
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),1);
+  await page.waitForTimeout(1000);
+  assert.equal(await page.locator('#dcRatePanel .ic-rate-status').textContent(),'Añadido a tu Tier');
+  assert.equal(await page.locator('#dcRatePanel [data-r="1"]').getAttribute('aria-pressed'),'true');
+  // La selección sigue siendo editable hasta cambiar de carta.
+  await page.locator('#dcRatePanel [data-r="3"]').click();
+  assert.equal(await page.locator('#dcRatePanel [data-r="3"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#dcRatePanel [data-r="1"]').getAttribute('aria-pressed'),'false');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),3);
+  await page.locator('#dcRatePanel [data-r="3"]').click();
+  assert.equal(await page.locator('#dcRatePanel [aria-pressed="true"]').count(),0);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),undefined);
+  await page.locator('#dcRatePanel [data-r="0"]').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),0);
+  await page.waitForFunction(()=>!document.getElementById('dcNext').disabled);
+  const invitationCount=await page.evaluate(()=>ratingLabMetrics.invitaciones);
+  await page.locator('#dcNext').click();
+  assert.equal(await page.locator('#dcRatePanel').count(),0,'no invita en una segunda carta');
+  await page.locator('#dcPrev').click();
+  await page.locator('#dcRatePanel').waitFor({state:'visible'});
+  assert.equal(await page.locator('#dcRatePanel [data-r="0"]').getAttribute('aria-pressed'),'true','conserva voto al regresar');
+  assert.equal(await page.evaluate(()=>ratingLabMetrics.invitaciones),invitationCount,'no duplica medición');
+  await page.locator('#dcRatePanel [data-r="2"]').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),2,'puede cambiar voto al regresar');
+  assert.equal(await page.locator('#dcNext').isEnabled(),true,'no repetir pausa al regresar');
+  await page.evaluate(()=>{
+   delete S.rate.booit;save();
+   hand=[{...CB.booit_b,_new:false,_dnew:false,_comp:false,_doneB:true}];
+   labForceRating=true;buildStack();
+  });
+  await page.locator('#dcRatePanel').waitFor({state:'visible'});
+  await page.locator('#dcNext').click();
+  assert.equal(await page.evaluate(()=>S.rate.booit),undefined,'continuar sin votar');
+  assert.equal(await page.locator('#sum.on').count(),1);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  console.log('✓ Reacciones V2: Base elegible, arte estable, animación efectiva, confirmación persistente y omisión sin bloqueo');
+
   assert.equal(storage.live,sentinel,'real save is unchanged');
   assert.equal(storage.liveHandle,'real_guest','real handle untouched');
   assert.equal(storage.liveRanking,'SENTINEL_REAL_RANKING','real ranking untouched');
