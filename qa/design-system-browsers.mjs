@@ -340,24 +340,27 @@ try{
    hand=[{...CB.arcade_b,_new:false,_dnew:false,_comp:false,_doneB:true}];
    labForceRating=true;buildStack();
   });
+  const originalArt=await page.locator('#disc .dx-art').evaluate(el=>({top:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight,left:el.offsetLeft}));
   await page.locator('#dcRatePanel').waitFor({state:'visible'});
   assert.equal(await page.locator('#dcRatePanel button').count(),4);
-  assert.deepEqual(await page.locator('#dcRatePanel button').evaluateAll(bs=>bs.map(b=>getComputedStyle(b).color)),Array(4).fill('rgb(242, 239, 247)'));
-  await page.waitForFunction(()=>{
-   const art=document.querySelector('#disc .dx-art'),footer=document.querySelector('#disc .lab-reveal-panel');
-   return art.getBoundingClientRect().bottom<=footer.getBoundingClientRect().top+1;
+  const state=await page.evaluate(()=>{
+   const D=document.getElementById('disc'),art=D.querySelector('.dx-art'),panel=D.querySelector('#dcRatePanel'),ink=getComputedStyle(D).getPropertyValue('--rate-ink').trim();
+   return {art:{top:art.offsetTop,width:art.offsetWidth,height:art.offsetHeight,left:art.offsetLeft},hidden:getComputedStyle(D.querySelector('.dx-info')).display==='none'&&getComputedStyle(D.querySelector('.dx-card')).display==='none',colors:[...panel.querySelectorAll('button')].map(b=>getComputedStyle(b).color),ink,background:getComputedStyle(panel).backgroundColor};
   });
+  assert.deepEqual(state.art,originalArt,'El arte conserva tamaño y posición');
+  assert.equal(state.hidden,true,'Sustituye datos y miniatura, no agrega otra fila');
+  assert.equal(state.background,'rgba(0, 0, 0, 0)');
+  assert.deepEqual(state.colors,Array(4).fill(state.ink==='#242230'?'rgb(36, 34, 48)':'rgb(242, 239, 247)'));
   await page.screenshot({path:'qa/screenshots/ui-lab-reactions-'+width+'.png'});
   const reaction=await page.locator('#dcRatePanel [data-r="1"]').evaluate(b=>{
-   b.click();
-   const shade=b.querySelector('.shade');
+   b.click();const shade=b.querySelector('.shade');
    return {pressed:b.getAttribute('aria-pressed'),color:getComputedStyle(b).color,animation:getComputedStyle(shade).animationName,active:shade.getAnimations().some(a=>a.animationName==='icRateLike')};
   });
   assert.deepEqual(reaction,{pressed:'true',color:'rgb(97, 217, 174)',animation:'icRateLike',active:true});
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),1);
-  assert.equal(await page.locator('#dcNext').isEnabled(),true);
-  await page.locator('#dcRatePanel').waitFor({state:'detached',timeout:3000});
-  assert.equal(await page.locator('#disc.has-pack-rating').count(),0);
+  await page.waitForTimeout(1000);
+  assert.equal(await page.locator('#dcRatePanel .ic-rate-status').textContent(),'Añadido a tu Tier');
+  assert.equal(await page.locator('#dcRatePanel [data-r="1"]').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('#dcNext').isEnabled(),true,'continuar después de calificar');
   await page.evaluate(()=>showCard());
   assert.equal(await page.locator('#dcRatePanel').count(),0,'no repetir invitación');
@@ -371,7 +374,7 @@ try{
   assert.equal(await page.evaluate(()=>S.rate.booit),undefined,'continuar sin votar');
   assert.equal(await page.locator('#sum.on').count(),1);
   await page.emulateMedia({reducedMotion:'reduce'});
-  console.log('✓ Reacciones V2: Base elegible, sin superposición, animación efectiva, cierre y omisión sin bloqueo');
+  console.log('✓ Reacciones V2: Base elegible, arte estable, animación efectiva, confirmación persistente y omisión sin bloqueo');
 
   assert.equal(storage.live,sentinel,'real save is unchanged');
   assert.equal(storage.liveHandle,'real_guest','real handle untouched');
