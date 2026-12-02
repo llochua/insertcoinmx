@@ -3156,6 +3156,8 @@ const TRADE_COST=15;
 const dups=()=>Object.values(S.have).reduce((a,n)=>a+Math.max(0,n-1),0);
 let communityValueEngine=null;
  let communityRanking=null;
+ let communityInitialRequested=false;
+ function ensureCommunityData(){if(!communityRanking||communityInitialRequested)return;communityInitialRequested=true;if(communityRanking.state.status==='idle')communityRanking.refresh()}
  let playerRanking=null;
  let communityWrites=Promise.resolve();
  function communityVote(id,channel,value){
@@ -3529,7 +3531,7 @@ function go(id){
   $('profileAccountPanel').hidden=true;
   $('profileWelcome').hidden=false;
  }
- if(id==='pack')syncIn();if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}$('album').querySelector('.p1-scroll').scrollTop=0}if(id==='pack'){resetPack();if(ngPack&&!ngRemoteForIdentity())ngRefresh(true);}else if(id==='torneo')startTorneo();else refresh();musicForScreen();if(id==='scores'){communityRanking?.refresh();playerRanking?.refresh()}}
+ if(id==='pack')syncIn();if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}$('album').querySelector('.p1-scroll').scrollTop=0}if(id==='pack'){resetPack();if(ngPack&&!ngRemoteForIdentity())ngRefresh(true);}else if(id==='torneo')startTorneo();else refresh();musicForScreen();if(id==='scores'){communityRanking?.refresh();playerRanking?.refresh()}else if(id==='album'||id==='pack')ensureCommunityData()}
 /* los datos de la comunidad llegan en vivo: solo repintar pantallas pasivas, nunca reiniciar el sobre ni el torneo ni un arrastre */
 function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySelector('.chip.ghost'))return;({home:renderHome,album:renderAlbum,tier:renderTier,scores:renderScores,profile:renderProfile}[cur]||(()=>{}))()}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){beep(880);go(g.dataset.go)}const b=e.target.closest('[data-home]');if(b){beep(440);if(uxPackInProgress())uxConfirmPackExit();else go('home')}});
@@ -5651,7 +5653,7 @@ window.addEventListener('online',()=>{if(!document.hidden){clearTimeout(ngWakeTi
 
 /* ---------- arranque ---------- */
 // Popularidad: filas informativas, sin navegación.
- Promise.all([import('./content/community-ranking.mjs?v=20261202-cache'),import('./content/auth-account.js?v=20261130rank'),import('./content/player-ranking.mjs?v=20261202-cache')]).then(([mod,auth,players])=>{
+ Promise.all([import('./content/community-ranking.mjs?v=20261202-cache2'),import('./content/auth-account.js?v=20261130rank'),import('./content/player-ranking.mjs?v=20261202-cache')]).then(([mod,auth,players])=>{
   playerRanking=players.createPlayerRanking({request:globalThis.icmxCommunityRequest,onChange:()=>{if(cur==='scores')renderScores();if(cur==='home'||cur==='title')refresh()}});
   playerRanking.refresh();
   communityRanking=mod.createCommunityRanking({request:globalThis.icmxCommunityRequest,historyRequest:()=>globalThis.icmxCommunityRequest('icmx_popularity_history'),onChange:()=>{
@@ -5665,8 +5667,8 @@ window.addEventListener('online',()=>{if(!document.hidden){clearTimeout(ngWakeTi
    if(zooming&&!reading&&CB[zk]){if($('zFx').dataset.icmxDynamic)window.ICMX_CARD_RUNTIME?.mount($('zFx'),CB[zk],updateCardValueUI(CB[zk]));zGo()}
    if(cur==='pack'&&$('disc').classList.contains('on')&&hand[idx])mountFaceValue($('disc').querySelector('.rh .dx-card .fx'),hand[idx]);
   }});
-  // Load community data once, outside album/detail navigation. Subsequent reads only from records or writes.
- communityRanking.refresh();
+  // Load popularity only once when it is actually needed, not on the profile or idle menu.
+ if(['scores','album','pack'].includes(cur)||$('zoom').open)ensureCommunityData();
  }).catch(()=>{});
  import('./content/community-value.mjs?v=20261130rank').then(mod=>{
  communityValueEngine=mod;
