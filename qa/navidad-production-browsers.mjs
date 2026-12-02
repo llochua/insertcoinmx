@@ -165,6 +165,8 @@ const server=createServer(async(req,res)=>{
 const SDK_STUB=String.raw`
 export function createClient(){
  const uid=()=>localStorage.getItem('icmx-qa-user');
+ const identity=()=>({icmx_initials:'QAT',icmx_handle:uid().replaceAll('-','_')});
+ const player=()=>uid()?{id:uid(),email:'qa@example.invalid',user_metadata:identity()}:null;
  const offline=()=>window.__qaCloudOffline===true;
  const fetchJSON=async(url,opts)=>{
   if(offline())throw Error('offline');
@@ -174,15 +176,15 @@ export function createClient(){
  };
  return {
   auth:{
-   async getUser(){return {data:{user:uid()?{id:uid(),email:'qa@example.invalid'}:null},error:null}},
-   async getSession(){return {data:{session:uid()?{user:{id:uid()}}:null},error:null}},
+   async getUser(){return {data:{user:player()},error:null}},
+   async getSession(){return {data:{session:uid()?{user:player()}:null},error:null}},
    onAuthStateChange(callback){
-    Promise.resolve().then(()=>callback('INITIAL_SESSION',uid()?{user:{id:uid()}}:null));
+    Promise.resolve().then(()=>callback('INITIAL_SESSION',uid()?{user:player()}:null));
     return {data:{subscription:{unsubscribe(){}}}};
    }
   },
   from(table){
-   if(table==='player_profiles')return {select(){return this},eq(){return this},async maybeSingle(){return {data:null,error:null}}};
+   if(table==='player_profiles')return {select(){return this},eq(){return this},async maybeSingle(){return {data:{public_handle:identity().icmx_handle,is_public:true},error:null}}};
    if(table!=='player_snapshots')throw Error('Unexpected table');
    return {
     select(){return this},
@@ -252,6 +254,7 @@ async function run(){
   const A=await device(USER,baseState()),B=await device(USER,baseState()),C=await device(OTHER,null);
   for(const d of [A,B,C]){
    await d.page.waitForFunction(()=>typeof ngCollection!=='undefined'&&!!ngCollection&&!!cloudSync?.navidadIdentity?.());
+   await d.page.waitForFunction(()=>!!globalThis.icmxAccountIdentity?.handle&&!needsEntryAccess());
    await d.page.evaluate(()=>ngRefresh(true));
    await d.page.waitForFunction(()=>!!ngRemote&&ngRemote.uid===cloudSync.navidadIdentity());
   }
@@ -301,6 +304,7 @@ async function run(){
   // Regression: unchanged polls must preserve the actual album DOM, not just its HTML.
   for(const d of [A,B,C]){
    await d.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('album')});
+   assert.equal(await d.page.evaluate(()=>cur),'album','Authenticated fixture could not enter album');
    await d.page.waitForFunction(()=>!ngFetching&&$('grid').children.length>0);
    const stable=await d.page.evaluate(async()=>{
     await ngRefresh(true);
