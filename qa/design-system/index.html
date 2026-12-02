@@ -2457,6 +2457,16 @@ button.lab-story:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #zoom .lab-story-detail{border-top:1px solid #ffffff26;padding-top:14px;margin-top:0}
 #zoom .lab-reveal-odds{font-size:11px;opacity:.8}
 @media(max-height:540px){#zoom #zFx{width:min(100%,320px,max(150px,calc((100dvh - 185px)*480/670)))!important}#zoom #zRate .rb.zr-emoji{height:48px;min-height:48px}}
+</style><style id="album-navigation-performance">
+/* Keep the approved artwork/layout; only animate the foreground. */
+body:has(#ficha.on,#zoom[open],#labStoryReader[open]) #grid .fx,
+body:has(#ficha.on,#zoom[open],#labStoryReader[open]) #grid .fx *,
+body:has(#zoom[open],#labStoryReader[open]) #fVers .fx,
+body:has(#zoom[open],#labStoryReader[open]) #fVers .fx *,
+body:has(#labStoryReader[open]) #zFx,
+body:has(#labStoryReader[open]) #zFx *,
+body:has(#labStoryReader[open]) #disc *{animation-play-state:paused!important}
+body:has(#labStoryReader[open]) #zoom{visibility:hidden}
 </style></head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
@@ -3263,12 +3273,22 @@ function openEditorial(c){
  if(!storyFor(c))return;const dlg=$('labStoryReader');storyReturn=document.activeElement;
  dlg.dataset.variant=c.v;$('labStoryKicker').textContent=storyTitle(c);$('labStoryName').textContent=c.n||DB[c.d]?.n||'';
  $('labStoryText').textContent=storyFor(c);
- const art=$('labStoryArt'),src=artOf(c.d);dlg.style.setProperty('--story-bg',dcol(c.d));
- art.onload=()=>{if(art.getAttribute('src')!==src)return;const col=bgFromArtwork(art);if(col)dlg.style.setProperty('--story-bg',col)};
- art.src=src;art.alt='Diseño original de '+(c.n||DB[c.d]?.n||'');if(art.complete&&art.naturalWidth)art.onload();
+ const art=$('labStoryArt'),src=artOf(c.d);
+ dlg.style.setProperty('--story-bg',dcol(c.d));
+ art.onload=null;art.decoding='async';
+ if(art.getAttribute('src')!==src)art.removeAttribute('src');
+ art.alt='Diseño original de '+(c.n||DB[c.d]?.n||'');
+ if(!dlg.open)dlg.showModal();
+ $('labStoryScroll').scrollTop=0;
+ // Most designs already have a generated background; do not read pixels on navigation.
+ if(!(AUTO_BG_COLORS[c.d]||ART_BG_GENERATED[c.d]||RBG[c.d]||ICOL[c.d])){
+  art.onload=()=>{if(!dlg.open||art.getAttribute('src')!==src)return;const col=bgFromArtwork(art);if(col){AUTO_BG_COLORS[c.d]=col;dlg.style.setProperty('--story-bg',col)}};
+ }
+ if(art.getAttribute('src')!==src)art.src=src;
+ else if(art.onload&&art.complete&&art.naturalWidth)art.onload();
  storyRead.add(c.k);try{localStorage.setItem(storyReadKey,JSON.stringify([...storyRead]))}catch(e){}
  document.querySelectorAll('[data-story-key]').forEach(el=>{if(el.dataset.storyKey===c.k){el.classList.remove('is-unread','is-new');const label=el.querySelector('small');if(label)label.textContent='Volver a leer'}});
- if(!dlg.open)dlg.showModal();$('labStoryScroll').scrollTop=0;$('labStoryClose').focus({preventScroll:true});
+ $('labStoryClose').focus({preventScroll:true});
 }
 /* Habilidad y frase aprobadas del Drive; solo en la versión Base. */
 const baseHtml=c=>{
@@ -4472,9 +4492,19 @@ function fxAim(fx,x,y){
   fx._holoX=fx._holoY=null;
  },2500)
 }
-document.addEventListener('pointermove',e=>{const fx=e.target.closest&&e.target.closest('.fx');if(!fx)return;const r=fx.getBoundingClientRect();fxAim(fx,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:true});
-document.addEventListener('touchmove',e=>{const p=e.touches[0];if(!p)return;const el=document.elementFromPoint(p.clientX,p.clientY);const fx=el&&el.closest&&el.closest('.fx');if(!fx)return;const r=fx.getBoundingClientRect();fxAim(fx,Math.min(1,Math.max(0,(p.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(p.clientY-r.top)/r.height)))},{passive:true});
-window.addEventListener('deviceorientation',e=>{if(e.gamma==null)return;const x=Math.max(0,Math.min(1,.5+e.gamma/50)),y=Math.max(0,Math.min(1,.5+(e.beta-45)/50));document.querySelectorAll('.sc.top .fx,.zoom[open] .fx,#title.on .tc.m .fx').forEach(fx=>fxAim(fx,x,y))});
+document.addEventListener('pointermove',e=>{const fx=e.target.closest&&e.target.closest('.fx');if(!fx||(e.pointerType==='touch'&&fx.closest('#grid,#fVers')))return;const r=fx.getBoundingClientRect();fxAim(fx,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:true});
+document.addEventListener('touchmove',e=>{const p=e.touches[0];if(!p)return;const el=document.elementFromPoint(p.clientX,p.clientY);const fx=el&&el.closest&&el.closest('.fx');if(!fx||fx.closest('#grid,#fVers'))return;const r=fx.getBoundingClientRect();fxAim(fx,Math.min(1,Math.max(0,(p.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(p.clientY-r.top)/r.height)))},{passive:true});
+let foilMotionFrame=0,foilMotionX=.5,foilMotionY=.5;
+window.addEventListener('deviceorientation',e=>{
+ if(e.gamma==null||document.hidden||$('labStoryReader').open)return;
+ foilMotionX=Math.max(0,Math.min(1,.5+e.gamma/50));foilMotionY=Math.max(0,Math.min(1,.5+(e.beta-45)/50));
+ if(foilMotionFrame)return;
+ foilMotionFrame=requestAnimationFrame(()=>{
+  foilMotionFrame=0;if(document.hidden||$('labStoryReader').open)return;
+  const selector=$('zoom').open?'#zoom .fx':cur==='pack'?'.sc.top .fx':'#title.on .tc.m .fx';
+  document.querySelectorAll(selector).forEach(fx=>fxAim(fx,foilMotionX,foilMotionY));
+ });
+});
 let mdown=false;
 ST.addEventListener('mousedown',e=>{mdown=true;gStart(e.clientX,e.clientY,e.target)});
 window.addEventListener('mousemove',e=>{if(mdown)gMove(e.clientX,e.clientY)});
@@ -4588,7 +4618,14 @@ $('tearZone').addEventListener('pointercancel',()=>{tx=null;$('cutp').style.widt
 /* ---------- álbum (Etapa 5: por diseño) ----------
    Estado de cada versión: have = la tienes · av = existe en sobres y te falta · soon = aún sin ilustración (no sale en sobres).
    Una versión sin imagen que ya tengas cuenta como conseguida (nunca se esconde lo que es tuyo). */
-let page=0,fd=null;
+let page=0,fd=null,albumRefreshPending=false;
+function flushAlbumRefresh(){
+ if(!albumRefreshPending||cur!=='album'||fd||$('zoom').open||$('labStoryReader').open)return;
+ requestAnimationFrame(()=>{if(albumRefreshPending&&cur==='album'&&!fd&&!$('zoom').open&&!$('labStoryReader').open){albumRefreshPending=false;renderAlbum()}});
+}
+const albumMarkup=new WeakMap();
+function setAlbumMarkup(node,html){if(albumMarkup.get(node)===html)return false;for(const fx of node.querySelectorAll('.fx')){faceCardObserver?.unobserve(fx);pendingFaceCards.delete(fx);window.ICMX_CARD_RUNTIME?.reset(fx)}node.innerHTML=html;albumMarkup.set(node,html);return true}
+
 const player1=window.ICMX_PLAYER1_LEVELS;
 function player1View(owned){
  return {eligible:new Set(player1.eligibleDesigns(owned))};
@@ -4618,6 +4655,7 @@ function markLogros(){let ch=0;for(const d of DESIGNS){if(S.logro&&S.logro[d.id]
 const fday=f=>{const [y,m,d]=f.split('-').map(Number);return d+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][m-1]+(y!==new Date().getFullYear()?' '+y:'')};
 const pips=(st,n=1)=>`<span class="pp">${st.vs.map(x=>`<i class="p ${x.v} ${x.st}"></i>`).join('')}${n?`<b>${st.got}/${st.tot}</b>`:''}</span>`;
 function renderAlbum(){
+ if(!fd&&!$('zoom').open&&!$('labStoryReader').open)albumRefreshPending=false;
  const scope=renderPlayer1Panel();
  const D=[...scope].map(id=>DB[id]).filter(Boolean).map(d=>({d,st:dState(d)})).filter(x=>!x.d.bx||x.st.own);
  $('pTabs').innerHTML=APAGES.map((p,i)=>{const L=D.filter(x=>!x.d.bx&&p[1](x.d));return `<button class="btn ${i===page?'on':''}" data-p="${i}">${p[0]} <small>${L.reduce((n,x)=>n+x.st.got,0)}/${L.reduce((n,x)=>n+x.st.tot,0)}</small></button>`}).join('');
@@ -4625,27 +4663,32 @@ function renderAlbum(){
  $('aProg').style.width=(t?g/t*100:0)+'%';$('aCount').textContent=DN.reduce((n,x)=>n+x.st.got,0)+' cartas';
  const dn=LN.filter(x=>x.st.all).length;
  $('aSub').innerHTML=`<b>${LN.filter(x=>x.st.own).length}</b> de ${LN.length} diseños descubiertos · ${dn} completos`;
- $('grid').innerHTML=L.map(({d,st})=>!st.own?`<button type="button" class="dt lock" data-release="${player1.numberOf(d.id)||''}" disabled aria-label="Diseño sin descubrir"><span class="cv"><span class="lk"><svg class="p1-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span class="p1-lock-name">???</span>${player1.numberOf(d.id)?`<small>#${String(player1.numberOf(d.id)).padStart(3,'0')}</small>`:''}</span></span><span class="p1-unseen">SIN DESCUBRIR</span></button>`:`<button data-release="${player1.numberOf(d.id)||''}" class="dt own ${st.done?'done':''} ${st.all?'all':''} r-${st.cover.r}" data-d="${d.id}" aria-label="${d.n.replace(/"/g,'&quot;')}: ${st.got} de ${st.tot}"><span class="cv fx idle r-${st.cover.r}"><img ${st.cover.img?'data-icmx-original':'src'}="${imgOf(st.cover,'c')}" alt=""><i class="foil"></i><i class="glare"></i>${st.done?'<span class="cr">★</span>':st.was?'<span class="cr was" title="Lo completaste; llegó una versión nueva">★</span>':''}${st.rep?`<span class="x">+${st.rep}</span>`:''}${lastPack.has(d.id)?'<span class="nw">NUEVO</span>':''}</span><span class="p1-card-caption">${esc(d.n)}</span>${pips(st)}</button>`).join('');
- if(!L.length)$('grid').innerHTML='<p class="p1-empty">No hay diseños en este filtro.</p>';
- for(const {d,st} of L)if(st.own)mountFaceValueLazy($('grid').querySelector('.dt[data-d="'+d.id+'"] .fx'),st.cover);
+ const rows=L.map(({d,st})=>!st.own?`<button type="button" class="dt lock" data-release="${player1.numberOf(d.id)||''}" disabled aria-label="Diseño sin descubrir"><span class="cv"><span class="lk"><svg class="p1-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span class="p1-lock-name">???</span>${player1.numberOf(d.id)?`<small>#${String(player1.numberOf(d.id)).padStart(3,'0')}</small>`:''}</span></span><span class="p1-unseen">SIN DESCUBRIR</span></button>`:`<button data-release="${player1.numberOf(d.id)||''}" class="dt own ${st.done?'done':''} ${st.all?'all':''} r-${st.cover.r}" data-d="${d.id}" aria-label="${d.n.replace(/"/g,'&quot;')}: ${st.got} de ${st.tot}"><span class="cv fx idle r-${st.cover.r}"><img ${st.cover.img?'data-icmx-original':'src'}="${imgOf(st.cover,'c')}" alt=""><i class="foil"></i><i class="glare"></i>${st.done?'<span class="cr">★</span>':st.was?'<span class="cr was" title="Lo completaste; llegó una versión nueva">★</span>':''}${st.rep?`<span class="x">+${st.rep}</span>`:''}${lastPack.has(d.id)?'<span class="nw">NUEVO</span>':''}</span><span class="p1-card-caption">${esc(d.n)}</span>${pips(st)}</button>`).join('');
+ if(setAlbumMarkup($('grid'),rows||'<p class="p1-empty">No hay diseños en este filtro.</p>')){
+  for(const {d,st} of L)if(st.own)mountFaceValueLazy($('grid').querySelector('.dt[data-d="'+d.id+'"] .fx'),st.cover);
+ }
  if(fd&&$('ficha').classList.contains('on'))renderFicha()}
 $('pTabs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;page=+b.dataset.p;beep(600,.04);renderAlbum();$('grid').parentNode.scrollTop=0};
 $('grid').onclick=e=>{const t=e.target.closest('.dt.own[data-d]');if(!t||t.disabled||!DB[t.dataset.d]||!dState(DB[t.dataset.d]).own)return;beep(880,.04);openFicha(t.dataset.d)};
 function openFicha(id){if(!DB[id]||!dState(DB[id]).own)return;fd=id;ga('ver_ficha',{diseno:id});renderFicha();$('ficha').classList.add('on');$('ficha').setAttribute('aria-hidden','false');$('ficha').querySelector('.fsh').scrollTop=0}
-function closeFicha(){fd=null;$('ficha').classList.remove('on');$('ficha').setAttribute('aria-hidden','true')}
+function closeFicha(){fd=null;$('ficha').classList.remove('on');$('ficha').setAttribute('aria-hidden','true');flushAlbumRefresh()}
 function renderFicha(){const d=DB[fd];if(!d||!dState(d).own)return closeFicha();const st=dState(d);
  $('fMeta').innerHTML=d.cat+(d.bx?' · BONUS':player1.numberOf(d.id)?' · #'+String(player1.numberOf(d.id)).padStart(3,'0'):' · ARCHIVO')+(st.done?'<span class="fdone">★ COMPLETO</span>':st.was?'<span class="fdone was">★ COMPLETADO '+fday(S.logro[d.id]).toUpperCase()+' · NUEVA VERSIÓN</span>':'');$('fName').textContent=d.n;
  renderPopPanel($('fDesignValue'),d.id);
  const r=S.rate[d.id];$('fProg').innerHTML=pips(st,0)+`<span><b>${st.got}</b> de ${st.tot} conseguidas</span>`+(r!==undefined?`<span class="rt" style="background:${TC[r]}">${TN[r]}</span>`:'');
  const inLevel=player1View(S.have).eligible.has(d.id);const col=st.vs.filter(x=>x.st==='have'||(inLevel&&x.st==='av'));$('fVers').className='fv n'+col.length;$('fVers').style.setProperty('--n',col.length);
- $('fVers').innerHTML=col.map(x=>{const lb=`<span class="vl"><i class="${x.v}"></i>${VN[x.v]}${x.st==='have'?(x.h>1?`<em>· x${x.h}</em>`:''):'<em>· te falta</em>'}</span>`;
+ const variants=col.map(x=>{const lb=`<span class="vl"><i class="${x.v}"></i>${VN[x.v]}${x.st==='have'?(x.h>1?`<em>· x${x.h}</em>`:''):'<em>· te falta</em>'}</span>`;
   return x.st==='have'?`<button class="vc have" data-k="${x.c.k}" aria-label="Ver ${VN[x.v]} en grande"><span class="cv fx idle r-${x.c.img?x.c.r:'comun'}"><img ${x.c.img?'data-icmx-original':'src'}="${imgOf(x.c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span>${lb}${storyModule(x.c,'span','lab-story-ficha')}</button>`
    :`<div class="vc av"><span class="cv"><svg class="p1-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span>EN SOBRES</span></span>${lb}</div>`}).join('');
- for(const x of col)if(x.st==='have')mountFaceValueLazy($('fVers').querySelector('.vc[data-k="'+x.c.k+'"] .fx'),x.c);
+ if(setAlbumMarkup($('fVers'),variants)){
+  for(const x of col)if(x.st==='have')mountFaceValueLazy($('fVers').querySelector('.vc[data-k="'+x.c.k+'"] .fx'),x.c);
+ }else{
+  for(const x of col)if(x.st==='have'){const fx=$('fVers').querySelector('.vc[data-k="'+x.c.k+'"] .fx');if(fx?.dataset.icmxDynamic)window.ICMX_CARD_RUNTIME?.mount(fx,x.c,updateCardValueUI(x.c))}
+ }
  const soon=st.vs.filter(x=>x.st==='soon');$('fSoon').innerHTML=!inLevel?'Diseño de tu archivo · conservas las variantes obtenidas.':soon.length?'Ilustración en camino:'+soon.map(x=>`<span>${VN[x.v]}</span>`).join(''):''}
 $('fVers').onclick=e=>{const b=e.target.closest('.vc.have');if(b){if(e.target.closest('[data-story-key]'))openEditorial(cardFor(b.dataset.k));else openCard(b.dataset.k)}};
-function preloadFichaCard(e){const b=e.target.closest('.vc.have');if(b)window.ICMX_CARD_RUNTIME?.preload(CB[b.dataset.k]);}
-for(const type of ['pointerover','pointerdown','focusin'])$('fVers').addEventListener(type,preloadFichaCard);
+function preloadFichaCard(e){if(e.pointerType!=='mouse'||e.target.closest('[data-story-key]'))return;const b=e.target.closest('.vc.have');if(b)window.ICMX_CARD_RUNTIME?.preload(CB[b.dataset.k]);}
+$('fVers').addEventListener('pointerover',preloadFichaCard);
 $('fClose').onclick=closeFicha;
 $('ficha').onclick=e=>{if(e.target.id==='ficha')closeFicha()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('zoom').open&&fd)closeFicha()});
@@ -4686,6 +4729,7 @@ function openCard(k,options={}){
   fx.classList.remove('is-loading','is-error');
   fx.classList.add('idle');
   status.textContent='';
+  if(fx.dataset.icmxDynamic)window.ICMX_CARD_RUNTIME?.mount(fx,cc,updateCardValueUI(cc));
  };
  setVoting(true);
  if(!zoom.open)zoom.showModal();
@@ -4696,7 +4740,7 @@ function openCard(k,options={}){
   img.onload=ready;img.onerror=failed;img.src=img.dataset.icmxOriginal;
   if(img.complete&&img.naturalWidth)ready();
  }
- if(communityRanking&&communityRanking.state.status!=='loading')communityRanking.refresh();
+ if(communityRanking?.state.status==='idle')requestAnimationFrame(()=>{if(valid()&&communityRanking.state.status==='idle')communityRanking.refresh()});
  zoom.scrollTop=0;
  // Un toque en «Así se diseñó» o «Leer la anécdota» lleva al relato directamente.
  if(storyFirst)requestAnimationFrame(()=>{
@@ -4723,12 +4767,12 @@ $('zRate').onclick=e=>{
   });
  }
  beep(next===null?330:[1319,1047,784,523][r],.08);paintRate();zGo();
- if(cur==='album')renderAlbum();if(cur==='tier')renderTier();
+ if(cur==='album')albumRefreshPending=true;if(cur==='tier')renderTier();
  const current=$('zRate').querySelector('[data-r="'+r+'"]');if(current)current.focus({preventScroll:true});
 };
  $('labStoryClose').onclick=$('labStoryDone').onclick=()=>$('labStoryReader').close();
 $('labStoryReader').addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
-$('labStoryReader').addEventListener('close',()=>{const back=storyReturn;storyReturn=null;const pill=$('disc').querySelector('.lab-story-reveal.lab-story-exit');if(pill){pill.classList.remove('lab-story-exit');pill.classList.add('lab-story-return')}if(back?.isConnected)back.focus({preventScroll:true})});
+$('labStoryReader').addEventListener('close',()=>{if($('labStoryReader').open)return;const back=storyReturn;storyReturn=null;$('labStoryArt').onload=null;const pill=$('disc').querySelector('.lab-story-reveal.lab-story-exit');if(pill){pill.classList.remove('lab-story-exit');pill.classList.add('lab-story-return')}if(back?.isConnected)back.focus({preventScroll:true});if($('zoom').open&&CB[zk]){zGo();if($('zFx').dataset.icmxDynamic)window.ICMX_CARD_RUNTIME?.mount($('zFx'),CB[zk],updateCardValueUI(CB[zk]))}flushAlbumRefresh()});
 $('zClose').onclick=()=>$('zoom').close();
 function closeZoomByCard(){if($('zoom').open)$('zoom').close()}
 $('zFx').addEventListener('click',closeZoomByCard);
@@ -4746,6 +4790,8 @@ $('zoom').addEventListener('close',()=>{
  $('zFx').className='fx';$('zLoad').textContent='';
  const back=zReturnFocus;zReturnFocus=null;
  if(back?.isConnected&&typeof back.focus==='function')back.focus({preventScroll:true});
+ if(fd&&albumRefreshPending&&cur==='album')requestAnimationFrame(()=>{if(fd&&!$('zoom').open&&!$('labStoryReader').open)renderFicha()});
+ flushAlbumRefresh();
 });
 /* ---------- tier ---------- */
 const mine=()=>CARDS.filter(c=>S.have[c.k]);
