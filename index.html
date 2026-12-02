@@ -434,6 +434,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .mc .fx{--rad:14px;width:100%;height:100%}.mc .fx>img{object-fit:cover}
 /* IC-05: el arte editorial se muestra sin efectos holográficos superpuestos. */
 .mc .fx.menu-illustration .foil,.mc .fx.menu-illustration .glare{display:none!important}
+.mc .fx.menu-illustration{background-color:#07062a}
 .mc .fx.menu-illustration>img{width:100%;height:100%;object-fit:cover}
 .mc .lab{position:absolute;inset:auto 0 0;height:46%;display:flex;flex-direction:column;justify-content:flex-end;padding:0 18px 18px;border-radius:0 0 14px 14px;background:linear-gradient(rgba(7,6,42,0),rgba(7,6,42,.9) 30%,#07062a 55%);z-index:3;text-align:left}
 .mc .lab small{display:block;font:7px PX;color:#FFD400;margin-bottom:8px}
@@ -3610,20 +3611,16 @@ document.addEventListener('icmx:player-identity',()=>{
 /* ---------- inicio ---------- */
 function nextGoal(){return GOALS.find(g=>uniq()<g[0])}
 const MLK='<svg viewBox="0 0 8 8" fill="#fff" shape-rendering="crispEdges"><rect x="2" y="0" width="4" height="1"/><rect x="1" y="1" width="1" height="3"/><rect x="6" y="1" width="1" height="3"/><rect x="0" y="4" width="8" height="4"/></svg>';
-let mi=0;const menuCompact=window.matchMedia('(max-width:699px)');/* IC-05 · Ilustraciones editoriales del menú. Si falta un recurso, se conserva la carta actual. */
+let mi=0;const menuCompact=window.matchMedia('(max-width:699px)');/* IC-05 · Ilustraciones editoriales desde el primer render; sin cartas provisionales. */
 const MENU_ART={pack:'menu/final/sobres.webp',album:'menu/final/album.webp',torneo:'menu/final/reta.webp',tier:'menu/final/tier.webp',scores:'menu/final/records.webp',event:'assets/eventos/navidad-gamer/menu.webp'};
-const menuArtOK=new Set();
-const menuArtFailed=new Set();
-function menuArtSrc(m,dir){return menuArtOK.has(m.id)?MENU_ART[m.id]:dir+'/'+m.img+'.webp'}
-function menuArtLoad(img,m,dir){
- const art=MENU_ART[m.id],fallback=dir+'/'+m.img+'.webp';
- img.onerror=()=>{menuArtFailed.add(m.id);menuArtOK.delete(m.id);if(img.getAttribute('src')!==fallback)img.src=fallback};
- if(!menuArtOK.has(m.id)&&!menuArtFailed.has(m.id)){
-  const probe=new Image();probe.onload=()=>{menuArtOK.add(m.id);img.src=art;img.closest('.fx')?.classList.add('menu-illustration');if(MODES()[mi]?.id===m.id)$('mAmb').style.backgroundImage='url('+art+')'};
-  probe.onerror=()=>menuArtFailed.add(m.id);probe.src=art;
- }
- img.src=menuArtSrc(m,dir);
- img.closest('.fx')?.classList.toggle('menu-illustration',menuArtOK.has(m.id));
+function menuArtSrc(m){return MENU_ART[m.id]||''}
+function menuArtLoad(img,m){
+ const art=menuArtSrc(m);
+ img.closest('.fx')?.classList.add('menu-illustration');
+ img.onerror=()=>{img.style.visibility='hidden'};
+ img.onload=()=>{img.style.visibility=''};
+ if(art&&img.getAttribute('src')!==art){img.style.visibility='';img.src=art}
+ if(!art||(img.complete&&!img.naturalWidth))img.style.visibility='hidden';
 }
 const MODES=()=>{const u=uniq(),N=NAV,r=packReady(),f=freePacksLeft();const docs=(playerRanking?.state.boards?.pts||[]).slice().sort((x,y)=>(y.score||0)-(x.score||0));const top=docs[0];
  return [
@@ -3633,21 +3630,21 @@ const MODES=()=>{const u=uniq(),N=NAV,r=packReady(),f=freePacksLeft();const docs
  {id:'torneo',t:'Reta',k:'HERE COMES A NEW CHALLENGER',s:'¿Con cuál farmeas más aura? Construye tu Top Insert.',img:'fatality',rr:'dorada',go:'RETAR'},
  {id:'tier',t:'Tier',k:u>=20?'TU RANKING':'BLOQUEADO',s:u>=20?'Ordena tus cartas':'Faltan '+(20-u)+' cartas',img:'nerv',rr:'holo',go:u>=20?'ORDENAR':'FALTAN '+(20-u),lock:u<20},
  {id:'scores',t:'Récords',k:'HIGH SCORES',s:top?'Top: '+(top.ini||'???')+' · '+top.score:'Tu identidad arcade y tus récords',img:'F_samus',rr:'full',go:'VER'}].filter(m=>m.id!=='event'||ngSeasonActive())};
-function renderHome(){ngDailyPopup();const u=albumUniqueTotal(),N=NAV,M=MODES(),light=menuCompact.matches,imgDir=light?'c':'c2';
+function renderHome(){ngDailyPopup();const u=albumUniqueTotal(),N=NAV,M=MODES(),light=menuCompact.matches;
  $('hCount').textContent=u;
  $('homePlayerCards').textContent=u;
  const identity=arcadeIdentity();
  $('homePlayerStatus').textContent=identity.handle?'@'+identity.handle+(identity.registered?'':' · invitado'):(u?'Tu colección está creciendo':'Comienza tu colección');
  mi=Math.min(mi,M.length-1);
- const fan=$('mFan');if(fan.children.length!==M.length){fan.innerHTML=M.map(m=>`<div class="mc"><div class="fx idle r-${m.rr}"><img src="${imgDir}/${m.img}.webp" alt="" decoding="async"><i class="foil"></i><i class="glare"></i></div><div class="lk">${MLK}</div><div class="lab"><small></small><b></b><span></span></div></div>`).join('');
+ const fan=$('mFan');if(fan.children.length!==M.length){fan.innerHTML=M.map(m=>`<div class="mc"><div class="fx idle r-${m.rr} menu-illustration"><img src="${menuArtSrc(m)}" alt="" decoding="async"><i class="foil"></i><i class="glare"></i></div><div class="lk">${MLK}</div><div class="lab"><small></small><b></b><span></span></div></div>`).join('');
   [...fan.children].forEach((el,i)=>el.onclick=()=>{if(mMoved)return;if(i!==mi){mi=i;beep(660,.03);renderHome()}else mEnter()})}
- [...fan.children].forEach((el,i)=>{const m=M[i],pic=el.querySelector('.fx>img'),src=imgDir+'/'+m.img+'.webp';menuArtLoad(pic,m,imgDir);el.classList.toggle('lock',!!m.lock);el.classList.toggle('is-selected',i===mi);el.querySelector('small').textContent=m.k;el.querySelector('b').textContent=m.t;el.querySelector('.lab span').textContent=m.s;
+ [...fan.children].forEach((el,i)=>{const m=M[i],pic=el.querySelector('.fx>img');menuArtLoad(pic,m);el.classList.toggle('lock',!!m.lock);el.classList.toggle('is-selected',i===mi);el.querySelector('small').textContent=m.k;el.querySelector('b').textContent=m.t;el.querySelector('.lab span').textContent=m.s;
   let d=i-mi;if(d>M.length/2)d-=M.length;if(d<-M.length/2)d+=M.length;const a=Math.abs(d);
   el.style.transform=`translate(-50%,-50%) translateX(calc(var(--fan-step) * ${d})) translateY(${a*2.5}%) rotate(${d*10}deg) scale(${1-a*.18})`;el.style.zIndex=10-a;el.style.filter=light?'':(a?`brightness(${1-a*.3})`:'');el.style.opacity=a>1?0:1;el.style.pointerEvents=a>1?'none':''});
  const tabs=$('mTabs');
  if(tabs.children.length!==M.length)tabs.innerHTML=M.map((m,i)=>`<button data-i="${i}">${m.id==='event'?'Evento':m.t.replace(' del día','')}</button>`).join('');
  [...tabs.children].forEach((tab,i)=>{tab.classList.toggle('on',i===mi);tab.classList.toggle('lock',!!M[i].lock);tab.setAttribute('aria-pressed',String(i===mi))});
- const m=M[mi];updateHomePackCTA(m);$('mAmb').style.backgroundImage=`url(${menuArtOK.has(m.id)?MENU_ART[m.id]:'c/'+m.img+'.webp'})`;
+ const m=M[mi];updateHomePackCTA(m);$('mAmb').style.backgroundImage=menuArtSrc(m)?`url(${menuArtSrc(m)})`:'none';
  const d=dups();$('dupBar').classList.toggle('on',d>=TRADE_COST);$('tDup').textContent='Tienes '+d+' repetidas: cambia 15 por un sobre extra';$('tDupB').disabled=d<TRADE_COST;
  $('test').textContent=(S.test||PRUEBA)?'PRUEBA · SOBRES ILIMITADOS':''}
 function updateHomePackCTA(m=MODES()[mi]){
