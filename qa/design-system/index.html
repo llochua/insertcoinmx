@@ -2384,6 +2384,49 @@ button.lab-story:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(max-height:620px){.disc.dx.has-narrative .dx-card{bottom:calc(145px + env(safe-area-inset-bottom))!important}}
 @media(max-width:550px){#labStoryReader{height:100%;border-radius:0;border:0}}
 @media(prefers-reduced-motion:reduce){.disc.dx .lab-story-reveal{animation:none!important}}
+</style><style id="lab-reveal-hierarchy-v2">
+/* Shared layout: art, editorial achievement, single metadata group, navigation. */
+.disc.dx.lab-reveal-v2{--reveal-accent:#fff;--reveal-edge:clamp(14px,4vw,28px)}
+.disc.dx.lab-reveal-v2.v-e{--reveal-accent:#a4ecff}
+.disc.dx.lab-reveal-v2.v-r{--reveal-accent:#f5d273}
+.disc.dx.lab-reveal-v2.v-f{--reveal-accent:#ff9ad9}
+.disc.dx.lab-reveal-v2.v-l{--reveal-accent:#f3dc99}
+.disc.dx.lab-reveal-v2 .dx-fade{height:49%;background:linear-gradient(to top,#080710fc 0%,#080710e8 32%,#08071069 72%,transparent 100%)}
+.disc.dx.lab-reveal-v2.has-base-copy .dx-fade{height:61%}
+.disc.dx.lab-reveal-v2 .lab-reveal-panel{position:absolute;z-index:3;left:var(--reveal-edge);right:var(--reveal-edge);bottom:calc(80px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(12px,4vw,28px);align-items:end;pointer-events:none}
+.disc.dx.lab-reveal-v2 .dx-info{position:relative;inset:auto!important;max-height:min(42dvh,290px);min-width:0;padding:0!important;margin:0;overflow:auto;overscroll-behavior:contain;pointer-events:auto;animation:none}
+.disc.dx.lab-reveal-v2 .lab-reveal-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;font:600 12px/1.3 AV,system-ui,sans-serif}
+.disc.dx.lab-reveal-v2 .lab-reveal-rarity{color:var(--reveal-accent);font-weight:800;letter-spacing:.06em}
+.disc.dx.lab-reveal-v2 .lab-reveal-status{color:#d2cfdf}
+.disc.dx.lab-reveal-v2 .dx-info h2{font:800 clamp(27px,6vw,47px)/1.06 AV,system-ui,sans-serif;letter-spacing:-.035em;margin:7px 0;max-width:none;text-wrap:pretty;overflow-wrap:anywhere}
+.disc.dx.lab-reveal-v2 .lab-reveal-points{font:800 clamp(17px,4vw,23px)/1.25 AV,system-ui,sans-serif;color:#ffd400;letter-spacing:.01em}
+.disc.dx.lab-reveal-v2.k-rep .lab-reveal-points{color:#c4bfd2}
+.disc.dx.lab-reveal-v2 .dx-card{position:relative;inset:auto!important;width:clamp(80px,22vw,145px)!important;max-width:145px!important;align-self:end;justify-self:end;margin:0 5px 6px 0;pointer-events:auto}
+.disc.dx.lab-reveal-v2 .dx-read{width:32px;height:32px;right:-6px;bottom:-6px}
+.disc.dx.lab-reveal-v2 .dx-read svg{width:18px;height:18px}
+.disc.dx.lab-reveal-v2 .dx-base-copy{margin:12px 0 0;gap:8px;max-width:480px}
+.disc.dx.lab-reveal-v2 .dx-base-copy span{font:800 10px/1.2 AV,system-ui,sans-serif;letter-spacing:.07em}
+.disc.dx.lab-reveal-v2 .dx-base-copy p{font:500 12px/1.38 AV,system-ui,sans-serif}
+.disc.dx.lab-reveal-v2 .dx-controls,.disc.dx.lab-reveal-v2:not(.cov) .dx-controls{width:calc(100% - var(--reveal-edge)*2);bottom:calc(13px + env(safe-area-inset-bottom));max-width:none;justify-content:space-between}
+.disc.dx.lab-reveal-v2 .dx-controls::before{content:"";position:absolute;top:-9px;left:0;right:0;height:1px;background:#ffffff24;pointer-events:none}
+.disc.dx.lab-reveal-v2 .lab-story-reveal{position:absolute;top:36%;left:50%;z-index:6;width:min(88%,420px);max-width:420px;min-height:78px;transform:translate(-50%,-50%);border-radius:999px!important;background:#151b2c!important;padding:8px 15px 8px 9px!important;gap:13px;box-shadow:0 12px 36px #0008}
+.disc.dx.lab-reveal-v2 .lab-story-reveal.v-r{background:#272114!important}
+.disc.dx.lab-reveal-v2 .lab-story-reveal .lab-story-icon{width:54px;height:54px;border-radius:50%;background:var(--st);color:#151324}
+.disc.dx.lab-reveal-v2 .lab-story-reveal .lab-story-icon svg{width:28px;height:28px}
+.disc.dx.lab-reveal-v2 .lab-story-reveal .lab-story-copy{flex-direction:column-reverse;gap:4px}
+.disc.dx.lab-reveal-v2 .lab-story-reveal .lab-story-copy strong{font:800 clamp(17px,4vw,22px)/1.15 AV,system-ui,sans-serif}
+.disc.dx.lab-reveal-v2 .lab-story-reveal .lab-story-copy small{font:600 12px/1.2 AV,system-ui,sans-serif;color:var(--st)}
+.disc.dx.lab-reveal-v2 .lab-story-reveal .lab-story-arrow{width:21px;height:21px}
+.disc.dx.lab-reveal-v2 .lab-story-reveal.is-new{animation:none}
+.disc.dx.lab-reveal-v2 .lab-story-reveal.lab-story-announce{animation:labAchievementEnter .65s .25s both}
+.disc.dx.lab-reveal-v2.dx-cinema .lab-story-reveal.lab-story-announce{animation-delay:1.75s}
+@keyframes labAchievementEnter{0%{opacity:0;transform:translate(-50%,calc(-50% - 26px)) scale(.94)}65%{opacity:1;transform:translate(-50%,-50%) scale(1.02);box-shadow:0 0 35px color-mix(in srgb,var(--st) 48%,transparent)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.disc.dx.lab-reveal-v2.dx-art-only .lab-story-reveal,.disc.dx.lab-reveal-v2.dx-art-only .lab-reveal-panel{visibility:hidden!important;pointer-events:none!important}
+.lab-reveal-odds{font:500 12px/1.35 AV,system-ui,sans-serif;color:#cbc7da;text-align:center;margin:3px auto 8px}
+.lab-reveal-odds[hidden]{display:none!important}
+@media(max-height:620px){.disc.dx.lab-reveal-v2 .lab-reveal-panel{bottom:calc(69px + env(safe-area-inset-bottom))}.disc.dx.lab-reveal-v2 .dx-card{width:clamp(72px,18dvh,115px)!important}.disc.dx.lab-reveal-v2 .lab-story-reveal{top:32%;min-height:62px}.disc.dx.lab-reveal-v2 .lab-story-reveal .lab-story-icon{width:43px;height:43px}.disc.dx.lab-reveal-v2 .dx-info{max-height:35dvh}.disc.dx.lab-reveal-v2 .dx-info h2{font-size:clamp(23px,5.2vw,34px)}}
+@media(max-width:350px){.disc.dx.lab-reveal-v2 .lab-story-reveal{gap:9px;padding-right:12px!important}.disc.dx.lab-reveal-v2 .lab-story-reveal .lab-story-icon{width:43px;height:43px}.disc.dx.lab-reveal-v2 .lab-story-reveal .lab-story-copy small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.disc.dx.lab-reveal-v2 .lab-story-reveal{animation:none!important}}
 </style></head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
@@ -2659,6 +2702,7 @@ button.lab-story:focus-visible{outline:2px solid #fff;outline-offset:3px}
  <div class="fx idle" id="zFx" role="button" tabindex="0" aria-label="Tocar carta para regresar" title="Tocar para regresar"><img id="zImg" alt=""><i class="foil"></i><i class="glare"></i><span class="z-load" id="zLoad" role="status" aria-live="polite"></span></div>
  <p class="z-return-hint" aria-hidden="true">TOCA LA CARTA PARA VOLVER</p>
  <section id="zNarrative" class="lab-story-detail" hidden></section>
+ <p id="labRevealOdds" class="lab-reveal-odds" hidden></p>
  <div id="zVoting" hidden><p class="z-rate-title">¿Qué te parece este diseño?</p><div id="zRate" role="group" aria-label="Califica este diseño con una reacción"></div><p id="zLikeStatus" role="status" aria-live="polite"></p></div>
  
  <section id="zDesignPopularity" class="icmx-pop-panel" aria-label="Popularidad global"></section>
@@ -4153,7 +4197,6 @@ const dxArrow=dir=>dir==='left'?'<svg viewBox="0 0 24 24" aria-hidden="true" fil
 const REACTION_EMOJI=['🤯','😍','😐','😒'];
 const dxControls=(covered=false)=>`<nav class="dx-controls" aria-label="Navegación de cartas">
  <button type="button" id="dcPrev" class="dx-arrow" aria-label="Carta anterior" title="Anterior"${idx===0?' disabled':''}>${dxArrow('left')}</button>
- ${!covered?storyModule(hand[idx],'button','lab-story-reveal'):''}
  ${covered?'<button type="button" id="dcReveal" class="dx-primary">Revelar carta</button>':`<button type="button" id="dcNext" class="dx-arrow" aria-label="${idx===hand.length-1?'Ver resumen':'Siguiente carta'}" title="${idx===hand.length-1?'Ver resumen':'Siguiente'}">${dxArrow('right')}</button>`}
 </nav>`;
 function finishDiscovery(){
@@ -4282,16 +4325,17 @@ function showCard(){const D=$('disc'),c=hand[idx];if(!c)return;
  const art=fa?`<div class="dx-scene" style="background-image:url(${fa})"></div>`
   :(c.ng||v==='e'||v==='r')?`<div class="dx-art dx-flat-art"><img src="${c.ng?ngArt(c):artOf(d.id)}" alt="" decoding="async"></div>`
   :`<div class="dx-art"><span class="dx-mv">${hasCol(d.id)?artBox(d.id).replace(' loading="lazy"',''):`<span class="ab neu whole" style="--ar:${artOf(d.id).startsWith('d/')?.8:.667}"><img src="${artOf(d.id)}" alt=""></span>`}</span></div>`;
- D.className=`disc on dx v-${v} k-${k}${storyFor(c)?' has-narrative':''}${v==='b'&&CARD_TEXTS[d.id]?' has-base-copy':''}${hasCol(d.id)?'':' neu'}${lum(col)>.72?' bg-light':''}`;D.dataset.artId=d.id;D.style.setProperty('--bg',col);
+ D.className=`disc on dx lab-reveal-v2 v-${v} k-${k}${storyFor(c)?' has-narrative':''}${v==='b'&&CARD_TEXTS[d.id]?' has-base-copy':''}${hasCol(d.id)?'':' neu'}${lum(col)>.72?' bg-light':''}`;D.dataset.artId=d.id;D.style.setProperty('--bg',col);
  D.innerHTML=`${art}${v==='e'?'<i class="dx-mat holo"></i>':v==='r'?'<i class="dx-mat gold"></i>':''}
   <div class="dx-full-view" id="dcFullView" hidden aria-hidden="true"><img src="${fullSrc}" alt="Ilustración completa de ${esc(d.n)}" decoding="async"></div>
   <button type="button" id="dcArtBack" class="dx-art-back" hidden aria-label="Volver a la carta"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m14.5 5-7 7 7 7"/></svg><span>Volver a carta</span></button>
   <div class="dx-fade"></div>
   ${dxTop()}${dxControls()}
-  <div class="dx-info"><div class="dx-lab">${lab}</div><h2>${esc(d.n)}</h2>${baseHtml(c)}
-   <div class="dx-value-earn ${c._new?"":"is-duplicate"}">${c._new?(valueVariantPoints(v)===null?"PUNTOS EN PREPARACIÓN":"+"+valueVariantPoints(v)+" PTS · NUEVA VARIANTE"):"REPETIDA · 0 PTS"}</div>
-   <div class="dx-tags"><span class="dx-v">${VSHORT[v].toUpperCase()}</span>${c._new?`<span class="dx-s">${c._dnew?'NUEVA':'NUEVA VARIANTE'}</span>`:`<span class="dx-s">×${S.have[c.k]}</span>`}${c._new&&PCT[v]?`<span class="dx-p">${PCT[v]} de cada 100</span>`:''}</div></div>
-  <button class="dx-card" id="dcCard" aria-label="Ampliar carta"><span class="fx idle r-${c.img?c.r:'comun'}"><img src="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span><span class="dx-read" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span>${icAward(c)}</button><div class="dx-art-flash" id="dcArtStatus" role="status" aria-live="polite"></div>`;
+  ${storyModule(c,'button','lab-story-reveal'+(c._new&&storyUnread(c)&&!CINEMATIC_SHOWN.has(idx)?' lab-story-announce':''))}
+  <div class="lab-reveal-panel">
+  <div class="dx-info"><div class="lab-reveal-meta"><span class="lab-reveal-rarity">${esc((VSHORT[v]||VN[v]||v).toUpperCase())}</span><span class="lab-reveal-status">${lab==='NUEVA'?'Nuevo diseño':lab==='NUEVA VARIANTE'?'Nueva variante':lab==='COLECCIÓN COMPLETA'?'Colección completa':'Repetida · ×'+(S.have[c.k]||1)}</span></div><h2>${esc(d.n)}</h2>
+   <div class="lab-reveal-points">${c._new?(valueVariantPoints(v)===null?'Puntos en preparación':'+'+valueVariantPoints(v)+' PTS'):'0 PTS'}</div>${baseHtml(c)}</div>
+  <button class="dx-card" id="dcCard" aria-label="Ampliar carta"><span class="fx idle r-${c.img?c.r:'comun'}"><img src="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span><span class="dx-read" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span></button></div><div class="dx-art-flash" id="dcArtStatus" role="status" aria-live="polite"></div>`;
  resolveArtworkBackground(d,D);
  mountFaceValue($('dcCard').querySelector('.fx'),c);
  $('dcCard').onclick=()=>openCard(c.k);
@@ -4559,6 +4603,7 @@ function openCard(k,options={}){
  zReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
  zk=cc.k;
  $('zName').textContent=cc.n+' · '+VN[cc.v];
+ const odds=$('labRevealOdds');odds.hidden=!PCT[cc.v];odds.textContent=PCT[cc.v]?'Frecuencia aproximada: '+PCT[cc.v]+' de cada 100 cartas':'';
  const stxt=storyFor(cc),sn=$('zNarrative');sn.hidden=!stxt;sn.innerHTML=storyModule(cc);if(stxt)sn.querySelector('button').onclick=()=>openEditorial(cc);
  // Ocultar arte anterior ANTES de asignar el src o abrir el diálogo.
  fx.className='fx is-loading r-'+(cc.img?cc.r:'comun');
