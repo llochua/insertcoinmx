@@ -61,6 +61,9 @@ async function device(signed){
   assert.equal(avatarProbe.computed,'hidden','avatar must stay hidden while identity is loading');
  await page.waitForFunction(()=>document.documentElement.dataset.icmxAvatarReady==='true');
  await page.locator('#homePlayerAvatarImage').waitFor({state:'visible'});
+ // Avatar readiness is independent of the asynchronous verified public identity.
+ // This scenario exercises an existing registered player, not an identity-loading race.
+ if(signed)await page.waitForFunction(()=>window.icmxAccountIdentity?.userId==='qa-profile-test'&&window.icmxAccountIdentity?.handle==='qa_player');
  // El juego siempre abre en su pantalla START; entrar primero como jugador real.
  await page.locator('#title .tstart').click();
  await page.locator('#title.on').waitFor({state:'hidden'});
@@ -68,6 +71,11 @@ async function device(signed){
  for(let step=0;step<3;step++)await page.locator('#onNext').click();
  await page.locator('#onb').waitFor({state:'hidden'});
  assert.equal(await page.locator('#icmxGuestGate:visible').count(),0,'existing player retains access after onboarding');
+ const menuSources=await page.locator('#mFan .fx>img').evaluateAll(images=>images.map(img=>img.getAttribute('src')));
+ assert.ok(menuSources.length>=5,'menu cards must exist');
+ assert.ok(menuSources.every(src=>src.startsWith('menu/final/')||src==='assets/eventos/navidad-gamer/menu.webp'),'menu must never use collectible cards as placeholders');
+ const ambient=await page.locator('#mAmb').evaluate(el=>el.style.backgroundImage);
+ assert.ok(ambient.includes('menu/final/'),'ambient must use final menu art');
  await page.locator('#home .home-player-card').click();
  await page.locator('#profile.on').waitFor();
  return {context,page};
