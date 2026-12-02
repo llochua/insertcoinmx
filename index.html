@@ -4690,7 +4690,7 @@ $('ficha').onclick=e=>{if(e.target.id==='ficha')closeFicha()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('zoom').open&&fd)closeFicha()});
 let zk=null,zLoadToken=0,zReturnFocus=null;
 /* acepta una clave de carta o un id de diseño (desde el Tier): muestra la versión que tienes; si no, la que ya tiene imagen */
-function cardFor(k){if(NG_CARDS[k])return NG_CARDS[k];if(CB[k])return CB[k];const d=designId(k);if(!d)return null;const L=VL.map(v=>CB[d+'_'+v]);return L.find(c=>c.img&&S.have[c.k])||L.find(c=>S.have[c.k])||L.find(c=>c.img)||L[0]}
+function cardFor(k){if(NG_CARDS[k])return NG_CARDS[k];if(CB[k])return CB[k];const d=designId(k);if(!d)return null;const L=VL.map(v=>CB[d+'_'+v]);const event=d==='navidadgamer'?VL.map(v=>NG_CARDS['ngnavidadgamer_'+v]).find(c=>ngCount(c)):null;return L.find(c=>c.img&&S.have[c.k])||L.find(c=>S.have[c.k])||event||L.find(c=>c.img)||L[0]}
 const zd=()=>NG_CARDS[zk]?.original==='navidadgamer'?'navidadgamer':CB[zk]?CB[zk].d:zk; // las calificaciones son por diseño, no por versión
 const zGo=()=>renderPopPanel($('zDesignPopularity'),zd());
 function openCard(k,options={}){
@@ -4784,7 +4784,7 @@ $('zoom').addEventListener('close',()=>{
 });
 /* ---------- tier ---------- */
 const mine=()=>CARDS.filter(c=>S.have[c.k]);
-const tierKeys=()=>[...new Set(mine().map(c=>c.d))].map(k=>({k}));
+const tierKeys=()=>[...new Set([...mine().map(c=>c.d),...(VL.some(v=>ngCount(NG_CARDS['ngnavidadgamer_'+v]))?['navidadgamer']:[])])].map(k=>({k}));
 let tierSelected=null,tierTrayHidden=false;
 const tierFolded=new Set();
 const tierName=k=>cardFor(k)?.n||k;
