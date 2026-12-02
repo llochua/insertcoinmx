@@ -70,7 +70,7 @@ function decorate(node,variant){
 // ── Giroscopio ──
 let base=null,tx=.5,ty=.5,cx=.5,cy=.5,running=false,listening=false;
 function onOrientation(e){
-  if(e.gamma==null||document.hidden)return;
+  if(e.gamma==null||document.hidden||document.getElementById('editorialStoryReader')?.open)return;
   if(!base)base={b:e.beta,g:e.gamma};
   tx=Math.min(1,Math.max(0,.5+(e.gamma-base.g)/50));
   ty=Math.min(1,Math.max(0,.5+(e.beta-base.b)/50));
@@ -93,7 +93,7 @@ function visibleCards(){
   return best?[best]:[];
 }
 function loop(){
-  if(document.hidden){running=false;return;}
+  if(document.hidden||document.getElementById('editorialStoryReader')?.open){running=false;return;}
   cx+=(tx-cx)*.12;cy+=(ty-cy)*.12;
   const v=new Set(visibleCards());
   for(const n of cards){if(n===pointerCard&&v.has(n))continue;if(v.has(n))setLight(n,cx,cy);else if(n.style.animation==='none')clearLight(n);}
