@@ -4027,7 +4027,7 @@ const firstPack=()=>!S.fg&&!veteran();
 function makeHand(first){
  const allowed=new Set(window.ICMX_PLAYER1_LEVELS.eligibleDesigns(S.have));
  labPackPool=Object.fromEntries(Object.entries(POOL).map(([r,cs])=>[r,cs.filter(c=>allowed.has(c.d))]));
- try{const cards=[pickBase(),pickBase(),pickBase(),Math.random()<SURP?pickSpecial():pickBase(),first&&currentPool().full.length?pickFrom('full'):pickSpecial()];if(labForceLevelUp){labForceLevelUp=false;const missing=player1.levels[0].designs.find(id=>!VL.some(v=>S.have[id+'_'+v]));if(missing)cards[0]={...CB[missing+'_b']};}return cards}finally{labPackPool=null}
+ try{const cards=[pickBase(),pickBase(),pickBase(),Math.random()<SURP?pickSpecial():pickBase(),first&&currentPool().full.length?pickFrom('full'):pickSpecial()];if(labForceLevelUp){labForceLevelUp=false;const missing=player1.levels[0].designs.find(id=>!VL.some(v=>S.have[id+'_'+v]));if(missing)cards[0]={...CB[missing+'_b']};}if(labForceRating){const candidate=currentPool().comun.find(c=>c.v==='b'&&!c.ng&&DB[c.d]&&!DB[c.d].bx&&S.rate[c.d]===undefined&&!storyFor(c));if(candidate)cards[0]={...candidate};}return cards}finally{labPackPool=null}
 }
 const GLOW={holo:'#9ff3ff',dorada:'#FFD400',full:'#ff6fd0'};
 let hand=[],idx=0,hintT,lastOpenedPack=null;
@@ -4083,7 +4083,7 @@ $('openBtn').onclick=openPack;
    se suman las cartas, se gasta el sobre y se guarda. La animación empieza después. */
 let opening=false,serverPackBusy=false;
 let labPackAnimationTimer=0,labPackUnlockTimer=0;
-function cancelLabPackTransition(){clearTimeout(labPackAnimationTimer);clearTimeout(labPackUnlockTimer);labPackAnimationTimer=0;labPackUnlockTimer=0;opening=false;}
+function cancelLabPackTransition(){labForceRating=false;clearTimeout(labPackAnimationTimer);clearTimeout(labPackUnlockTimer);labPackAnimationTimer=0;labPackUnlockTimer=0;opening=false;}
 function scheduleLabPackReveal(delay){clearTimeout(labPackAnimationTimer);labPackAnimationTimer=setTimeout(()=>{labPackAnimationTimer=0;if(cur!=='pack')return;$('env').style.display='none';buildStack()},delay);}
 function openServerPack(){
  if(opening||serverPackBusy)return;
@@ -4325,7 +4325,7 @@ function rateEvent(name,params){
 function choosePackRating(cards,rates,force=false,random=Math.random){
  const eligible=cards.map((c,i)=>({c,i})).filter(({c})=>c.v==='b'&&!c.ng&&DB[c.d]&&!DB[c.d].bx&&rates[c.d]===undefined&&!storyFor(c));
  if(!eligible.length||(!force&&random()>=.30))return -1;
- return eligible[Math.floor(random()*eligible.length)].i;
+ return force?eligible[0].i:eligible[Math.floor(random()*eligible.length)].i;
 }
 function mountPackRating(D,c){
  if(packRatingShown||idx!==packRatingIndex||c.v!=='b'||S.rate[c.d]!==undefined||D.querySelector('.lab-story-reveal'))return;
@@ -5642,7 +5642,7 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
   if([5,7,8].includes(n)){seed(n);return}
   const action=b.dataset.labAction;
   if(action==='levelup'){syncIn();MINE.length=0;S.have=Object.fromEntries(player1.levels[0].designs.slice(0,24).map(id=>[id+'_b',1]));S.rate={};S.logro={};S.test=1;S.fg=1;save();closeMenu();go('pack');labForceLevelUp=true;return}
-  if(action==='rating'){closeMenu();go('pack');labForceRating=true;return}
+  if(action==='rating'){syncIn();const allowed=new Set(player1.eligibleDesigns(S.have));const candidate=POOL.comun.find(c=>allowed.has(c.d)&&c.v==='b'&&!c.ng&&DB[c.d]&&!DB[c.d].bx&&S.rate[c.d]===undefined&&!storyFor(c));if(!candidate){toast('NO HAY DISEÑOS BASE<br>SIN CALIFICAR');return}closeMenu();go('pack');if(cur==='pack'){labForceRating=true;$('openBtn').click()}return}
   if(['home','pack','album','profile','tier'].includes(action)){closeMenu();go(action);return}
   if(action==='reset'){
    if(!confirm('¿Reiniciar solamente la colección LAB? La cuenta real no se toca.'))return;
