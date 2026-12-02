@@ -2467,6 +2467,33 @@ body:has(#labStoryReader[open]) #zFx,
 body:has(#labStoryReader[open]) #zFx *,
 body:has(#labStoryReader[open]) #disc *{animation-play-state:paused!important}
 body:has(#labStoryReader[open]) #zoom{visibility:hidden}
+</style>
+<style id="lab-pixel-reactions-v2">
+.ic-rate-grid,#zoom #zRate,#tier #tRates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;max-width:440px}
+.ic-rate-grid button.ic-rate,#zoom #zRate button.ic-rate,#tier #tRates button.ic-rate{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:72px;height:auto;padding:8px 2px!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#F2EFF7!important;font:600 12px/1.2 AV,system-ui,sans-serif!important;box-shadow:none!important;cursor:pointer;touch-action:manipulation}
+.ic-rate svg{width:48px;height:48px;flex:none;overflow:visible}
+.ic-rate span{color:#F2EFF7;text-align:center;overflow-wrap:normal}
+.ic-rate-grid button.ic-rate[aria-pressed=true],#zoom #zRate button.ic-rate[aria-pressed=true],#tier #tRates button.ic-rate[aria-pressed=true]{color:var(--active)!important;border-color:#ffffff45!important;background:#ffffff09!important}
+.ic-rate[aria-pressed=true] .shade{fill:color-mix(in srgb,var(--active) 68%,#151329)}
+.ic-rate:focus-visible{outline:2px solid white!important;outline-offset:2px}
+.ic-rate.play[data-reaction="0"] svg{animation:icRateLove .44s steps(1,end)}
+.ic-rate.play[data-reaction="1"] svg .shade{animation:icRateLike .36s steps(1,end)}
+.ic-rate.play[data-reaction="2"] svg{animation:icRateOK .24s steps(1,end)}
+.ic-rate.play[data-reaction="3"] svg{animation:icRateNo .36s steps(1,end)}
+@keyframes icRateLove{0%,100%{transform:translateY(0) scale(1)}20%{transform:translateY(-4px) scale(1.16)}40%{transform:translateY(-8px) scale(1.25)}60%{transform:translateY(-4px) scale(1.16)}80%{transform:translateY(0) scale(1.04)}}
+@keyframes icRateLike{0%,100%{transform:translate(0,0);fill:color-mix(in srgb,var(--active) 68%,#151329)}16%{transform:translate(0,0);fill:#e4fff5}33%{transform:translate(3px,2px);fill:#e4fff5}50%{transform:translate(6px,3px);fill:#e4fff5}66%{transform:translate(8px,2px);fill:#e4fff5}83%{transform:translate(9px,1px);fill:#e4fff5}}
+@keyframes icRateOK{0%,100%{transform:translateY(0)}33%{transform:translateY(2px)}66%{transform:translateY(0)}}
+@keyframes icRateNo{0%,100%{transform:translateX(0)}16%{transform:translateX(-2px)}33%{transform:translateX(2px)}50%{transform:translateX(-2px)}66%{transform:translateX(2px)}}
+#dcRatePanel{position:absolute;z-index:6;top:clamp(66px,12dvh,110px);left:50%;transform:translateX(-50%);width:min(94%,420px);padding:10px 8px 7px;background:#151329f5;border:1px solid #ffffff30;border-radius:14px;box-shadow:0 8px 24px #0005;text-align:center;color:#F2EFF7;animation:icRateEnter .24s ease-out both}
+#dcRatePanel p{font:700 15px/1.25 AV,system-ui,sans-serif;margin:0 0 4px}
+#dcRatePanel .ic-rate-status{font:500 11px/1.3 AV,system-ui,sans-serif;margin:3px 0 0;color:#d0ccde;min-height:14px}
+#dcRatePanel[hidden],.dx-art-only #dcRatePanel{display:none!important}
+@keyframes icRateEnter{from{opacity:0;translate:0 -6px}to{opacity:1;translate:0 0}}
+#zoom #zVoting{width:min(100%,440px);gap:5px}
+#tier .trow .lab{font:700 11px/1.2 AV,system-ui,sans-serif;overflow-wrap:anywhere}
+#tier .trow .lab span{text-align:center}
+@media(max-width:350px){.ic-rate-grid button.ic-rate,#zoom #zRate button.ic-rate,#tier #tRates button.ic-rate{font-size:10px!important;gap:4px}.ic-rate svg{width:40px;height:40px}#dcRatePanel{padding:8px 4px 5px}}
+@media(prefers-reduced-motion:reduce){.ic-rate.play svg,.ic-rate.play svg .shade,#dcRatePanel{animation:none!important}}
 </style></head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
@@ -2480,6 +2507,7 @@ body:has(#labStoryReader[open]) #zoom{visibility:hidden}
    <button type="button" data-lab-home="1:15">Inicio · 2 sobres + 15 repetidas</button>
    <button type="button" data-lab-home="0:15">Inicio · sin sobres + 15 repetidas</button>
    <button type="button" data-lab-action="pack">Abrir un sobre</button>
+   <button type="button" data-lab-action="rating">Sobre · probar invitación</button>
    <button type="button" data-lab-seed="5">Reta · 5 diseños</button>
    <button type="button" data-lab-seed="7">Reta · 7 diseños</button>
    <button type="button" data-lab-seed="8">Reta · 8 diseños</button>
@@ -3328,7 +3356,7 @@ function PH(c){return PHM[c.k]||(PHM[c.k]=(()=>{const e=s=>String(s).replace(/[&
 const imgOf=(c,dir)=>c&&c.img?dir+'/'+c.img+'.webp?v='+IMGV:PH(c||{k:'?',n:'Carta',v:'b'});
 const imgK=(k,dir)=>imgOf(CB[cardKey(k)||k],dir);
 const W={comun:70,holo:18,dorada:5,full:7};
-const TN=['GOTY','GENIAL','OK','MMM'],TC=['#FFD400','#f0a830','#a9a3c4','#6e6a85'];
+const TN=['Me encantaaaa','Me gusta','Está bien','No me gusta'],TC=['#FF668F','#61D9AE','#84B8FF','#FF8177'];
 const GOALS=[[16,'TORNEO'],[20,'TU TIER'],[NAV,'ALBUM COMPLETO']];
 const $=id=>document.getElementById(id);
 /* ===== progreso local · Etapa 1: fecha local, respaldo, protección entre pestañas ===== */
@@ -4229,7 +4257,7 @@ const icAwardsSeen=new Set(); // sellos vistos en el sobre actual
 let lastPack=new Set(); // diseños del último sobre (marca "nuevo" en el álbum, solo en esta sesión)
 function buildStack(){$('stack').classList.remove('on');$('stHint').style.display='none';idx=0;pi=0;REV=new Set();CINEMATIC_SHOWN.clear();revealSfxSeen.clear();stopRevealSfx();icAwardsSeen.clear();
  for(const c of hand)c._comp=!c._doneB&&dState(DB[c.d]).done&&hand.filter(x=>x.d===c.d).pop()===c; // completó en este sobre
- lastPack=new Set(hand.filter(c=>c._new).map(c=>c.d));showCard()}
+ lastPack=new Set(hand.filter(c=>c._new).map(c=>c.d));packRatingShown=false;packRatingIndex=choosePackRating(hand,S.rate,labForceRating);labForceRating=false;showCard()}
 function caseOf(c){return !c._new?'rep':c._comp?'comp':c._dnew?'dnew':'vnew'}
 /* Solo hay dos mensajes de logro; duplicados sin celebración. */
 function icAward(c){
@@ -4249,8 +4277,71 @@ function phasesOf(c){const L=[];if(c._dnew)L.push('design');if(c._new&&c.v!=='b'
 let REV=new Set();
 const dxTop=()=>`<div class="dx-top"><button type="button" id="dcLeave" class="ic-close dx-leave" aria-label="Salir del sobre" title="Salir del sobre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button><span class="dx-seg" aria-label="Carta ${idx+1} de 5">${hand.map((_,i)=>`<i class="${i<idx?'ok':i===idx?'cur':''}"></i>`).join('')}</span><span class="dx-n">${String(idx+1).padStart(2,'0')}/05</span><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></div>`;
 const dxArrow=dir=>dir==='left'?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg>';
-/* Navegación mínima: las reacciones son una acción de detalle, no de revelación. */
-const REACTION_EMOJI=['🤯','😍','😐','😒'];
+/* V2 aprobada: matrices exactas del prototipo de 24 × 24. */
+const RATE_BITS=[
+'0,0,100008,38001c,100008,0,1e780,1e600,7ff60,7ffe0,7ffe0,7ffe0,1ff80,1ff80,7e00,7e00,1800,1800,0,100008,38001c,100008,0,0',
+'0,0,0,0,0,0,1e780,1e600,7ff60,7ffe0,7ffe0,7ffe0,1ff80,1ff80,7e00,7e00,1800,1800,0,0,0,0,0,0',
+'0,0,0,0,0,6061f8,6061f8,186606,186606,66606,66606,1e606,1e606,66606,66606,186606,186606,6061f8,6061f8,0,0,0,0,0',
+'0,0,0,0,0,0,3c3c0,3c300,fcfb0,fcff0,ff3f0,ff3f0,3cfc0,3cfc0,e700,e700,2400,2400,0,0,0,0,0,0'
+];
+const RATE_SHADE=['M7 7h1v1h-1zM8 7h1v1h-1zM7 8h1v1h-1z','M7 7h1v1h-1zM8 7h1v1h-1zM7 8h1v1h-1z','','M6 7h1v1h-1zM7 7h1v1h-1zM6 8h1v1h-1z'];
+const RATE_SVG=RATE_BITS.map((rows,i)=>{
+ const d=rows.split(',').map((row,y)=>Array.from({length:24},(_,x)=>(parseInt(row,16)&(1<<x))?'M'+x+' '+y+'h1v1h-1z':'').join('')).join('');
+ return '<svg aria-hidden="true" viewBox="0 0 24 24" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><path d="'+d+'" fill="currentColor"/>'+(RATE_SHADE[i]?'<path class="shade" d="'+RATE_SHADE[i]+'" fill="#AAA7B5"/>':'')+'</svg>';
+});
+function rateButtons(id,extra=''){
+ return TN.map((n,i)=>'<button type="button" class="ic-rate '+extra+'" data-r="'+i+'" data-reaction="'+i+'" style="--active:'+TC[i]+'" aria-label="'+n+'" aria-pressed="'+(S.rate[id]===i)+'">'+RATE_SVG[i]+'<span>'+n+'</span></button>').join('');
+}
+function playRate(button){
+ if(!button)return;
+ clearTimeout(button._rateTimer);button.classList.remove('play');void button.offsetWidth;button.classList.add('play');
+ button._rateTimer=setTimeout(()=>button.classList.remove('play'),[440,360,240,360][+button.dataset.r]);
+}
+function commitDesignRating(id,r,{toggle=true,source='detail'}={}){
+ syncIn();
+ if(!DB[id]||DB[id].bx||!Number.isInteger(r)||r<0||r>3)return null;
+ const previous=S.rate[id];
+ if(!toggle&&previous!==undefined)return null;
+ const next=toggle&&previous===r?null:r;
+ if(next===null)delete S.rate[id];else S.rate[id]=next;
+ const saved=save();
+ if(saved&&globalThis.icmxAccountIdentity?.userId)communityVote(id,'tier',next).then(ok=>{
+  if(!ok&&$('zoom').open&&zd()===id&&(S.rate[id]??null)===next)$('zLikeStatus').textContent='Calificación local guardada; no se publicó.';
+ });
+ beep(next===null?330:[1319,1047,784,523][r],.08);
+ if(cur==='album')albumRefreshPending=true;
+ if(cur==='tier')renderTier();
+ if(saved&&next!==null)rateEvent('calificacion_realizada',{diseno:id,valor:next,origen:source});
+ return {next,saved};
+}
+/* Una tirada por sobre; se escoge una Base sin calificar. La colección de evento no participa. */
+let packRatingIndex=-1,packRatingShown=false,labForceRating=false;
+const ratingLabMetrics={invitaciones:0,calificaciones:0};
+function rateEvent(name,params){
+ if(name==='invitacion_calificar_mostrada')ratingLabMetrics.invitaciones++;
+ if(name==='calificacion_realizada')ratingLabMetrics.calificaciones++;
+ ga(name,params); // LAB: ga es un no-op; no se publica información.
+}
+function choosePackRating(cards,rates,force=false,random=Math.random){
+ const eligible=cards.map((c,i)=>({c,i})).filter(({c})=>c.v==='b'&&!c.ng&&DB[c.d]&&!DB[c.d].bx&&rates[c.d]===undefined&&!storyFor(c));
+ if(!eligible.length||(!force&&random()>=.30))return -1;
+ return eligible[Math.floor(random()*eligible.length)].i;
+}
+function mountPackRating(D,c){
+ if(packRatingShown||idx!==packRatingIndex||c.v!=='b'||S.rate[c.d]!==undefined||D.querySelector('.lab-story-reveal'))return;
+ packRatingShown=true;
+ const panel=document.createElement('section');panel.id='dcRatePanel';panel.setAttribute('aria-label','Calificación opcional');
+ panel.innerHTML='<p>¿Qué te parece este diseño?</p><div class="ic-rate-grid" role="group" aria-label="Califica este diseño">'+rateButtons(c.d)+'</div><p class="ic-rate-status" role="status" aria-live="polite">Puedes continuar sin calificar</p>';
+ D.append(panel);
+ rateEvent('invitacion_calificar_mostrada',{diseno:c.d,origen:'sobre'});
+ panel.onclick=e=>{
+  e.stopPropagation();const b=e.target.closest('[data-r]');if(!b||hand[idx]!==c||!panel.isConnected)return;
+  const result=commitDesignRating(c.d,+b.dataset.r,{toggle:false,source:'sobre'});if(!result)return;
+  panel.querySelectorAll('button').forEach(x=>{x.setAttribute('aria-pressed',String(x===b));x.setAttribute('aria-disabled','true')});
+  playRate(b);panel.querySelector('.ic-rate-status').textContent=result.saved?'Añadido a tu Tier':'No se pudo guardar';
+ };
+}
+
 const dxControls=(covered=false)=>`<nav class="dx-controls" aria-label="Navegación de cartas">
  <button type="button" id="dcPrev" class="dx-arrow" aria-label="Carta anterior" title="Anterior"${idx===0?' disabled':''}>${dxArrow('left')}</button>
  ${covered?'<button type="button" id="dcReveal" class="dx-primary">Revelar carta</button>':`<button type="button" id="dcNext" class="dx-arrow" aria-label="${idx===hand.length-1?'Ver resumen':'Siguiente carta'}" title="${idx===hand.length-1?'Ver resumen':'Siguiente'}">${dxArrow('right')}</button>`}
@@ -4310,7 +4401,7 @@ function dxNav(){
  D._dxPointer=null;
  D.onpointerdown=e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
-  const control=e.target.closest('button, .dx-top, .dx-info, .dx-controls');
+  const control=e.target.closest('button, .dx-top, .dx-info, .dx-controls, #dcRatePanel');
   if(control&&control.id!=='dcBack')return;
   D._dxPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
  };
@@ -4423,11 +4514,12 @@ function showCard(){const D=$('disc'),c=hand[idx];if(!c)return;
  D.onkeydown=e=>{if(e.key==='Escape'&&D.classList.contains('dx-art-only')){e.preventDefault();setArtworkView(false);$('dcNext').focus({preventScroll:true})}};
  D.onclick=e=>{
   if(D._storyTransition||Date.now()-(D._dxSwipedAt||0)<450)return;
-  if(e.target.closest('button, .dx-top, .dx-info, .dx-controls'))return;
+  if(e.target.closest('button, .dx-top, .dx-info, .dx-controls, #dcRatePanel'))return;
   const show=!D.classList.contains('dx-art-only');setArtworkView(show);
   ga('vista_ilustracion',{origen:'fondo',accion:show?'ver_arte':'ver_carta'});
  };
  startCinematicReveal(c,D);
+ if(v==='b')mountPackRating(D,c);
  if(v==='b'){
   if(k==='rep')beep(440,.05);else beep(988,.07);
   if(k==='comp')setTimeout(()=>[1047,1319,1568].forEach((f,i)=>setTimeout(()=>beep(f,.1),i*120)),500);
@@ -4754,21 +4846,14 @@ function setVoting(on){
  $('zDesignPopularity').hidden=!on;
  if(on){paintRate();zGo();$('zLikeStatus').textContent='';}
 }
-function paintRate(){$('zRate').innerHTML=TN.map((n,i)=>`<button class="rb zr-emoji ${S.rate[zd()]===i?'on':''}" data-r="${i}" type="button" aria-label="${n}" title="${n}" aria-pressed="${S.rate[zd()]===i}">${REACTION_EMOJI[i]}</button>`).join('')}
+function paintRate(){$('zRate').innerHTML=rateButtons(zd(),'rb')}
 $('zRate').onclick=e=>{
  const b=e.target.closest('[data-r]');if(!b)return;
- syncIn();const id=zd(),r=+b.dataset.r,previous=S.rate[id],next=previous===r?null:r;
- if(next===null)delete S.rate[id];else S.rate[id]=next;
- const saved=save();$('zLikeStatus').textContent='';
- if(saved&&globalThis.icmxAccountIdentity?.userId&&!DB[id]?.bx){
-  // Una reacción publica únicamente la calificación Tier.
-  communityVote(id,'tier',next).then(ok=>{
-   if(!ok&&$('zoom').open&&zd()===id&&(S.rate[id]??null)===next)$('zLikeStatus').textContent='Calificación local guardada; no se publicó.';
-  });
- }
- beep(next===null?330:[1319,1047,784,523][r],.08);paintRate();zGo();
- if(cur==='album')albumRefreshPending=true;if(cur==='tier')renderTier();
- const current=$('zRate').querySelector('[data-r="'+r+'"]');if(current)current.focus({preventScroll:true});
+ const r=+b.dataset.r,result=commitDesignRating(zd(),r);
+ if(!result)return;
+ $('zLikeStatus').textContent=result.saved?'':'No se pudo guardar';
+ paintRate();zGo();
+ const current=$('zRate').querySelector('[data-r="'+r+'"]');if(current){current.focus({preventScroll:true});if(result.next!==null)playRate(current)}
 };
  $('labStoryClose').onclick=$('labStoryDone').onclick=()=>$('labStoryReader').close();
 $('labStoryReader').addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
@@ -4836,7 +4921,8 @@ function tierRevealSelected(){
  const a=el.getBoundingClientRect(),b=ch.getBoundingClientRect();
  if(b.left<a.left+2)el.scrollLeft-=a.left+4-b.left;else if(b.right>a.right-2)el.scrollLeft+=b.right-a.right+4;tierArrows();
 }
-function tierApply(k,r){
+let tierRateToken=0;
+function tierApply(k,r,animate=false){
  if(!k)return;syncIn();
  if(!tierKeys().some(c=>c.k===k)){renderTier();return}
  const old=S.rate[k],pending=tierPending(tierKeys()),idx=pending.findIndex(c=>c.k===k);
@@ -4846,10 +4932,13 @@ function tierApply(k,r){
  if(saved)communityVote(k,'tier',S.rate[k]??null);
  beep(r===null?330:[1319,1047,784,523][r],.08);
  const next=tierPending(tierKeys());
- tierSelected=idx>=0&&r!==null?(next[Math.min(idx,next.length-1)]?.k||k):k;
- renderTier();tierRevealSelected();
+ const advance=idx>=0&&r!==null?(next[Math.min(idx,next.length-1)]?.k||k):k;
+ const token=++tierRateToken;
+ if(saved&&r!==null)rateEvent('calificacion_realizada',{diseno:k,valor:r,origen:'tier'});
+ if(animate&&r!==null){tierSelected=k;renderTier();playRate($('tRates').querySelector('[data-r="'+r+'"]'));setTimeout(()=>{if(token===tierRateToken&&cur==='tier'&&tierSelected===k){tierSelected=advance;renderTier();tierRevealSelected()}},matchMedia('(prefers-reduced-motion: reduce)').matches?0:[440,360,240,360][r]);}
+ else{tierSelected=advance;renderTier();tierRevealSelected()}
 }
-$('tRates').innerHTML=TN.map((n,i)=>'<button class="tier-rate" type="button" data-r="'+i+'" style="background:'+TC[i]+'" aria-pressed="false">'+n+'</button>').join('');
+$('tRates').innerHTML=rateButtons(null,'tier-rate');
 $('tBoard').addEventListener('click',e=>{
  const b=e.target.closest('[data-tier-fold]');if(!b)return;
  const i=+b.dataset.tierFold;if(tierFolded.has(i))tierFolded.delete(i);else tierFolded.add(i);
@@ -4859,7 +4948,7 @@ $('tBoard').addEventListener('click',e=>{
  row?.querySelector('.lab')?.focus({preventScroll:true});
 });
 $('tToggleTray').onclick=()=>{tierTrayHidden=!tierTrayHidden;tierPaintTray()};
-$('tRates').onclick=e=>{const b=e.target.closest('[data-r]');if(b)tierApply(tierSelected,+b.dataset.r)};
+$('tRates').onclick=e=>{const b=e.target.closest('[data-r]');if(b)tierApply(tierSelected,+b.dataset.r,true)};
 $('tClear').onclick=()=>tierApply(tierSelected,null);
 $('tView').onclick=()=>{if(tierSelected)openCard(tierSelected)};
 $('tPrev').onclick=()=>$('tTray').scrollBy({left:-Math.max(80,$('tTray').clientWidth-40),behavior:'smooth'});
@@ -5389,7 +5478,7 @@ async function shareGrid(title,keys,name){toast('PREPARANDO IMAGEN...');await do
 async function shareTier(){toast('PREPARANDO IMAGEN...');await document.fonts.ready;const W=1080,cw=96,ch=120,per=9;const m=tierKeys();const rows=TN.map((_,i)=>m.filter(c=>S.rate[c.k]===i));
  const hs=rows.map(r=>Math.max(1,Math.ceil(r.length/per))*(ch+8)+12);const H=Math.max(1350,170+hs.reduce((a,b)=>a+b+12,0)+150);
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');await frame(x,W,H,'MI TIER');let y=150;
- for(let i=0;i<4;i++){x.fillStyle='rgba(255,255,255,.06)';x.fillRect(40,y,W-80,hs[i]);x.fillStyle=TC[i];x.fillRect(40,y,140,hs[i]);x.fillStyle='#000';x.font='22px PX';x.textAlign='center';x.fillText(TN[i],110,y+hs[i]/2+10);
+ for(let i=0;i<4;i++){x.fillStyle='rgba(255,255,255,.06)';x.fillRect(40,y,W-80,hs[i]);x.fillStyle=TC[i];x.fillRect(40,y,140,hs[i]);x.fillStyle='#000';x.font='700 16px AV, sans-serif';x.textAlign='center';x.fillText(TN[i],110,y+hs[i]/2+6,128);
   for(let j=0;j<rows[i].length;j++){const im=await li(artOf(rows[i][j].k));if(im)drawCover(x,im,190+(j%per)*(cw+8),y+8+(j/per|0)*(ch+8),cw,ch)}y+=hs[i]+12}
  deliver(cv,'mi-tier-insertcoinmx.png')}
 /* Perfil: solo lee el progreso local, sin modificar ni enviar cartas a Supabase. */
@@ -5553,6 +5642,7 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
   if([5,7,8].includes(n)){seed(n);return}
   const action=b.dataset.labAction;
   if(action==='levelup'){syncIn();MINE.length=0;S.have=Object.fromEntries(player1.levels[0].designs.slice(0,24).map(id=>[id+'_b',1]));S.rate={};S.logro={};S.test=1;S.fg=1;save();closeMenu();go('pack');labForceLevelUp=true;return}
+  if(action==='rating'){closeMenu();go('pack');labForceRating=true;return}
   if(['home','pack','album','profile','tier'].includes(action)){closeMenu();go(action);return}
   if(action==='reset'){
    if(!confirm('¿Reiniciar solamente la colección LAB? La cuenta real no se toca.'))return;
