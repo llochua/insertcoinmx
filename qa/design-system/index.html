@@ -4107,7 +4107,7 @@ $('openBtn').onclick=openPack;
    se suman las cartas, se gasta el sobre y se guarda. La animación empieza después. */
 let opening=false,serverPackBusy=false;
 let labPackAnimationTimer=0,labPackUnlockTimer=0;
-function cancelLabPackTransition(){labForceRating=false;const D=$('disc');clearTimeout(D._rateCloseTimer);D.querySelector('#dcRatePanel')?.remove();D.classList.remove('has-pack-rating');clearTimeout(labPackAnimationTimer);clearTimeout(labPackUnlockTimer);labPackAnimationTimer=0;labPackUnlockTimer=0;opening=false;}
+function cancelLabPackTransition(){labForceRating=false;const D=$('disc');clearPackRateGate(D);D.querySelector('#dcRatePanel')?.remove();D.classList.remove('has-pack-rating');clearTimeout(labPackAnimationTimer);clearTimeout(labPackUnlockTimer);labPackAnimationTimer=0;labPackUnlockTimer=0;opening=false;}
 function scheduleLabPackReveal(delay){clearTimeout(labPackAnimationTimer);labPackAnimationTimer=setTimeout(()=>{labPackAnimationTimer=0;if(cur!=='pack')return;$('env').style.display='none';buildStack()},delay);}
 function openServerPack(){
  if(opening||serverPackBusy)return;
@@ -4351,19 +4351,36 @@ function choosePackRating(cards,rates,force=false,random=Math.random){
  if(!eligible.length||(!force&&random()>=.30))return -1;
  return force?eligible[0].i:eligible[Math.floor(random()*eligible.length)].i;
 }
+// Pausa de lectura exclusiva de la primera aparición; no obliga a votar.
+function clearPackRateGate(D){
+ clearTimeout(D._rateCloseTimer);clearTimeout(D._rateGateTimer);D._rateReadyAt=0;
+}
+function gatePackRating(D,c,ms){
+ clearTimeout(D._rateGateTimer);D._rateReadyAt=performance.now()+ms;
+ const prev=$('dcPrev'),next=$('dcNext');
+ if(prev)prev.disabled=true;if(next)next.disabled=true;
+ D._rateGateTimer=setTimeout(()=>{
+  if(hand[idx]!==c||!D.classList.contains('on'))return;
+  D._rateReadyAt=0;
+  if(prev?.isConnected)prev.disabled=idx===0;
+  if(next?.isConnected)next.disabled=false;
+ },ms);
+}
 function mountPackRating(D,c){
- if(packRatingShown||idx!==packRatingIndex||c.v!=='b'||S.rate[c.d]!==undefined||D.querySelector('.lab-story-reveal'))return;
+ if(idx!==packRatingIndex||c.v!=='b'||D.querySelector('.lab-story-reveal'))return;
+ const returning=packRatingShown;
+ if(!returning&&S.rate[c.d]!==undefined)return;
  const footer=D.querySelector('.lab-reveal-panel');if(!footer)return;
- // Revelación normal primero; sustituir únicamente sus datos, sin modificar el arte.
- D._rateCloseTimer=setTimeout(()=>{
-  if(cur!=='pack'||hand[idx]!==c||!footer.isConnected||packRatingShown||S.rate[c.d]!==undefined||D.classList.contains('dx-art-only')||$('zoom').open)return;
+ const render=()=>{
+  if(cur!=='pack'||hand[idx]!==c||!footer.isConnected)return;
+  if(!returning&&(S.rate[c.d]!==undefined||D.classList.contains('dx-art-only')||$('zoom').open))return;
   const panel=document.createElement('section');panel.id='dcRatePanel';panel.setAttribute('aria-label','Calificación opcional');
-  panel.innerHTML='<p class="ic-rate-status" role="status" aria-live="polite">¿Qué te parece este diseño?</p><div class="ic-rate-grid" role="group" aria-label="Califica este diseño">'+rateButtons(c.d)+'</div>';
+  panel.innerHTML='<p class="ic-rate-status" role="status" aria-live="polite">'+(S.rate[c.d]===undefined?'¿Qué te parece este diseño?':'Añadido a tu Tier')+'</p><div class="ic-rate-grid" role="group" aria-label="Califica este diseño">'+rateButtons(c.d)+'</div>';
   footer.append(panel);D.classList.add('has-pack-rating');packRatingShown=true;
   const color=D.style.backgroundColor||D.style.getPropertyValue('--bg');
   const hex=color.startsWith('#')?color:null;
   if(hex)D.classList.toggle('bg-light',lum(hex)>.48);
-  rateEvent('invitacion_calificar_mostrada',{diseno:c.d,origen:'sobre'});
+  if(!returning)rateEvent('invitacion_calificar_mostrada',{diseno:c.d,origen:'sobre'});
   panel.onclick=e=>{
    e.stopPropagation();const button=e.target.closest('[data-r]');if(!button||hand[idx]!==c||!panel.isConnected)return;
    const previous=S.rate[c.d],r=+button.dataset.r;
@@ -4371,9 +4388,12 @@ function mountPackRating(D,c){
    if(!result.saved){if(previous===undefined)delete S.rate[c.d];else S.rate[c.d]=previous;panel.querySelector('.ic-rate-status').textContent='No se pudo guardar. Intenta de nuevo.';return}
    panel.querySelectorAll('button').forEach(x=>{clearTimeout(x._rateTimer);x.classList.remove('play');x.setAttribute('aria-pressed',String(result.next!==null&&+x.dataset.r===result.next))});
    if(result.next!==null)playRate(button);panel.querySelector('.ic-rate-status').textContent=result.next===null?'¿Qué te parece este diseño?':'Añadido a tu Tier';
-   // Mantener reacción y confirmación hasta que el jugador avance.
   };
- },650);
+ };
+ if(returning){render();return}
+ // 650 ms de revelación normal + 1350 ms de lectura. Las reacciones permanecen activas.
+ gatePackRating(D,c,2000);
+ D._rateCloseTimer=setTimeout(render,650);
 }
 
 const dxControls=(covered=false)=>`<nav class="dx-controls" aria-label="Navegación de cartas">
@@ -4381,7 +4401,7 @@ const dxControls=(covered=false)=>`<nav class="dx-controls" aria-label="Navegaci
  ${covered?'<button type="button" id="dcReveal" class="dx-primary">Revelar carta</button>':`<button type="button" id="dcNext" class="dx-arrow" aria-label="${idx===hand.length-1?'Ver resumen':'Siguiente carta'}" title="${idx===hand.length-1?'Ver resumen':'Siguiente'}">${dxArrow('right')}</button>`}
 </nav>`;
 function finishDiscovery(){
- const D=$('disc');clearTimeout(D._rateCloseTimer);D.querySelector('#dcRatePanel')?.remove();D.classList.remove('has-pack-rating');
+ const D=$('disc');clearPackRateGate(D);D.querySelector('#dcRatePanel')?.remove();D.classList.remove('has-pack-rating');
  $('disc').classList.remove('on');
  showSum();
  $('sum').focus({preventScroll:true});
@@ -4417,7 +4437,7 @@ function dxNav(){
  const move=step=>e=>{
   if(step<0&&idx===0)return;
   if(step>0&&D.classList.contains('cov'))return; // La carta especial necesita revelarse
-  if(D._storyTransition||performance.now()<(D._storyReadyAt||0))return; // No saltar la entrada del logro, ni con swipe.
+  if(D._storyTransition||performance.now()<Math.max(D._storyReadyAt||0,D._rateReadyAt||0))return; // No saltar la entrada del logro, ni con swipe.
   exitStoryPill(D,()=>{
    stopRevealSfx();idx+=step;
    if(idx===hand.length){finishDiscovery();return}
@@ -4485,7 +4505,7 @@ function startCinematicReveal(c,D){
 
 function ngArt(c){if(c.v==='l')return 'qa/design-system/legendary/navidadgamer.webp';if(c.original==='navidadgamer')return c.v==='f'?'fa/navidadgamer.webp':'d/navidadgamer.webp';return 'cartas/colecciones/navidad-gamer/'+c.face.arte}
 function showCard(){const D=$('disc'),c=hand[idx];if(!c)return;
- clearTimeout(D._rateCloseTimer);
+ clearPackRateGate(D);
  D.style.removeProperty('background-color');delete D.dataset.artBgStatus;
  D.onclick=null;D._dxPointer=null;D._dxReveal=null;clearTimeout(D._dxToastTimer);clearTimeout(D._cinemaTimer);clearTimeout(D._storyGateTimer);clearTimeout(D._storyExitTimer);D._storyReadyAt=0;D._storyTransition=false;
  if(c._new&&c.v!=='b'&&!REV.has(idx)){ /* especial nueva: llega cubierta y la revelas tú */
