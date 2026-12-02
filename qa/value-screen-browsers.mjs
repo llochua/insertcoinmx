@@ -68,7 +68,7 @@ try{
  assert.equal(await page.locator('#zFx svg.icmx-data [data-icmx-field="pop"]').textContent(),'—');
  await page.locator('#zVoting').waitFor({state:'visible'});
  assert.deepEqual(await page.locator('#zRate button[data-r]').evaluateAll(buttons=>buttons.map(b=>b.getAttribute('aria-label'))),
-  ['GOTY','GENIAL','OK','MMM'],'Solo cuatro reacciones compactas');
+  ['Me encantaaaa','Me gusta','Está bien','No me gusta'],'Solo cuatro reacciones compactas');
  assert.equal(await page.locator('#zCommunityFormula').count(),0,'No mostrar la fórmula POP retirada');
  assert.equal(await page.locator('#zoom #zLikeStatus').count(),1,'Un solo estado de publicación');
  const goty=page.locator('#zRate button[data-r="0"]');
