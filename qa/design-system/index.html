@@ -2618,6 +2618,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
    <button type="button" data-lab-home="0:15">Inicio · sin sobres + 15 repetidas</button>
    <button type="button" data-lab-action="pack">Abrir un sobre</button>
 <button type="button" data-lab-action="event">Navidad Gamer · sobres</button>
+<button type="button" data-lab-action="event-popup">Navidad Gamer · pop-up</button>
 <button type="button" data-lab-action="event-quota">Navidad Gamer · probar cuota 6 h</button>
 <button type="button" data-lab-action="event-legendary">Navidad Gamer · Legendary</button>
    <button type="button" data-lab-action="rating">Sobre · probar invitación</button>
@@ -5686,7 +5687,8 @@ function updatePackSelector(){
  $('packTrade').hidden=state.dups<TRADE_COST;
  $('packTrade').textContent='Canjear 15 repetidas'+(ngPack?' del evento':'');
 }
-function ngDailyPopup(){
+function ngDailyPopup(force=false){
+ if(!force)return; // LAB: open seasonal popup on demand; never block unrelated QA scenarios.
  // Only announce a playable event after completing entry and obtaining server state.
  if(cur!=='home'||!onStarted||ON_PREVIEW||!ngSeasonActive()||ngRead().active!==true||needsEntryAccess())return;
  const p=$('ngPopup');if(!p||p.open||$('title')?.classList.contains('on')||$('onb')?.classList.contains('on')||!$('entryAccount').hidden||($('icmxGuestGate')&&!$('icmxGuestGate').hidden)||document.querySelector('dialog[open]'))return;
@@ -5793,6 +5795,7 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
   const n=Number(b.dataset.labSeed);
   if([5,7,8].includes(n)){seed(n);return}
   const action=b.dataset.labAction;
+  if(action==='event-popup'){closeMenu();go('home');try{localStorage.removeItem(NG_POP)}catch(_){}ngDailyPopup(true);return}
   if(['event','event-quota','event-legendary'].includes(action)){labEventLimited=action==='event-quota';labForceLegendary=action==='event-legendary';const st=labEventRead();st.next=0;st.revision++;try{labEventWrite(st)}catch(_){toast('NO SE PUDO GUARDAR LAB');return}ngAccept({uid:'lab-local',state:labEventRead()});closeMenu();go('event');return}
   if(action==='levelup'){syncIn();MINE.length=0;S.have=Object.fromEntries(player1.levels[0].designs.slice(0,24).map(id=>[id+'_b',1]));S.rate={};S.logro={};S.test=1;S.fg=1;save();closeMenu();go('pack');labForceLevelUp=true;return}
   if(action==='rating'){syncIn();const allowed=new Set(player1.eligibleDesigns(S.have));const candidate=POOL.comun.find(c=>allowed.has(c.d)&&c.v==='b'&&!c.ng&&DB[c.d]&&!DB[c.d].bx&&S.rate[c.d]===undefined&&!storyFor(c));if(!candidate){toast('NO HAY DISEÑOS BASE<br>SIN CALIFICAR');return}closeMenu();go('pack');if(cur==='pack'){labForceRating=true;$('openBtn').click()}return}
