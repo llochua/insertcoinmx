@@ -13,20 +13,20 @@ const texts=context.window.ICMX_CARD_TEXTS;
 const start=html.indexOf('const storyFor='),end=html.indexOf('const storyHtml=',start);
 assert.ok(start>=0&&end>start,'Existe el módulo editorial de producción');
 function fixture(){
- const store=new Map(),nodes=new Map();
+ const store=new Map(),nodes=new Map(),events=[]; let samples=0;
  const focus={isConnected:true,focus(){this.focused=true}};
  const $=id=>{
-  if(!nodes.has(id))nodes.set(id,{dataset:{},style:{setProperty(){}},open:false,complete:false,showModal(){this.open=true},focus(){this.focused=true},getAttribute(k){return this[k]}});
+  if(!nodes.has(id))nodes.set(id,{dataset:{},style:{setProperty(){}},open:false,complete:false,showModal(){this.open=true;events.push('open:'+id)},focus(){this.focused=true},getAttribute(k){return this[k]},removeAttribute(k){delete this[k]},set src(value){this._src=value;events.push('src:'+id)},get src(){return this._src}});
   return nodes.get(id);
  };
  const sandbox={
   NARRATIVAS:Object.fromEntries(Object.entries(texts).map(([id,t])=>[id,{e:t.holo,r:t.dorada}])),
   localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},
-  document:{activeElement:focus,querySelectorAll:()=>[]},$,DB:{},artOf:id=>'d/'+id+'.webp',dcol:()=> '#222222',bgFromArtwork:()=>null,
+  document:{activeElement:focus,querySelectorAll:()=>[]},$,DB:{},artOf:id=>'d/'+id+'.webp',dcol:()=> '#222222',bgFromArtwork:()=>{samples++;return '#123456'},AUTO_BG_COLORS:{},ART_BG_GENERATED:{arcade:'#222222'},RBG:{},ICOL:{},
   esc:v=>String(v).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
  };
  const api=vm.runInNewContext(html.slice(start,end)+'\n;({storyModule,storyFor,storyUnread,openEditorial,getReturn:()=>storyReturn})',sandbox);
- return {api,$,store,focus};
+ return {api,$,store,focus,events,samples:()=>samples};
 }
 test('Los escenarios aprobados muestran una invitación solo con relato',()=>{
  const {api}=fixture();
@@ -50,12 +50,16 @@ test('El módulo pertenece a cada carta del resumen, también a la protagonista'
 });
 
 test('El CTA abre el relato real, conserva su origen y marca la lectura',()=>{
- const {api,$,store,focus}=fixture(),c={d:'arcade',v:'r',k:'arcade_r',n:'Arcade',_new:true};
+ const {api,$,store,focus,events,samples}=fixture(),c={d:'arcade',v:'r',k:'arcade_r',n:'Arcade',_new:true};
  assert.equal(api.storyUnread(c),true);
  api.openEditorial(c);
  assert.equal($('editorialStoryReader').open,true);
  assert.equal($('editorialStoryText').textContent,texts.arcade.dorada);
  assert.equal($('editorialStoryArt').src,'d/arcade.webp');
+ assert.equal($('editorialStoryArt').decoding,'async');
+ assert.ok(events.indexOf('open:editorialStoryReader')<events.indexOf('src:editorialStoryArt'),'El texto abre antes de solicitar el arte');
+ assert.equal($('editorialStoryArt').onload,null,'No muestrear colores ya generados');
+ assert.equal(samples(),0);
  assert.equal(api.getReturn(),focus);
  assert.equal(api.storyUnread(c),false);
  assert.deepEqual(JSON.parse(store.get('icmx-story-read-v1')),['arcade_r']);
@@ -65,6 +69,20 @@ test('El CTA abre el relato real, conserva su origen y marca la lectura',()=>{
  assert.match(html,/if\(entry\)openEditorial\(hand\.find/);
  assert.match(html,/querySelectorAll\('\.rh-story-cta'\).*openEditorial/);
  assert.match(html,/editorialStoryReader'\)\.addEventListener\('close'[^\n]*back\.focus/);
+});
+
+test('El color de respaldo se calcula una vez y no se repite al reabrir',()=>{
+ const {api,$,samples,events}=fixture(),c={d:'abuket',v:'e',k:'abuket_e',n:'Abuket'};
+ api.openEditorial(c);
+ const art=$('editorialStoryArt');
+ assert.equal(typeof art.onload,'function');
+ art.onload();
+ assert.equal(samples(),1);
+ $('editorialStoryReader').open=false;
+ api.openEditorial(c);
+ assert.equal(art.onload,null);
+ assert.equal(samples(),1);
+ assert.equal(events.filter(e=>e==='src:editorialStoryArt').length,1);
 });
 
 test('La espera usa el contador real y conserva el acceso al álbum',()=>{
