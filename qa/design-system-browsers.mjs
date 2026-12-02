@@ -321,6 +321,46 @@ try{
    await page.waitForFunction(()=>!document.getElementById('zoom').open);
   }
   console.log('OK: production Zoom in LAB '+width+'px; no legacy downloads');
+
+  // Reacciones V2: fixture local, sin consumir sobres ni consultar el servidor.
+  const rules=await page.evaluate(()=>{
+   const a=CB['arcade_b'],b=CB['booit_b'],full=CB['sonic_f'];
+   const cards=[{...a,_new:false},b,full,{...a,ng:true}];
+   return {
+    threshold:choosePackRating(cards,{},false,()=>.30),
+    repeat:choosePackRating(cards,{[b.d]:0},false,()=>0),
+    rated:choosePackRating(cards,{[a.d]:0,[b.d]:3},true,()=>0),
+    full:choosePackRating([full],{},true,()=>0)
+   };
+  });
+  assert.deepEqual(rules,{threshold:-1,repeat:0,rated:-1,full:-1});
+  await page.evaluate(()=>{
+   delete S.rate.arcade;save();
+   hand=[{...CB.arcade_b,_new:false,_dnew:false,_comp:false,_doneB:true}];
+   labForceRating=true;buildStack();
+  });
+  await page.locator('#dcRatePanel').waitFor({state:'visible'});
+  assert.equal(await page.locator('#dcRatePanel button').count(),4);
+  assert.deepEqual(await page.locator('#dcRatePanel button').evaluateAll(bs=>bs.map(b=>getComputedStyle(b).color)),Array(4).fill('rgb(242, 239, 247)'));
+  await page.locator('#dcRatePanel [data-r="1"]').click();
+  assert.equal(await page.locator('#dcRatePanel [data-r="1"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#dcRatePanel [data-r="1"]').evaluate(b=>getComputedStyle(b).color),'rgb(97, 217, 174)');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),1);
+  assert.equal(await page.locator('#dcNext').isEnabled(),true);
+  await page.screenshot({path:'qa/screenshots/ui-lab-reactions-'+width+'.png'});
+  await page.evaluate(()=>showCard());
+  assert.equal(await page.locator('#dcRatePanel').count(),0,'no repetir invitación');
+  await page.evaluate(()=>{
+   delete S.rate.booit;save();
+   hand=[{...CB.booit_b,_new:false,_dnew:false,_comp:false,_doneB:true}];
+   labForceRating=true;buildStack();
+  });
+  await page.locator('#dcRatePanel').waitFor({state:'visible'});
+  await page.locator('#dcNext').click();
+  assert.equal(await page.evaluate(()=>S.rate.booit),undefined,'continuar sin votar');
+  assert.equal(await page.locator('#sum.on').count(),1);
+  console.log('✓ Reacciones V2: Base elegible, selección persistida, color y omisión sin bloqueo');
+
   assert.equal(storage.live,sentinel,'real save is unchanged');
   assert.equal(storage.liveHandle,'real_guest','real handle untouched');
   assert.equal(storage.liveRanking,'SENTINEL_REAL_RANKING','real ranking untouched');
