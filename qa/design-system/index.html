@@ -3252,7 +3252,7 @@ function renderCommunityBoard(){
  $('communityRankStatus').textContent='AÚN SIN VALORACIONES';
  $('communityRankNote').textContent=rows.length?'CAMBIOS RESPECTO A AYER · DEMO LAB':'Los diseños sin valoraciones permanecen sin clasificar. · DEMO LAB';
  $('communityRankRows').replaceChildren(...rows.map(r=>{
-  const row=document.createElement('div');row.className='r rank-'+r.position+' pop-rank-row';
+  const row=document.createElement('div');row.className='r rank-'+r.position+' pop-rank-row lab-pop-row';
   const rank=document.createElement('span');rank.textContent=String(r.position).padStart(2,'0');
   const name=document.createElement('span');name.className='pop-design-name';
   const img=document.createElement('img');img.src=artOf(r.id);img.alt='';name.append(img,document.createTextNode(DB[r.id].n));
@@ -4103,7 +4103,7 @@ const icAwardsSeen=new Set(); // sellos vistos en el sobre actual
 let lastPack=new Set(); // diseños del último sobre (marca "nuevo" en el álbum, solo en esta sesión)
 function buildStack(){$('stack').classList.remove('on');$('stHint').style.display='none';idx=0;pi=0;REV=new Set();CINEMATIC_SHOWN.clear();revealSfxSeen.clear();stopRevealSfx();icAwardsSeen.clear();
  for(const c of hand)c._comp=c.v!=='l'&&!c._doneB&&dState(ngDesign(c.d)).done&&hand.filter(x=>x.d===c.d&&x.v!=='l').pop()===c; // completó en este sobre
- lastPack=new Set(hand.filter(c=>c._new).map(c=>c.d));packRatingShown=false;packRatingHasVoted=false;packRatingIndex=choosePackRating(hand,S.rate,labForceRating?()=>0:Math.random);labForceRating=false;showCard()}
+ lastPack=new Set(hand.filter(c=>c._new).map(c=>c.d));packRatingShown=false;packRatingHasVoted=false;packRatingIndex=choosePackRating(hand,S.rate,labForceRating);labForceRating=false;showCard()}
 function caseOf(c){return !c._new?'rep':c._comp?'comp':c._dnew?'dnew':'vnew'}
 /* Solo hay dos mensajes de logro; duplicados sin celebración. */
 function icAward(c){
@@ -4162,11 +4162,12 @@ function commitDesignRating(id,r,{toggle=true,source='detail'}={}){
 }
 /* Una tirada por sobre; Base de diseño original sin calificar. Sólo Navidad Gamer es calificable en el evento. */
 let packRatingIndex=-1,packRatingShown=false,packRatingHasVoted=false;
-function rateEvent(name,params){ga(name,params)}
-function choosePackRating(cards,rates,random=Math.random){
+const ratingLabMetrics={invitaciones:0,calificaciones:0};
+function rateEvent(name,params){if(name==='invitacion_calificar_mostrada')ratingLabMetrics.invitaciones++;if(name==='calificacion_realizada')ratingLabMetrics.calificaciones++;ga(name,params)}
+function choosePackRating(cards,rates,force=false,random=Math.random){
  const eligible=cards.map((c,i)=>({c,i})).filter(({c})=>c.v==='b'&&DB[editorialDesignId(c)]&&!DB[editorialDesignId(c)].bx&&rates[editorialDesignId(c)]===undefined&&!storyFor(c));
- if(!eligible.length||random()>=.30)return -1;
- return eligible[Math.floor(random()*eligible.length)].i;
+ if(!eligible.length||(!force&&random()>=.30))return -1;
+ return force?eligible[0].i:eligible[Math.floor(random()*eligible.length)].i;
 }
 // Pausa de lectura exclusiva de la primera aparición; no obliga a votar.
 function clearPackRateGate(D){
