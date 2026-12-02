@@ -10,7 +10,7 @@ vm.runInNewContext(readFileSync(new URL('../content/card-texts.js',import.meta.u
 const texts=context.window.ICMX_CARD_TEXTS;
 
 // Ejecutar las funciones reales de producción, no una copia de su lógica.
-const start=html.indexOf('const storyFor='),end=html.indexOf('const storyHtml=',start);
+const start=html.indexOf('const editorialDesignId='),end=html.indexOf('const storyHtml=',start);
 assert.ok(start>=0&&end>start,'Existe el módulo editorial de producción');
 function fixture(){
  const store=new Map(),nodes=new Map(),events=[]; let samples=0;
@@ -91,4 +91,16 @@ test('La espera usa el contador real y conserva el acceso al álbum',()=>{
  assert.match(html,/refreshSummaryActions\(\)/);
  assert.match(html,/id="sAlb"/);
  assert.doesNotMatch(html,/Vista de propuesta/);
+});
+
+test('La playera de Navidad comparte los relatos y el arte original, los hoodies no',()=>{
+ const {api,$}=fixture(),c={ng:true,original:'navidadgamer',d:'ngnavidadgamer',v:'e',k:'ngnavidadgamer_e',n:'Navidad Gamer'};
+ assert.equal(api.storyFor(c),texts.navidadgamer.holo);
+ api.openEditorial(c);
+ assert.equal($('editorialStoryArt').src,'d/navidadgamer.webp');
+ assert.equal($('editorialStoryText').textContent,texts.navidadgamer.holo);
+ assert.match(api.storyModule({...c,v:'r',k:'ngnavidadgamer_r'}),/La anécdota/);
+ for(const original of ['gameover','hyrule','invaderhoodie','mainstream','neo']){
+  for(const v of ['b','e','r','f'])assert.equal(api.storyModule({...c,original,d:'ng'+original,v,k:'ng'+original+'_'+v}),'');
+ }
 });
