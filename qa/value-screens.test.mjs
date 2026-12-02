@@ -33,7 +33,7 @@ test('Valor y POP sobre la imagen, con reacciones antes de la narrativa y sin f�
  assert.ok(zoomStart>=0&&zoom.includes('id="zRate"')&&zoom.includes('id="zNarrative"'));
  assert.ok(zoom.indexOf('id="zRate"')<zoom.indexOf('id="zNarrative"'),'Reacciones antes de la narrativa');
  assert.doesNotMatch(zoom,/zCommunityFormula|zLikeYes|zLikeNo/,'Sin fórmula ni botones de Like duplicados');
- assert.match(html,/const TN=\['GOTY','GENIAL','OK','MMM'\]/);
+ assert.match(html,/const TN=\['Me encantaaaa','Me gusta','Está bien','No me gusta'\]/);
  assert.match(html,/previous===r\?null:r/,'Segundo toque retira la reacción');
  assert.doesNotMatch(html,/id="zVariantPoints"|id="zGoty"|class="icmx-card-value"/);
  assert.match(renderer,/field:'pop'/);
@@ -107,4 +107,17 @@ test('POP remains secondary and GOTY remains only a reaction',()=>{
  assert.match(renderer,/data-icmx-pop-icon/);
  assert.match(html,/<div class="fv" id="fVers"><\/div><section id="fDesignValue"/);
  assert.doesNotMatch(html,/class="pop-meter"|class="pop-sources"/);
+});
+
+test('Invitación real: una elección por sobre regular y sólo Base original sin voto',()=>{
+ const a=html.indexOf('function choosePackRating('),b=html.indexOf('// Pausa de lectura',a);
+ assert.ok(a>=0&&b>a);
+ const choose=new Function('DB','storyFor',html.slice(a,b)+';return choosePackRating')({a:{},b:{},bonus:{bx:true}},()=>false);
+ const base={v:'b',d:'a',_new:false},cards=[{v:'e',d:'a'},base,{v:'r',d:'b'},{v:'f',d:'b'},{v:'l',d:'b'},{v:'b',d:'bonus'},{v:'b',d:'b',ng:true}];
+ assert.equal(choose(cards,{},()=>.30),-1);
+ assert.equal(choose(cards,{},()=>.299),1);
+ assert.equal(choose(cards,{a:0},()=>0),-1);
+ assert.match(html,/packRatingIndex=ngPack\?-1:choosePackRating\(hand,S.rate\)/);
+ assert.doesNotMatch(html,/labForceRating|data-lab-action="rating"/);
+ assert.match(html,/const PRUEBA=false;/);
 });
