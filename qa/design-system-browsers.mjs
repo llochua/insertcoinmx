@@ -337,9 +337,10 @@ try{
   assert.deepEqual(rules,{threshold:-1,repeat:0,rated:-1,full:-1});
   await page.evaluate(()=>{
    delete S.rate.arcade;save();
-   hand=[{...CB.arcade_b,_new:false,_dnew:false,_comp:false,_doneB:true}];
+   hand=[{...CB.arcade_b,_new:false,_dnew:false,_comp:false,_doneB:true},{...CB.booit_b,_new:false,_dnew:false,_comp:false,_doneB:true}];
    labForceRating=true;buildStack();
   });
+  assert.equal(await page.locator('#dcNext').isDisabled(),true,'Pausa de lectura inicial');
   const originalArt=await page.locator('#disc .dx-art').evaluate(el=>({top:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight,left:el.offsetLeft}));
   await page.locator('#dcRatePanel').waitFor({state:'visible'});
   assert.equal(await page.locator('#dcRatePanel button').count(),4);
@@ -371,9 +372,17 @@ try{
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),undefined);
   await page.locator('#dcRatePanel [data-r="0"]').click();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),0);
-  assert.equal(await page.locator('#dcNext').isEnabled(),true,'continuar después de calificar');
-  await page.evaluate(()=>showCard());
-  assert.equal(await page.locator('#dcRatePanel').count(),0,'no repetir invitación');
+  await page.waitForFunction(()=>!document.getElementById('dcNext').disabled);
+  const invitationCount=await page.evaluate(()=>ratingLabMetrics.invitaciones);
+  await page.locator('#dcNext').click();
+  assert.equal(await page.locator('#dcRatePanel').count(),0,'no invita en una segunda carta');
+  await page.locator('#dcPrev').click();
+  await page.locator('#dcRatePanel').waitFor({state:'visible'});
+  assert.equal(await page.locator('#dcRatePanel [data-r="0"]').getAttribute('aria-pressed'),'true','conserva voto al regresar');
+  assert.equal(await page.evaluate(()=>ratingLabMetrics.invitaciones),invitationCount,'no duplica medición');
+  await page.locator('#dcRatePanel [data-r="2"]').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).rate.arcade),2,'puede cambiar voto al regresar');
+  assert.equal(await page.locator('#dcNext').isEnabled(),true,'no repetir pausa al regresar');
   await page.evaluate(()=>{
    delete S.rate.booit;save();
    hand=[{...CB.booit_b,_new:false,_dnew:false,_comp:false,_doneB:true}];
