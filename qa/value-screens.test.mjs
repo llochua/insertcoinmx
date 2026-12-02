@@ -126,3 +126,18 @@ test('Invitación real: una elección por sobre regular y sólo Base original si
  assert.doesNotMatch(html,/labForceRating|data-lab-action="rating"/);
  assert.match(html,/const PRUEBA=false;/);
 });
+
+test('Navidad Gamer usa los textos originales y el mismo formato de revelación',()=>{
+ const scope={window:{}};vm.runInNewContext(readFileSync('content/card-texts.js','utf8'),scope);
+ const a=html.indexOf('const CARD_TEXTS='),b=html.indexOf('const storyLabel=',a);
+ const api=new Function('window',html.slice(a,b)+';return {editorialDesignId,storyFor}')(scope.window);
+ const card={ng:true,original:'navidadgamer',d:'ngnavidadgamer'};
+ assert.match(api.storyFor({...card,v:'e'}),/ugly sweaters/);
+ assert.match(api.storyFor({...card,v:'r'}),/gorrito de Santa/);
+ assert.equal(api.storyFor({...card,v:'b'}),'');
+ assert.equal(api.storyFor({...card,original:'gameover',v:'e'}),'');
+ assert.equal(api.editorialDesignId(card),'navidadgamer');
+ assert.match(html,/disc on dx editorial-reveal-v2 v-/);
+ assert.match(html,/if\(v==='b'\)mountPackRating\(D,c\)/);
+ assert.match(html,/c\.ng\?'\+'\+NG_POINTS\[v\]\+' PTS'/);
+});
