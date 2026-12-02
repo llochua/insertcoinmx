@@ -112,12 +112,17 @@ test('POP remains secondary and GOTY remains only a reaction',()=>{
 test('Invitación real: una elección por sobre regular y sólo Base original sin voto',()=>{
  const a=html.indexOf('function choosePackRating('),b=html.indexOf('// Pausa de lectura',a);
  assert.ok(a>=0&&b>a);
- const choose=new Function('DB','storyFor',html.slice(a,b)+';return choosePackRating')({a:{},b:{},bonus:{bx:true}},()=>false);
+ const choose=new Function('DB','storyFor','editorialDesignId',html.slice(a,b)+';return choosePackRating')({a:{},b:{},bonus:{bx:true},navidadgamer:{}},()=>false,c=>c.ng?(c.original==='navidadgamer'?'navidadgamer':null):c.d);
  const base={v:'b',d:'a',_new:false},cards=[{v:'e',d:'a'},base,{v:'r',d:'b'},{v:'f',d:'b'},{v:'l',d:'b'},{v:'b',d:'bonus'},{v:'b',d:'b',ng:true}];
  assert.equal(choose(cards,{},()=>.30),-1);
  assert.equal(choose(cards,{},()=>.299),1);
  assert.equal(choose(cards,{a:0},()=>0),-1);
- assert.match(html,/packRatingIndex=ngPack\?-1:choosePackRating\(hand,S.rate\)/);
+ const seasonal={v:'b',d:'ngnavidadgamer',ng:true,original:'navidadgamer'};
+ assert.equal(choose([seasonal],{},()=>0),0);
+ assert.equal(choose([seasonal],{navidadgamer:0},()=>0),-1);
+ assert.equal(choose([{...seasonal,v:'e'}],{},()=>0),-1);
+ assert.equal(choose([{...seasonal,d:'nggameover',original:'gameover'}],{},()=>0),-1);
+ assert.match(html,/packRatingIndex=choosePackRating\(hand,S.rate\)/);
  assert.doesNotMatch(html,/labForceRating|data-lab-action="rating"/);
  assert.match(html,/const PRUEBA=false;/);
 });
