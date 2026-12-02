@@ -75,7 +75,7 @@ async function device(signed){
  assert.ok(menuSources.length>=5,'menu cards must exist');
  assert.ok(menuSources.every(src=>src.startsWith('menu/final/')||src==='assets/eventos/navidad-gamer/menu.webp'),'menu must never use collectible cards as placeholders');
  const ambient=await page.locator('#mAmb').evaluate(el=>el.style.backgroundImage);
- assert.match(ambient,/menu\\/final\\//,'ambient must use final menu art');
+ assert.ok(ambient.includes('menu/final/'),'ambient must use final menu art');
  await page.locator('#home .home-player-card').click();
  await page.locator('#profile.on').waitFor();
  return {context,page};
