@@ -22,7 +22,7 @@ export function createPlayerRanking({request,onChange=()=>{}}){
  let active=null,refreshedAt=0;
  async function refresh(force=false){
   if(active)return active;
-  if(!force&&state.status==='ready'&&Date.now()-refreshedAt<10000)return state.boards;
+  if(!force&&state.status==='ready'&&Date.now()-refreshedAt<300000)return state.boards;
   state.status='loading';onChange(state);
   active=(async()=>{
    try{
