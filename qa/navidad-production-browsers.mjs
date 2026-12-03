@@ -457,7 +457,8 @@ async function run(){
   assert.ok(await A.page.locator('#openBtn').isDisabled());
   await A.page.locator('#packPrev').click();assert.equal(await A.page.evaluate(()=>ngPack),false);
   // Separate fixture account: trade exactly 15 duplicates, keep the unique card and award one extra pack.
-  const cBefore=clone(cloud.get(OTHER).state.data.have);
+  // The isolated account may have no ordinary snapshot yet. Preserve that absence as well as any cards.
+  const cBefore=clone(cloud.get(OTHER)?.state.data.have??null);
   season.set(OTHER,{...seasonState(OTHER),have:{nggameover_b:16},next:seasonNow+21600000,revision:1});
   await C.page.evaluate(()=>ngRefresh(true));
   await C.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('event')});
@@ -467,7 +468,7 @@ async function run(){
   assert.deepEqual(seasonState(OTHER).have,{nggameover_b:1});
   assert.equal(seasonState(OTHER).extra,1);
   assert.equal(await C.page.evaluate(()=>ngReady()),true);
-  assert.deepEqual(cloud.get(OTHER).state.data.have,cBefore);
+  assert.deepEqual(cloud.get(OTHER)?.state.data.have??null,cBefore);
   assert.equal(await A.page.evaluate(()=>ngTotal()),3,'Trade must not affect another account');
   console.log('PASS: seasonal trade consumes 15 duplicates, preserves unique card and ordinary collection.');
   eventActive=false;seasonNow=Date.parse('2027-01-02T00:00:00-06:00');
