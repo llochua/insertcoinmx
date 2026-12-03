@@ -383,9 +383,11 @@ async function run(){
   B.page.on('request',watch);
   try{
    await B.page.evaluate(()=>{go('home');go('album');openFicha('abuket');closeFicha();go('profile');go('album')});
+   // The browser fixture uses fixed Date.now: advance it past the old polling throttle.
+   await B.page.clock.setFixedTime(new Date(seasonNow+31000));
    await B.page.waitForTimeout(16000);
    assert.deepEqual(passiveRequests,[],'Passive album navigation and idle interval must not query cloud');
-  }finally{B.page.off('request',watch)}
+  }finally{B.page.off('request',watch);await B.page.clock.setFixedTime(new Date(seasonNow))}
   console.log('PASS: actual Chromium requests during passive navigation and idle: zero.');
   const original=clone(cloud.get(USER));
   await A.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('event')});
