@@ -170,21 +170,45 @@ try{
   await page.locator('#profile.on').waitFor({state:'visible'});
   assert.equal(await page.evaluate(()=>localStorage.getItem('icmx-lab-design-avatar-v1')),'control');
 
+  // Navidad Gamer: use the actual menu, pack/reveal and summary with isolated inventory.
+  await page.locator('#icmxLabToggle').click();
+  await page.locator('[data-lab-action="event-popup"]').click();
+  await page.locator('#ngPopup[open]').waitFor({state:'visible'});
+  await page.locator('#ngPopupEnter').click();
+  await page.locator('#pack.on').waitFor({state:'visible'});
+  assert.equal(await page.evaluate(()=>ngPack),true);
+  assert.equal(await page.evaluate(()=>Object.keys(NG_CARDS).length),25);
+  const originalBefore=await page.evaluate(()=>JSON.stringify(S.have));
+  await page.locator('#openBtn').click();
+  await page.waitForFunction(()=>hand.length===3&&document.getElementById('env').style.display==='none');
+  assert.equal(await page.evaluate(()=>Object.values(ngRead().have).reduce((a,b)=>a+b,0)),3);
+  assert.equal(await page.evaluate(()=>JSON.stringify(S.have)),originalBefore,'Event is independent');
+  await page.evaluate(()=>{document.getElementById('disc').classList.remove('on');showSum()});
+  await page.locator('#sum.on').waitFor({state:'visible'});
+  await page.locator('#icmxLabToggle').click();
+  await page.locator('[data-lab-action="album"]').click();
+  await page.locator('#album.on .album-season-divider').waitFor({state:'visible'});
+  assert.equal(await page.locator('#grid .album-season-divider ~ .dt').count(),6);
+  assert.ok(await page.locator('#grid .album-season-divider ~ .dt.own').count());
+  // Restore event fixture so original progress scenarios start from an empty event.
+  await page.evaluate(()=>{localStorage.removeItem(LAB_NG_KEY);ngAccept({uid:'lab-local',state:{...labEventRead(),revision:ngRead().revision}});ngRemote={uid:'lab-local',state:labEventRead()};renderAlbum()});
+  console.log('PASS Navidad Gamer: popup, 25 cards, 3-card pack, independent inventory and album');
+ 
   // PLAYER 1: deterministic progression tests, isolated from real account.
   for(const count of [0,24,25]){
    await page.locator('#icmxLabToggle').click();
    await page.locator('[data-lab-level-seed="'+count+'"]').click();
    await page.locator('#album.on').waitFor({state:'visible'});
    const total=count===25?50:25;
-   assert.equal(await page.locator('#grid .dt').count(),total);
-   assert.equal(await page.locator('#grid .dt.lock .p1-lock-icon').count(),total-count);
-   assert.equal(await page.locator('#grid .dt.lock .p1-lock-name').count(),total-count);
-   assert.equal(await page.locator('#grid .dt.lock:disabled').count(),total-count);
-   assert.equal(await page.locator('#grid .dt.lock[data-d]').count(),0);
-   assert.equal(await page.locator('#grid .dt.lock .pp').count(),0);
+   assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])').count(),total);
+   assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).lock .p1-lock-icon').count(),total-count);
+   assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).lock .p1-lock-name').count(),total-count);
+   assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).lock:disabled').count(),total-count);
+   assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).lock[data-d]').count(),0);
+   assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).lock .pp').count(),0);
    if(count===0){
-    assert.equal(await page.locator('#grid .dt.lock .p1-lock-name').first().innerText(),'???');
-    assert.equal(await page.locator('#grid .dt.lock small').last().innerText(),'#025');
+    assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).lock .p1-lock-name').first().innerText(),'???');
+    assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).lock small').last().innerText(),'025');
     await page.evaluate(()=>openFicha('x'));
     assert.equal(await page.locator('#ficha.on').count(),0);
    }
@@ -192,7 +216,7 @@ try{
     await page.evaluate(()=>{go('profile')});
     assert.equal(await page.locator('#profileCards').innerText(),'24/25');
     assert.equal(await page.locator('#profileProgress').getAttribute('aria-valuenow'),'24');
-    assert.equal(await page.locator('#profileLevelLabel').textContent(),'MI COLECCIÓN');
+    assert.equal(await page.locator('#profileLevelLabel').textContent(),'EXPANSIÓN ORIGINAL');
     assert.equal(await page.locator('#profileTotal').innerText(),'Colección original');
     assert.equal(await page.locator('#profileVariantCount').innerText(),'24/100');
     assert.equal(await page.locator('#profileAllCards').textContent(),'24');
@@ -218,11 +242,11 @@ try{
    assert.equal(allowed,true,'No cards outside unlocked pool');
    await page.screenshot({path:'qa/screenshots/ui-lab-player1-'+count+'-'+width+'.png'});
   }
-  assert.equal(await page.locator('#grid .dt').count(),50);
-  assert.equal(await page.locator('#grid .dt.own').count(),25);
-  assert.equal(await page.locator('#grid .dt[data-release="26"]').isDisabled(),true);
-  assert.equal(await page.locator('#grid .dt[data-release="50"]').count(),1);
-  assert.match(await page.locator('.p1-hero h2').innerText(),/COLECCIÓN ORIGINAL/);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])').count(),50);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).own').count(),25);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])[data-release="26"]').isDisabled(),true);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])[data-release="50"]').count(),1);
+  assert.equal(await page.locator('.p1-hero h2').innerText(),'MI ÁLBUM');
   await page.evaluate(()=>go('profile'));
   assert.equal(await page.locator('#profileCards').innerText(),'25/50');
   assert.equal(await page.locator('#profileProgress').getAttribute('aria-valuemax'),'50');
@@ -230,18 +254,19 @@ try{
   assert.equal(await page.locator('#profileVariantCount').innerText(),'25/200');
   await page.evaluate(()=>go('album'));
   await page.screenshot({path:'qa/screenshots/ui-lab-player1-level2-'+width+'.png'});
-  // Owned, unreleased cards remain in inventory but must not appear in the album.
+  // Owned seasonal and historical designs are preserved in the integrated album.
   await page.evaluate(()=>{S.have.navidadgamer_b=1;renderAlbum()});
   assert.equal(await page.locator('[data-level="legacy"]').count(),0);
-  assert.equal(await page.locator('#grid [data-d="navidadgamer"]').count(),0);
+  assert.equal(await page.locator('#grid .album-season-divider ~ [data-d="navidadgamer"]').count(),1);
   assert.equal(await page.evaluate(()=>S.have.navidadgamer_b),1);
-  assert.equal(await page.locator('#grid .dt').count(),50);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])').count(),50);
   await page.evaluate(()=>{const l1=player1.levels[0].designs,l2=player1.levels[1].designs;S.have=Object.fromEntries(l1.slice(0,24).map(id=>[id+'_b',1]));S.have[l2[0]+'_b']=1;renderAlbum()});
-  assert.equal(await page.locator('#grid .dt').count(),25);
-  assert.equal(await page.locator('#grid .dt.own').count(),24);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])').count(),26);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).own').count(),25);
+  assert.equal(await page.locator('#grid .dt[data-release="26"].own').count(),1,'La carta previa se conserva sin desbloquear el sobre de expansión');
   await page.evaluate(()=>{S.have[player1.levels[0].designs[24]+'_b']=1;renderAlbum()});
-  assert.equal(await page.locator('#grid .dt').count(),50);
-  assert.equal(await page.locator('#grid .dt.own').count(),26);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])').count(),50);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).own').count(),26);
   assert.equal(await page.evaluate(()=>S.have[player1.levels[1].designs[0]+'_b']),1);
   await page.screenshot({path:'qa/screenshots/ui-lab-player1-preserved-'+width+'.png'});
   // Deterministic LAB-only draw through the real pack pipeline.
@@ -262,9 +287,9 @@ try{
   await page.screenshot({path:'qa/screenshots/ui-lab-levelup-'+width+'.png'});
   await page.locator('#p1UpExplore').click();
   assert.equal(await page.locator('#p1LevelUp[open]').count(),0);
-  assert.equal(await page.locator('#grid .dt').count(),50);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])').count(),50);
   assert.equal(await page.locator('#grid [data-release="26"].p1-expansion-highlight').count(),1);
-  assert.equal(await page.locator('#grid .dt[data-release="1"].own').count(),1);
+  assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])[data-release="1"].own').count(),1);
   assert.equal(await page.evaluate(()=>{recordLevelUp(S.have,S.have);return pendingLevelUp}),false,'No celebration for repeat packs');
   const storage=await page.evaluate(()=>({
    live:localStorage.getItem('icmx-album2'),
@@ -326,7 +351,7 @@ try{
   await page.emulateMedia({reducedMotion:'no-preference'});
   const rules=await page.evaluate(()=>{
    const a=CB['arcade_b'],b=CB['booit_b'],full=CB['sonic_f'];
-   const cards=[{...a,_new:false},b,full,{...a,ng:true}];
+   const cards=[{...a,_new:false},b,full,{...a,ng:true,original:'hyrule'}];
    return {
     threshold:choosePackRating(cards,{},false,()=>.30),
     repeat:choosePackRating(cards,{[b.d]:0},false,()=>0),
