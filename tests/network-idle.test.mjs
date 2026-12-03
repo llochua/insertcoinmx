@@ -10,6 +10,9 @@ test('passive navigation and countdown do not request snapshots or rankings',()=
  assert.doesNotMatch(cloud,/\bsetInterval\s*\(/);
  const go=html.slice(html.indexOf('function go(id){'),html.indexOf('function refresh(){',html.indexOf('function go(id){')));
  assert.ok(go.includes("if(id==='scores'){communityRanking?.refresh();playerRanking?.refresh()}"));
+ assert.ok(go.includes("else if(id==='album'||id==='pack')ensureCommunityData()"));
+ assert.ok(html.includes('if(!communityRanking||communityInitialRequested)return;communityInitialRequested=true'));
+ assert.ok(html.includes("if(['scores','album','pack'].includes(cur)||$('zoom').open)ensureCommunityData()"));
  assert.doesNotMatch(go,/cloudSync\?\.check|checkOnDemand/);
  assert.ok(go.includes('if(ngPack&&!ngRemoteForIdentity())ngRefresh(true)'));
  assert.doesNotMatch(html,/setInterval\([^\n]*ngRefresh/);
