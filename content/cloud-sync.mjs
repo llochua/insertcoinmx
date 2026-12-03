@@ -179,7 +179,7 @@ export async function startCloudSync({readLocal,restoreLocal,onStatus,verifiedGu
   {auth:{flowType:'implicit',detectSessionInUrl:false,persistSession:true,
     autoRefreshToken:true,storageKey:'icmx-auth-qa-nov2026'}}
  );
- let stopped=false,busy=false,rerun=false,debounce=null,interval=null;
+ let stopped=false,busy=false,rerun=false,debounce=null,wakeTimer=null,lastCheckStarted=-Infinity;
  let syncTask=null; // Espera la comprobación en curso antes de emitir un sobre.
  let accountUid=null,issuing=false,sessionActive=true;
  let importAvailable=false,conflictInfo=null;
@@ -395,7 +395,7 @@ export async function startCloudSync({readLocal,restoreLocal,onStatus,verifiedGu
  async function check(){
   if(stopped)return;
   if(busy||issuing){rerun=true;return syncTask}
-  busy=true;
+  busy=true;lastCheckStarted=Date.now();
   syncTask=(async()=>{
    try{
     status('checking','COMPROBANDO SINCRONIZACIÓN…');
@@ -738,21 +738,23 @@ export async function startCloudSync({readLocal,restoreLocal,onStatus,verifiedGu
   if(!sessionActive||session?.user?.id!==accountUid)accountUid=null;
   setTimeout(check,0);
  });
- const onFocus=()=>{if(!document.hidden)check()};
+ // Read on actual browser wake; ordinary game navigation never calls this.
+ const checkOnDemand=()=>{if(!stopped&&!busy&&!issuing&&Date.now()-lastCheckStarted>=30000)return check()};
+ const onFocus=()=>{if(!document.hidden){clearTimeout(wakeTimer);wakeTimer=setTimeout(checkOnDemand,150)}};
+ const onOnline=()=>{if(!document.hidden){clearTimeout(wakeTimer);wakeTimer=setTimeout(check,150)}};
  const onStorage=e=>{
   if(e.key==='icmx-auth-qa-nov2026'||e.key==='icmx-album2')check();
  };
  window.addEventListener('focus',onFocus);
- window.addEventListener('online',onFocus);
+ window.addEventListener('online',onOnline);
  document.addEventListener('visibilitychange',onFocus);
  window.addEventListener('storage',onStorage);
- interval=setInterval(()=>{if(!document.hidden)check()},15000);
  check();
  return {changed,check,enrollGuestIdentity,issuePack,exchangeDuplicates,navidadState,navidadAction,navidadIdentity:()=>accountUid,navidadPending:action=>!!(accountUid&&localStorage.getItem('icmx-navidad-request-v1:'+accountUid+':'+action)),isAccount:()=>Boolean(accountUid),canImport:()=>importAvailable,importGuest,getConflict,useCloud,listConflictArchives,requiresServer:()=>Boolean(verifiedGuests||sessionActive||accountUid||localStorage.getItem(ACCOUNT_BINDING)||hasStoredSession()),stop(){
-  stopped=true;clearTimeout(debounce);clearInterval(interval);
+  stopped=true;clearTimeout(debounce);clearTimeout(wakeTimer);
   listener?.subscription?.unsubscribe();
   window.removeEventListener('focus',onFocus);
-  window.removeEventListener('online',onFocus);
+  window.removeEventListener('online',onOnline);
   document.removeEventListener('visibilitychange',onFocus);
   window.removeEventListener('storage',onStorage);
  }};

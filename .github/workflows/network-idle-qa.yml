@@ -1,0 +1,27 @@
+name: QA · Consultas en reposo y caché
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'content/cloud-sync.mjs'
+      - 'content/community-ranking.mjs'
+      - 'content/player-ranking.mjs'
+      - 'tests/network-idle.test.mjs'
+      - '.github/workflows/network-idle-qa.yml'
+permissions:
+  contents: read
+jobs:
+  network-idle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            index.html
+            content
+            tests/network-idle.test.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/network-idle.test.mjs
