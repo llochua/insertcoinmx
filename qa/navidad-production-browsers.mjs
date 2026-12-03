@@ -47,10 +47,17 @@ const server=createServer(async(req,res)=>{
    const state=clone(seasonState(uid));state.active=eventActive;state.serverNow=seasonNow;
    if(action==='read')return json(res,{data:state,error:null});
    const key=uid+':'+args.p_request_id;
-   if(seasonRequests.has(key))return json(res,{data:{status:'duplicate',cards:seasonRequests.get(key),new_cards:seasonRequests.get(key),state},error:null});
+   if(seasonRequests.has(key)){const previous=seasonRequests.get(key);return json(res,{data:{status:'duplicate',...(Array.isArray(previous)?{cards:previous,new_cards:previous}:{}),state},error:null})}
    if(!eventActive)return json(res,{data:{status:'inactive',state},error:null});
    if(state.revision!==args.p_expected_revision)return json(res,{data:{status:'conflict',state},error:null});
-   if(args.p_action==='trade')return json(res,{data:{status:'not_enough_duplicates',state},error:null});
+   if(args.p_action==='trade'){
+    const duplicates=Object.values(state.have).reduce((n,x)=>n+Math.max(0,x-1),0);
+    if(duplicates<15)return json(res,{data:{status:'not_enough_duplicates',state},error:null});
+    let left=15;
+    for(const k of Object.keys(state.have).sort()){const taken=Math.min(left,state.have[k]-1);state.have[k]-=taken;left-=taken;if(!left)break;}
+    state.extra++;state.revision++;season.set(uid,state);seasonRequests.set(key,{trade:true});
+    return json(res,{data:{status:'exchanged',state},error:null});
+   }
    if(state.next>seasonNow&&!state.extra)return json(res,{data:{status:'no_packs',state},error:null});
    const cards=['nggameover_b','nghyrule_e','ngnavidadgamer_l'];
    for(const k of cards)state.have[k]=(state.have[k]||0)+1;
@@ -368,6 +375,18 @@ async function run(){
   });
   assert.equal(revisit,true,'Revisiting unchanged album replaced nodes');
   console.log('PASS: embedded manifest, immediate first identity fetch and unchanged album revisit.');
+  // Count actual browser requests to the isolated cloud, including snapshots and event state.
+  await B.page.waitForFunction(()=>!ngFetching);
+  await delay(1800);
+  const passiveRequests=[];
+  const watch=req=>{if(req.url().startsWith(origin+'/__qa__/'))passiveRequests.push(req.url())};
+  B.page.on('request',watch);
+  try{
+   await B.page.evaluate(()=>{go('home');go('album');openFicha('abuket');closeFicha();go('profile');go('album')});
+   await B.page.waitForTimeout(16000);
+   assert.deepEqual(passiveRequests,[],'Passive album navigation and idle interval must not query cloud');
+  }finally{B.page.off('request',watch)}
+  console.log('PASS: actual Chromium requests during passive navigation and idle: zero.');
   const original=clone(cloud.get(USER));
   await A.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('event')});
   await A.page.waitForFunction(()=>ngReady()&&$('pack').classList.contains('on'));
@@ -435,6 +454,20 @@ async function run(){
   await A.page.evaluate(()=>go('event'));
   assert.ok(await A.page.locator('#openBtn').isDisabled());
   await A.page.locator('#packPrev').click();assert.equal(await A.page.evaluate(()=>ngPack),false);
+  // Separate fixture account: trade exactly 15 duplicates, keep the unique card and award one extra pack.
+  const cBefore=clone(cloud.get(OTHER).state.data.have);
+  season.set(OTHER,{...seasonState(OTHER),have:{nggameover_b:16},next:seasonNow+21600000,revision:1});
+  await C.page.evaluate(()=>ngRefresh(true));
+  await C.page.evaluate(()=>{if($('ngPopup').open)$('ngPopup').close();$('title').classList.remove('on');go('event')});
+  await C.page.waitForFunction(()=>ngDups()===15);
+  await C.page.locator('#packTrade').click();
+  await C.page.waitForFunction(()=>!serverPackBusy&&ngRead().extra===1);
+  assert.deepEqual(seasonState(OTHER).have,{nggameover_b:1});
+  assert.equal(seasonState(OTHER).extra,1);
+  assert.equal(await C.page.evaluate(()=>ngReady()),true);
+  assert.deepEqual(cloud.get(OTHER).state.data.have,cBefore);
+  assert.equal(await A.page.evaluate(()=>ngTotal()),3,'Trade must not affect another account');
+  console.log('PASS: seasonal trade consumes 15 duplicates, preserves unique card and ordinary collection.');
   eventActive=false;seasonNow=Date.parse('2027-01-02T00:00:00-06:00');
   await B.page.clock.setFixedTime(new Date(seasonNow));
   await B.page.evaluate(()=>{ngRemote=null;ngLastFetch=0;go('album')});
