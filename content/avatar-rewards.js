@@ -17,9 +17,9 @@ const api=(function buildRewards(){
  }
  // Pure prototype. In production only the server may call this after a successful,
  // authoritative regular pack transaction. Persist state + grant atomically with pack ID.
- function advance(state,{packId,kind,committed,before,after,random=Math.random}){
+ function advance(state,{packId,kind,committed,registered=false,before,after,random=Math.random}){
   if(!state||state.version!==1)throw new Error("Initialize state from verified launch snapshot first");
-  if(kind!=="regular"||committed!==true||typeof packId!=="string"||!packId||state.processed.includes(packId))return {state,granted:null};
+  if(registered!==true||kind!=="regular"||committed!==true||typeof packId!=="string"||!packId||state.processed.includes(packId))return {state,granted:null};
   const owned=[...new Set(state.owned.filter(x=>ids.has(x)))];
   const highest=Math.max(state.highest,before,after);
   const next={...state,owned,highest,processed:[...state.processed,packId]};
