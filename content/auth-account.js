@@ -95,10 +95,28 @@ function showAuthUser(user) {
 }
 /* El avatar es metadato cosmético controlado por la cuenta; no autoriza sobres ni premios. */
 const ACCOUNT_AVATAR_IDS = new Set('moneda pizza control cartucho bote-tinta mago gato-afk jos glitch playera rasqueta-malla arcade'.split(' '));
+const REWARD_AVATAR_IDS = new Set('cd-pirata memory-card mando-arcade token ranura-25c crt cassette corazon-pixelado'.split(' '));
+const rewardAccount = user => Boolean(user?.id && user.is_anonymous !== true && user.email_confirmed_at && stageFor(user)==='none');
+async function readAvatarGrants(user){
+ if(!authClient||!rewardAccount(user))return [];
+ const {data,error}=await authClient.from('avatar_reward_grants').select('avatar_id,pack_id').eq('user_id',user.id);
+ if(error)throw error;
+ return (data||[]).filter(row=>REWARD_AVATAR_IDS.has(row.avatar_id));
+}
+globalThis.icmxAvatarReadGrants = async function(expectedUserId){
+ const user=globalThis.icmxAvatarAuthUser;
+ if(!user||user.id!==expectedUserId||!rewardAccount(user))return [];
+ const grants=await readAvatarGrants(user);
+ if(globalThis.icmxAvatarAuthUser?.id!==expectedUserId)throw new Error('La sesión cambió');
+ return grants;
+};
 globalThis.icmxAvatarSaveForUser = async function(id) {
-  if (!ACCOUNT_AVATAR_IDS.has(id) || !authClient) throw new Error('Avatar o sesión no disponibles');
+  if ((!ACCOUNT_AVATAR_IDS.has(id)&&!REWARD_AVATAR_IDS.has(id)) || !authClient) throw new Error('Avatar o sesión no disponibles');
   const {data:verified,error:verifyError} = await authClient.auth.getUser();
   if (verifyError || !verified?.user?.id) throw new Error('Primero confirma tu sesión');
+  if(REWARD_AVATAR_IDS.has(id)){
+   if(!rewardAccount(verified.user)||!(await readAvatarGrants(verified.user)).some(row=>row.avatar_id===id))throw new Error('Avatar no obtenido');
+  }
   const {data,error} = await authClient.auth.updateUser({data:{icmx_avatar_id:id}});
   if (error || !data?.user || data.user.id!==verified.user.id) throw new Error('No se pudo guardar el avatar');
   globalThis.icmxAvatarAuthUser = data.user;
