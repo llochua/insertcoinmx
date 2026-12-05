@@ -95,8 +95,9 @@ CREATE POLICY avatar_reward_read_own ON public.avatar_reward_grants
 -- Lock above serializes new pack inserts with activation.
 INSERT INTO private_sync.avatar_reward_progress(user_id,highest,launch_due)
 SELECT user_id,m,m>=25 FROM (
-  SELECT user_id,private_sync.avatar_milestone(state->'data'->'have') AS m
-  FROM public.player_snapshots
+  SELECT s.user_id,private_sync.avatar_milestone(s.state->'data'->'have') AS m
+  FROM public.player_snapshots s JOIN auth.users u ON u.id=s.user_id
+  WHERE u.is_anonymous IS FALSE AND u.email_confirmed_at IS NOT NULL
 ) s;
 
 CREATE FUNCTION private_sync.grant_avatar_after_regular_pack()
@@ -112,6 +113,9 @@ DECLARE
   v_pick text;
 BEGIN
   IF NEW.kind NOT IN ('welcome','daily','extra') THEN RETURN NEW; END IF;
+  -- Anonymous sessions use authenticated role too; check actual account status.
+  IF NOT EXISTS (SELECT 1 FROM auth.users u WHERE u.id=NEW.user_id
+    AND u.is_anonymous IS FALSE AND u.email_confirmed_at IS NOT NULL) THEN RETURN NEW; END IF;
   -- The issuer has already locked and updated the authoritative snapshot.
   SELECT state->'data'->'have' INTO STRICT v_have
     FROM public.player_snapshots WHERE user_id=NEW.user_id;
