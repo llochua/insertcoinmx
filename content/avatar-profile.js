@@ -8,12 +8,18 @@ const AVATAR_CATALOG = Object.freeze([
  ['gato-afk','Gato AFK'],['jos','Jos'],['glitch','Glitch'],
  ['playera','Playera'],['rasqueta-malla','Rasqueta y malla'],['arcade','Arcade']
 ]);
+const REWARD_CATALOG=Object.freeze([
+ ['cd-pirata','CD pirata'],['memory-card','Memory Card'],['mando-arcade','Mando arcade'],['token','Token'],
+ ['ranura-25c','Ranura 25¢'],['crt','CRT'],['cassette','Cassette'],['corazon-pixelado','Corazón pixelado']
+]);
+let rewardIds=new Set(), rewardReadVersion=0;
 const AVATAR_ALLOW = new Set(AVATAR_CATALOG.map(([id])=>id));
 const GUEST_AVATAR_KEY = 'icmx-avatar-guest-v1';
 const $avatar = id=>document.getElementById(id);
-const allowed = id=>typeof id==='string'&&AVATAR_ALLOW.has(id);
+const allowed = id=>typeof id==='string'&&(AVATAR_ALLOW.has(id)||rewardIds.has(id));
+const visibleCatalog=()=>AVATAR_CATALOG.concat(REWARD_CATALOG.filter(([id])=>rewardIds.has(id)));
 const guestAvatar = ()=>{
- try{const id=localStorage.getItem(GUEST_AVATAR_KEY);return allowed(id)?id:'moneda'}
+ try{const id=localStorage.getItem(GUEST_AVATAR_KEY);return AVATAR_ALLOW.has(id)?id:'moneda'}
  catch(_){return 'moneda'}
 };
 const srcAvatar = (id,size)=>'assets/avatars/'+(allowed(id)?id:'moneda')+'-'+size+'.webp';
@@ -36,7 +42,7 @@ function paintAvatarImages(){
  }
 }
 function paintAvatarChoice(){
- const av=AVATAR_CATALOG.find(x=>x[0]===draftAvatar)||AVATAR_CATALOG[0];
+ const av=visibleCatalog().find(x=>x[0]===draftAvatar)||AVATAR_CATALOG[0];
  $avatar('avatarPreviewImage').src=srcAvatar(av[0],320);
  $avatar('avatarPreviewImage').alt='Avatar '+av[1];
  $avatar('avatarPreviewName').textContent=av[1];
@@ -45,12 +51,32 @@ function paintAvatarChoice(){
  });
  $avatar('avatarSave').disabled=savingAvatar||draftAvatar===currentAvatar;
 }
-function openAvatarPicker(){
- draftAvatar=currentAvatar;
- $avatar('avatarGrid').innerHTML=AVATAR_CATALOG.map(([id,name])=>
+function renderAvatarGrid(){
+ $avatar('avatarGrid').innerHTML=visibleCatalog().map(([id,name])=>
   '<button type="button" class="avatar-option" data-avatar="'+id+'" aria-pressed="'+(id===draftAvatar)+'" aria-label="Elegir avatar '+name+'">'+
    '<img src="'+srcAvatar(id,128)+'" loading="lazy" decoding="async" width="128" height="128" alt="">'+
    '<span>'+name+'</span></button>').join('');
+}
+async function refreshRewardAvatars(){
+ const uid=accountUser?.id, version=++rewardReadVersion;
+ if(!uid||typeof globalThis.icmxAvatarReadGrants!=='function')return;
+ try{
+  const grants=await globalThis.icmxAvatarReadGrants(uid);
+  if(version!==rewardReadVersion||accountUser?.id!==uid)return;
+  rewardIds=new Set(grants.map(row=>row.avatar_id).filter(id=>REWARD_CATALOG.some(a=>a[0]===id)));
+  const selected=accountUser?.user_metadata?.icmx_avatar_id;
+  if(!savingAvatar){
+   currentAvatar=allowed(selected)?selected:'moneda';
+   if(!allowed(draftAvatar)||!$avatar('avatarSelect')?.classList.contains('on'))draftAvatar=currentAvatar;
+   paintAvatarImages();
+   if($avatar('avatarGrid')?.children.length){renderAvatarGrid();paintAvatarChoice();}
+  }
+ }catch(_error){/* Keep existing choices on transient network failure. */}
+}
+function openAvatarPicker(){
+ draftAvatar=currentAvatar;
+ renderAvatarGrid();
+ void refreshRewardAvatars();
  avatarMessage(accountUser
   ? 'Tu elección se guardará en tu cuenta cuando confirmes el cambio.'
   : 'Como invitado, el avatar se guarda únicamente en este dispositivo.');
@@ -60,12 +86,15 @@ function openAvatarPicker(){
  if(scroller)scroller.scrollTop=0;
 }
 function setAvatarIdentity(user){
+ const previousId=accountUser?.id;
  accountUser=user&&typeof user.id==='string'?user:null;
+ if(previousId!==accountUser?.id){rewardIds=new Set();rewardReadVersion++;}
+
  const fromAccount=accountUser?.user_metadata?.icmx_avatar_id;
  currentAvatar=accountUser?(allowed(fromAccount)?fromAccount:'moneda'):guestAvatar();
  if(!savingAvatar){
   draftAvatar=currentAvatar;
-  if($avatar('avatarGrid')?.children.length)paintAvatarChoice();
+  if($avatar('avatarGrid')?.children.length){renderAvatarGrid();paintAvatarChoice();}
  }
  paintAvatarImages();
  if($avatar('avatarSelect')?.classList.contains('on')&&!savingAvatar){
@@ -118,4 +147,7 @@ document.addEventListener('icmx:avatar-auth',()=>{
   setAvatarIdentity(user);
  }
 });
+document.addEventListener('icmx:avatar-grants-changed',()=>void refreshRewardAvatars());
+document.addEventListener('icmx:avatar-auth',()=>void refreshRewardAvatars());
 setAvatarIdentity(globalThis.icmxAvatarAuthUser||null);
+void refreshRewardAvatars();
