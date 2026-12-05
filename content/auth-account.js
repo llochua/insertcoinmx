@@ -95,10 +95,30 @@ function showAuthUser(user) {
 }
 /* El avatar es metadato cosmético controlado por la cuenta; no autoriza sobres ni premios. */
 const ACCOUNT_AVATAR_IDS = new Set('moneda pizza control cartucho bote-tinta mago gato-afk jos glitch playera rasqueta-malla arcade'.split(' '));
+const ACCOUNT_REWARD_IDS = new Set('cd-pirata memory-card mando-arcade token ranura-25c crt cassette corazon-pixelado'.split(' '));
+async function readAvatarRewards(uid) {
+ if(!authClient||!uid)throw new Error('Sin cuenta');
+ const {data,error}=await authClient.from('player_avatar_rewards').select('owned,seen').eq('user_id',uid).maybeSingle();
+ if(error)throw error;
+ return {uid,owned:Array.isArray(data?.owned)?data.owned.filter(id=>ACCOUNT_REWARD_IDS.has(id)):[],seen:Array.isArray(data?.seen)?data.seen.filter(id=>ACCOUNT_REWARD_IDS.has(id)):[]};
+}
+globalThis.icmxAvatarRewardsGetForUser=async function(){
+ const uid=globalThis.icmxAvatarAuthUser?.id;
+ if(!uid)return null;
+ const result=await readAvatarRewards(uid);
+ return globalThis.icmxAvatarAuthUser?.id===uid?result:null;
+};
+globalThis.icmxAvatarRewardAckForUser=async function(id){
+ const uid=globalThis.icmxAvatarAuthUser?.id;
+ if(!uid||!authClient||!ACCOUNT_REWARD_IDS.has(id))throw new Error('Sin recompensa');
+ const {error}=await authClient.rpc('icmx_ack_avatar_reward',{p_avatar:id});
+ if(error||globalThis.icmxAvatarAuthUser?.id!==uid)throw new Error('No se confirmó la recompensa');
+};
 globalThis.icmxAvatarSaveForUser = async function(id) {
-  if (!ACCOUNT_AVATAR_IDS.has(id) || !authClient) throw new Error('Avatar o sesión no disponibles');
+  if ((!ACCOUNT_AVATAR_IDS.has(id)&&!ACCOUNT_REWARD_IDS.has(id)) || !authClient) throw new Error('Avatar o sesión no disponibles');
   const {data:verified,error:verifyError} = await authClient.auth.getUser();
   if (verifyError || !verified?.user?.id) throw new Error('Primero confirma tu sesión');
+  if(ACCOUNT_REWARD_IDS.has(id)&&!(await readAvatarRewards(verified.user.id)).owned.includes(id))throw new Error('Avatar aún no obtenido');
   const {data,error} = await authClient.auth.updateUser({data:{icmx_avatar_id:id}});
   if (error || !data?.user || data.user.id!==verified.user.id) throw new Error('No se pudo guardar el avatar');
   globalThis.icmxAvatarAuthUser = data.user;

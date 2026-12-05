@@ -2594,6 +2594,19 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 #tier .trow .lab span{text-align:center}
 @media(max-width:350px){.ic-rate-grid button.ic-rate,#zoom #zRate button.ic-rate,#tier #tRates button.ic-rate{font-size:10px!important;gap:4px}.ic-rate svg{width:40px;height:40px}#dcRatePanel{padding:8px 4px 5px}}
 @media(prefers-reduced-motion:reduce){.ic-rate.play svg,.ic-rate.play svg .shade,#dcRatePanel{animation:none!important}}
+</style><style id="icmx-avatar-reward-style">
+#icmxAvatarReward{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(360px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;text-align:center;background:#18142e;color:#fff;border:1px solid #ffffff38;border-radius:18px;padding:24px;font:700 15px/1.4 AV,system-ui,sans-serif}
+#icmxAvatarReward::backdrop{background:#090818b8}
+#icmxAvatarReward .icmx-reward-kicker{color:#ffd400;font-size:11px;letter-spacing:.1em}
+#icmxAvatarReward h2{font:900 27px/1.1 AV,system-ui,sans-serif;margin:12px 0 16px}
+#icmxAvatarReward .icmx-reward-img{display:block;width:min(164px,48vw);aspect-ratio:1;object-fit:contain;border-radius:50%;margin:0 auto 12px}
+#icmxAvatarReward .icmx-reward-name{display:block;font-size:18px}#icmxAvatarReward p{margin:8px 0 16px;color:#d2d0e1;font-weight:500}
+#icmxAvatarReward button{width:100%;min-height:46px;padding:12px;border-radius:9px;font:900 13px AV,system-ui,sans-serif;cursor:pointer}
+#icmxAvatarReward .icmx-reward-use{background:#ffd400;color:#19142c;border:0;margin-bottom:8px}
+#icmxAvatarReward .icmx-reward-next{background:transparent;color:white;border:1px solid #ffffff50}
+#icmxAvatarReward .icmx-reward-error{font-size:12px;margin:8px 0 0;min-height:0}
+#icmxAvatarReward button:disabled{opacity:.55}
+@media(prefers-reduced-motion:no-preference){#icmxAvatarReward[open] .icmx-reward-img{animation:icmxRewardIn .35s ease-out both}@keyframes icmxRewardIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}}
 </style></head><body>
 <noscript><h1>Insert Coin MX</h1><p>Insert Coin MX es una marca mexicana de playeras con diseños inspirados en videojuegos, anime y cultura pop. Las playeras que hemos hecho ahora tienen una carta. Redescubre nuestros diseños, consigue sus distintas versiones y completa tu colección. Activa JavaScript para jugar.</p><p><a href="https://www.instagram.com/insertcoinmx/">Instagram</a> · <a href="https://www.facebook.com/insertcoinmex">Facebook</a></p></noscript>
 <dialog id="ngPopup" aria-label="Evento Navidad Gamer"><button type="button" class="ng-art" id="ngPopupEnter" aria-label="Ver evento Navidad Gamer"><img src="assets/eventos/navidad-gamer/popup.webp" alt="Navidad Gamer · 1–31 dic · Ver evento"></button><button type="button" class="ng-close" id="ngPopupClose" aria-label="Cerrar">×</button></dialog><div class="crt">
@@ -4536,7 +4549,7 @@ function showSum(){$('stack').classList.remove('on');$('stHint').style.display='
  </div>`;
  for(const c of rest)mountFaceValueLazy(s.querySelector('.rc[data-k="'+c.k+'"] .fx'),c);
  mountFaceValueLazy(s.querySelector('.rh .dx-card .fx'),H);
- if(entering){s.scrollTop=0;ga('resumen_sobre_visto',{tipo:lastOpenedPack?.kind||'extra',paso:lastOpenedPack?.number||0});showLevelUpIfPending()}
+ if(entering){s.scrollTop=0;ga('resumen_sobre_visto',{tipo:lastOpenedPack?.kind||'extra',paso:lastOpenedPack?.number||0});showLevelUpIfPending();if(!ngPack)document.dispatchEvent(new Event('icmx:avatar-reward-summary'))}
  refreshSummaryActions();
  s.querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{const entry=e.target.closest('[data-story-key]');if(entry)openEditorial(hand.find(c=>c.k===entry.dataset.storyKey)||cardFor(entry.dataset.storyKey));else openCard(b.dataset.k)});
  s.querySelectorAll('.rh-story-cta').forEach(b=>b.onclick=()=>openEditorial(hand.find(c=>c.k===b.dataset.storyKey)||cardFor(b.dataset.storyKey)));
@@ -5642,7 +5655,7 @@ setInterval(()=>{updatePackSelector();if(!document.hidden)ngRefresh()},1000);
 
 /* ---------- arranque ---------- */
 // Popularidad: filas informativas, sin navegación.
- Promise.all([import('./content/community-ranking.mjs?v=20261130rank'),import('./content/auth-account.js?v=20261130rank'),import('./content/player-ranking.mjs?v=20261124cardcount')]).then(([mod,auth,players])=>{
+ Promise.all([import('./content/community-ranking.mjs?v=20261130rank'),import('./content/auth-account.js?v=20261205avatars'),import('./content/player-ranking.mjs?v=20261124cardcount')]).then(([mod,auth,players])=>{
   playerRanking=players.createPlayerRanking({request:globalThis.icmxCommunityRequest,onChange:()=>{if(cur==='scores')renderScores();if(cur==='home'||cur==='title')refresh()}});
   playerRanking.refresh();
   communityRanking=mod.createCommunityRanking({request:globalThis.icmxCommunityRequest,historyRequest:()=>globalThis.icmxCommunityRequest('icmx_popularity_history'),onChange:()=>{
@@ -5762,4 +5775,4 @@ import('./content/cloud-sync.mjs?v=20261201-navidad1').then(({startCloudSync,sam
  cloudSync.check();
 })
 .catch(()=>{for(const id of ['cloudState','profileCloudStatus']){const e=$(id);if(e){e.dataset.sync='offline';e.textContent='NUBE NO DISPONIBLE · TU PROGRESO LOCAL SIGUE A SALVO'}}});
-</script><script type="module" src="content/auth-account.js?v=20261130rank"></script><script type="module" src="content/avatar-profile.js?v=20261120"></script></body></html>
+</script><script type="module" src="content/auth-account.js?v=20261205avatars"></script><script type="module" src="content/avatar-profile.js?v=20261205avatars"></script></body></html>
