@@ -56,8 +56,8 @@ function decodeTarget(img,src){
   img.addEventListener('load',done);img.addEventListener('error',bad);
  });
 }
-// Recover only failed card images; never change the card or its rarity.
-async function decodeShell(img,key,quality,active){
+// Album thumbnails: retry failed image requests without changing the owned rarity.
+async function decodeAlbumShell(img,key,quality,active){
  const primary=shellURL(key,quality);
  const retry=new URL(primary);retry.searchParams.set('retry',String(Date.now()));
  const alternate=shellURL(key,quality==='thumb'?'full':'thumb');
@@ -78,6 +78,7 @@ function mount(fx,card,values){
  if(!fx||!card?.img||!card.d||!card.v)return Promise.resolve(false);
  const img=cardImage(fx);if(!img)return Promise.resolve(false);
  const quality=fx.id==='zFx'?'full':'thumb';
+ const album=!!fx.closest('#grid');
  const key=card.k+'|'+quality;
  const previous=mounted.get(fx);
  if(previous?.key===key&&previous.img===img){
@@ -86,7 +87,7 @@ function mount(fx,card,values){
    R().updateValues(previous.svg,card.v,values);
    return Promise.resolve(true);
   }
-  if(previous.status==='pending')return previous.promise;
+  if(previous.status==='pending'||(!album&&previous.status==='fallback'))return previous.promise;
  }
  const current=img.getAttribute('src')||'';
  const original=img.dataset.icmxOriginal||(/^(?:c|c2)\//.test(current)?current:'')||
@@ -100,13 +101,15 @@ function mount(fx,card,values){
    const shell=shellURL(card.img,quality);
    // Start the network and catalogue concurrently; the DOM IMG is the sole
    // shell loader on the direct path. Legacy assets are only a fallback.
+   const hasLegacy=current&&/^(?:c|c2)\//.test(current);
    img.style.opacity='0'; // legacy art contains the unreleased catalog total
-   const imageReady=decodeShell(img,card.img,quality,active);
+   const imageReady=album?decodeAlbumShell(img,card.img,quality,active):hasLegacy?loadImage(shell):decodeTarget(img,shell);
    const [rows]=await Promise.all([catalog(),imageReady]);
    if(!active())return false;
    const a=prepared(card,rec.values,rows,quality);
    if(shellURL(a.fileKey,quality)!==shell)throw Error('Clave editorial no coincide: '+card.k);
    const svg=R().renderData(a.card,a.variant,a.options);
+   if(hasLegacy&&!album){await decodeTarget(img,shell);if(!active())return false;}
    fx.querySelectorAll(':scope > svg.icmx-data').forEach(el=>el.remove());
    svg.style.position='absolute';svg.style.inset='0';svg.style.width='100%';svg.style.height='100%';
    svg.style.pointerEvents='none';svg.style.zIndex='1';
@@ -125,8 +128,14 @@ function mount(fx,card,values){
    fx.querySelectorAll(':scope > svg.icmx-data').forEach(el=>el.remove());
    delete img.dataset.icmxDynamic;delete fx.dataset.icmxDynamic;
    console.warn('Carta dinámica no disponible:',card.k,err);
-   // Never substitute the brand coin or a different rarity for an owned card.
-   try{if(!img.naturalWidth||!img.src.includes('/'+card.img+'.webp'))await decodeShell(img,card.img,quality,active);if(!active())return false;img.style.opacity='1';return false}catch{if(active()){img.removeAttribute('src');img.alt='No se pudo cargar '+(card.n||card.d);img.style.opacity='1'}return false}
+   if(album){
+    // Preserve a decoded shell if editorial data failed; never show a coin in the grid.
+    const isShell=img.naturalWidth&&new URL(img.src,document.baseURI).pathname.endsWith('/'+card.img+'.webp')&&/\/cs2?\//.test(img.src);
+    if(!isShell){img.removeAttribute('src');img.alt='No se pudo cargar '+(card.n||card.d);}
+    img.style.opacity='1';return false;
+   }
+   // A pre-rendered legacy face would expose the hidden total. Use the clean shell, or the coin placeholder.
+   try{await decodeTarget(img,shellURL(card.img,quality));if(!active())return false;img.style.opacity='1';return true}catch{if(active()){img.src='coin.png';img.style.opacity='1'}return false}
   }
  })();
  return rec.promise;
