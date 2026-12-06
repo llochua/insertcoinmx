@@ -3778,7 +3778,7 @@ function go(id){
  }
  if(id==='pack')syncIn();if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}$('album').querySelector('.p1-scroll').scrollTop=0}if(id==='pack'){resetPack();if(ngPack)ngRefresh(true);}else if(id==='torneo')startTorneo();else refresh();musicForScreen();if(id==='scores'||id==='album'||id==='pack')communityRanking?.refresh();if(id==='scores')playerRanking?.refresh()}
 /* los datos de la comunidad llegan en vivo: solo repintar pantallas pasivas, nunca reiniciar el sobre ni el torneo ni un arrastre */
-function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySelector('.chip.ghost'))return;({home:renderHome,album:renderAlbum,tier:renderTier,scores:renderScores,profile:renderProfile}[cur]||(()=>{}))()}
+function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySelector('.chip.ghost'))return;({home:renderHome,album:requestAlbumRefresh,tier:renderTier,scores:renderScores,profile:renderProfile}[cur]||(()=>{}))()}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){beep(880);go(g.dataset.go)}const b=e.target.closest('[data-home]');if(b){beep(440);if(uxPackInProgress())uxConfirmPackExit();else go('home')}});
 /* ---------- bienvenida ---------- */
 const ON=[
@@ -4889,8 +4889,8 @@ function reconcileAlbumGrid(rows){
   if(fresh&&row.card){const fx=node.querySelector('.fx');mountFaceValueLazy(fx,row.card);}
  }
 }
-function renderAlbum(force=false){
- if(!force&&albumIsScrolling){albumRefreshPending=true;return}
+function requestAlbumRefresh(){if(albumIsScrolling){albumRefreshPending=true;return}renderAlbum()}
+function renderAlbum(){
  if(!fd&&!$('zoom').open&&!$('editorialStoryReader').open)albumRefreshPending=false;
  document.querySelector('#album .vt').textContent='Álbum';
  $('album').classList.remove('ng-collection');
@@ -4920,7 +4920,7 @@ function renderAlbum(force=false){
  reconcileAlbumGrid(rows);
  albumSeasonRenderKey=ngAlbumRenderKey();
  if(fd&&$('ficha').classList.contains('on'))renderFicha()}
-$('pTabs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;page=+b.dataset.p;beep(600,.04);renderAlbum(true);$('grid').parentNode.scrollTop=0};
+$('pTabs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;page=+b.dataset.p;beep(600,.04);renderAlbum();$('grid').parentNode.scrollTop=0};
 $('grid').onclick=e=>{const t=e.target.closest('.dt.own[data-d]');if(!t||t.disabled||!ngDesign(t.dataset.d)||!albumDesignState(ngDesign(t.dataset.d)).own)return;beep(880,.04);openFicha(t.dataset.d)};
 function openFicha(id){if(!ngDesign(id)||!albumDesignState(ngDesign(id)).own)return;fd=id;ga('ver_ficha',{diseno:id});renderFicha();$('ficha').classList.add('on');$('ficha').setAttribute('aria-hidden','false');$('ficha').querySelector('.fsh').scrollTop=0}
 function closeFicha(){fd=null;$('ficha').classList.remove('on');$('ficha').setAttribute('aria-hidden','true');flushAlbumRefresh()}
@@ -5779,7 +5779,7 @@ async function ngRefresh(force=false){
  if(!uid&&!prepare){ngLastFetchUid=null;if(ngRemote){ngRemote=null;if(['home','album','profile'].includes(cur))refresh()}return}
  if(!force&&uid===ngLastFetchUid&&Date.now()-ngLastFetch<15000)return;
  ngFetching=true;ngLastFetch=Date.now();ngLastFetchUid=uid;const old=ngRemote?.uid;
- try{const r=await cloudSync.navidadState(cur==='pack'&&ngPack&&ngSeasonActive());if(ngAccept(r)){if(cur==='album'&&!fd&&!$('zoom').open&&albumSeasonRenderKey!==ngAlbumRenderKey())renderAlbum();else if(cur==='profile')renderProfile();else if(cur==='home')renderHome()}else if(old!==cloudSync?.navidadIdentity?.()){ngRemote=null;if(['home','album','profile'].includes(cur))refresh()}}
+ try{const r=await cloudSync.navidadState(cur==='pack'&&ngPack&&ngSeasonActive());if(ngAccept(r)){if(cur==='album'&&!fd&&!$('zoom').open&&albumSeasonRenderKey!==ngAlbumRenderKey())requestAlbumRefresh();else if(cur==='profile')renderProfile();else if(cur==='home')renderHome()}else if(old!==cloudSync?.navidadIdentity?.()){ngRemote=null;if(['home','album','profile'].includes(cur))refresh()}}
  finally{ngFetching=false;updatePackSelector()}
 }
 const ngClock=()=>{let x=Math.max(0,Math.ceil((ngRead().next-ngNow())/1000));return [Math.floor(x/3600),Math.floor(x/60)%60,x%60].map(n=>String(n).padStart(2,'0')).join(':')};
