@@ -221,6 +221,36 @@ try{
   await page.locator('#profileFlow button[type=submit]').click();
   console.log('✓ Perfil V2 '+width+'px: identidad invitado/cuenta, duplicado, respaldo inválido, retorno y sesión aislada');
 
+  // Home identity: no duplicate access, real PX initials, and avatar discovery persists until picker.
+  await page.evaluate(()=>{go('home')});
+  assert.equal(await page.locator('#home [data-go=profile]').count(),1);
+  assert.equal(await page.locator('#homePlayerInitials').innerText(),'LAB');
+  assert.match(await page.locator('#homePlayerInitials').evaluate(el=>getComputedStyle(el).fontFamily),/PX/);
+  assert.equal(await page.locator('#homePlayerStatus').innerText(),'@lab_player');
+  assert.equal(await page.locator('.home-player-count small').innerText(),'PTS');
+  assert.equal(await page.locator('#homePlayerCards').innerText(),await page.evaluate(()=>collectionPointsLocal().toLocaleString('es-MX')));
+  assert.equal(await page.locator('#homePlayerNew').isVisible(),false);
+  await page.evaluate(()=>{
+   ICMX_LAB_AVATAR_REWARDS.seed('25');
+   const have=Object.fromEntries(player1.levels[0].designs.map(id=>[id+'_b',1]));
+   const reward=ICMX_LAB_AVATAR_REWARDS.record({packId:'qa-home-badge',before:have,after:have});
+   if(!reward)throw Error('Expected avatar grant');
+   document.dispatchEvent(new Event('icmx:lab-avatar-auth'));
+  });
+  await page.locator('#homePlayerNew').waitFor({state:'visible'});
+  assert.equal(await page.locator('#homePlayerNew').innerText(),'1');
+  await page.screenshot({path:'qa/screenshots/ui-lab-home-player-'+width+'.png'});
+  await page.locator('.home-player-card').click();
+  await page.locator('#profile.on').waitFor({state:'visible'});
+  await page.locator('#profileAvatarChange').click();
+  await page.locator('#avatarSelect.on').waitFor({state:'visible'});
+  await page.waitForFunction(()=>ICMX_LAB_AVATAR_REWARDS.read().viewed?.length===1);
+  await page.locator('#avatarBack').click();
+  await page.locator('#profile .top .vback').click();
+  await page.locator('#home.on').waitFor({state:'visible'});
+  assert.equal(await page.locator('#homePlayerNew').isVisible(),false);
+  await page.evaluate(()=>ICMX_LAB_AVATAR_REWARDS.reset());
+
   // Navidad Gamer: use the actual menu, pack/reveal and summary with isolated inventory.
   await page.locator('#icmxLabToggle').click();
   await page.locator('[data-lab-action="event-popup"]').click();

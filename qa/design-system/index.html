@@ -2712,6 +2712,21 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 #bkm .bkin{color:#fff}#bkm .bkin h2{font:700 16px AV,sans-serif}#bkm .bkin p{font:600 12px/1.5 AV,sans-serif;color:#bdb4d8}#bkm .bkin textarea{background:#211b36;border:1px solid #ffffff28;border-radius:8px;color:#fff}#bkm .bkin .btn{border-radius:9px;min-height:44px;font:700 12px AV,sans-serif}
 @media(max-width:370px){#profile .pc-avatar-stack{flex-basis:94px;width:94px}#profile .pc-avatar{width:70px;height:70px;flex-basis:70px}#profile .pc-identity{gap:12px}#profile .pc-player-name h2{font-size:18px}#profile .pc-score-number #profileValuePoints{font-size:24px}}
 </style>
+<style id="icmx-home-player-identity">
+#home .home-player-card{width:min(calc(100% - 28px),480px);margin:8px auto 0;min-height:64px;padding:8px 12px;gap:12px;border-radius:10px;border:1px solid #ffffff19;background:#211b36;box-shadow:none;overflow:visible}
+#home .home-player-avatar{width:46px;height:46px;flex:0 0 46px;border:1px solid #ffffff35;border-radius:50%;overflow:hidden;padding:0}
+#home .home-player-copy{gap:6px}
+#home .home-player-copy strong{font:12px/1.35 PX,monospace;letter-spacing:.04em;color:#fff}
+#home .home-player-copy small{font:600 11px/1.25 AV,sans-serif;color:#bdb4d8}
+#home .home-player-count{display:flex;flex:none;align-items:flex-end;gap:4px;padding-left:10px;border-left:1px solid #ffffff19}
+#home .home-player-count b{font:20px/1 AVK,AV,sans-serif;color:#fff;letter-spacing:-.035em}
+#home .home-player-count small{font:700 9px/1 AV,sans-serif;letter-spacing:.05em;color:#bdb4d8}
+#home .home-player-arrow{color:#bdb4d8;width:14px;height:14px;flex-basis:14px}
+#home .home-player-new{position:absolute;right:0;top:0;transform:translate(30%,-30%);display:grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:99px;background:#ffd400;color:#15112e;border:2px solid #15112e;font:700 11px/1 AV,sans-serif}
+#home .home-player-new[hidden]{display:none}
+@media(max-height:690px){#home .home-player-card{min-height:52px;padding:6px 10px;margin-top:4px;gap:9px}#home .home-player-avatar{width:38px;height:38px;flex-basis:38px}#home .home-player-copy{gap:4px}}
+@media(max-width:370px){#home .home-player-card{gap:8px;padding-inline:9px}#home .home-player-count b{font-size:18px}#home .home-player-copy strong{font-size:11px}}
+</style>
 </head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
@@ -2768,13 +2783,14 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 </section>
 <section class="view on" id="home" tabindex="-1">
  <div class="amb" id="mAmb"></div>
- <header class="mh"><div class="hb"><img id="logo" src="coin.png" alt=""><span>EL ÁLBUM</span></div><div class="hc"><b id="hCount"></b><small>CARTAS</small></div><button type="button" class="profile-entry" id="homeHowToPlay" aria-label="Cómo jugar" title="Cómo jugar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4m0 3h.01"/></svg></button><button type="button" class="profile-entry" data-go="profile" aria-label="Mi perfil de jugador" title="Mi perfil"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4.3 3.4-6 7.5-6s6.7 1.7 7.5 6"/></svg></button><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></header>
+ <header class="mh"><div class="hb"><img id="logo" src="coin.png" alt=""><span>EL ÁLBUM</span></div><div class="hc"><b id="hCount"></b><small>CARTAS</small></div><button type="button" class="profile-entry" id="homeHowToPlay" aria-label="Cómo jugar" title="Cómo jugar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4m0 3h.01"/></svg></button><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></header>
  <span id="test" class="htest"></span>
- <button type="button" class="home-player-card" data-go="profile" aria-label="Abrir Mi perfil y proteger mi colección">
+ <button type="button" class="home-player-card" data-go="profile" aria-label="Mi perfil">
   <span class="home-player-avatar" aria-hidden="true"><img id="homePlayerAvatarImage" style="visibility:hidden" src="assets/avatars/moneda-128.webp" alt="" width="48" height="48"></span>
-  <span class="home-player-copy"><strong>MI PERFIL <span class="home-player-pill">AVATAR</span></strong><small id="homePlayerStatus">Tu colección, tu progreso</small></span>
-  <span class="home-player-count"><b id="homePlayerCards">0</b><small>CARTAS</small></span>
+  <span class="home-player-copy"><strong id="homePlayerInitials">---</strong><small id="homePlayerStatus">Jugador invitado</small></span>
+  <span class="home-player-count"><b id="homePlayerCards">0</b><small>PTS</small></span>
   <svg class="home-player-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg>
+  <span id="homePlayerNew" class="home-player-new" hidden aria-label="Avatares nuevos"></span>
  </button>
  <div class="mfan" id="mFan"></div>
  <div class="mtabs" id="mTabs"></div>
@@ -3011,7 +3027,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 window.ICMX_VERIFIED_GUEST_PLAY=false;</script>
 <script src="content/player1-levels.js?v=20261201-stages"></script>
 <script src="content/avatar-rewards.js?v=20261205"></script>
-<script src="qa/design-system/avatar-reward-state.js?v=20261205profile"></script>
+<script src="qa/design-system/avatar-reward-state.js?v=20261205home"></script>
 <script src="content/card-texts.js?v=20261202-navidad"></script>
 <script src="content/card-data-adapter.js?v=20261124-hidden"></script>
 <script src="content/card-renderer.js?v=20261130rank"></script><script src="content/navidad-card-data.js?v=1"></script><script src="content/navidad-card-renderer.js?v=1"></script><script src="content/collection-card-fx.js?v=20261202perf"></script><script src="qa/design-system/legendary-lab.js?v=20261201thumb"></script><script src="qa/design-system/legendary-audio.js"></script>
@@ -3861,9 +3877,10 @@ const MODES=()=>{const u=uniq(),N=NAV,r=packReady(),f=freePacksLeft();const docs
  {id:'scores',t:'Récords',k:'HIGH SCORES',s:top?'Top: '+(top.ini||'???')+' · '+top.score:'Tu identidad arcade y tus récords',img:'F_samus',rr:'full',go:'VER'}].filter(m=>m.id!=='event'||ngSeasonActive())};
 function renderHome(){ngDailyPopup();const u=albumUniqueTotal(),N=NAV,M=MODES(),light=menuCompact.matches;
  $('hCount').textContent=u;
- $('homePlayerCards').textContent=u;
  const identity=arcadeIdentity();
- $('homePlayerStatus').textContent=identity.handle?'@'+identity.handle+(identity.registered?'':' · invitado'):(u?'Tu colección está creciendo':'Comienza tu colección');
+ $('homePlayerCards').textContent=collectionPointsLocal().toLocaleString('es-MX');
+ $('homePlayerInitials').textContent=validArcadeIni(identity.ini)?identity.ini:'---';
+ $('homePlayerStatus').textContent=identity.handle?'@'+identity.handle:'Jugador invitado';
  mi=Math.min(mi,M.length-1);
  const fan=$('mFan');if(fan.children.length!==M.length){fan.innerHTML=M.map(m=>`<div class="mc"><div class="fx idle r-${m.rr} menu-illustration"><img src="${menuArtSrc(m)}" alt="" decoding="async"><i class="foil"></i><i class="glare"></i></div><div class="lk">${MLK}</div><div class="lab"><small></small><b></b><span></span></div></div>`).join('');
   [...fan.children].forEach((el,i)=>el.onclick=()=>{if(mMoved)return;if(i!==mi){mi=i;beep(660,.03);renderHome()}else mEnter()})}
@@ -5857,6 +5874,7 @@ setInterval(()=>{updatePackSelector();if(!document.hidden)ngRefresh()},1000);
 // Popularidad: filas informativas, sin navegación.
  import('./content/community-value.mjs?v=20261130rank').then(mod=>{
  communityValueEngine=mod;
+ if(cur==='home')renderHome();
  if(cur==='scores')renderScores();
  if(cur==='profile')renderProfile();
  if($('zoom').open&&!$('editorialStoryReader').open&&CB[zk]&&$('zFx').dataset.icmxDynamic)window.ICMX_CARD_RUNTIME?.mount($('zFx'),CB[zk],updateCardValueUI(CB[zk]));
@@ -6034,11 +6052,11 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
  $('profileArchivedCollections').onclick=()=>show('archives');
  $('profileExport').onclick=()=>$('bkExp').click();$('profileImport').onclick=()=>show('import');
  $('profileLinkCollection').onclick=()=>show('link');$('profileResolveConflict').onclick=()=>show('conflict');
- document.addEventListener('icmx:lab-avatar-auth',()=>{paint();if(cur==='profile'&&route==='profile')renderProfile()});
+ document.addEventListener('icmx:lab-avatar-auth',()=>{paint();if(cur==='profile'&&route==='profile')renderProfile();else if(cur==='home')renderHome()});
  const demo=document.createElement('div');demo.className='lab-grid';demo.innerHTML='<button type="button" data-pf-demo="guest">Perfil · invitado</button><button type="button" data-pf-demo="ready">Perfil · cuenta</button><button type="button" data-pf-demo="local">Cuenta · local</button><button type="button" data-pf-demo="conflict">Cuenta · conflicto</button>';
  $('icmxLabPanel').appendChild(demo);
  demo.addEventListener('click',e=>{const mode=e.target.closest('[data-pf-demo]')?.dataset.pfDemo;if(!mode)return;if(mode==='guest')bridge()?.logout();else{const own=arcadeIdentity();bridge()?.login({ini:validArcadeIni(own.ini)?own.ini:'LAB',handle:validArcadeHandle(own.handle)?own.handle:'lab_player',milestone:globalThis.ICMX_AVATAR_REWARDS.completedDesigns(S.have,player1)});syncMode=mode}closeSubview();$('icmxLabPanel').hidden=true;$('icmxLabToggle').setAttribute('aria-expanded','false');go('profile');if(mode==='local'||mode==='conflict')show('account')});
  paint();
 }
 
-</script><script src="qa/design-system/card-dynamic-lab.js?v=4"></script><script type="module" src="qa/design-system/avatar-lab.js?v=20261205v3"></script></body></html>
+</script><script src="qa/design-system/card-dynamic-lab.js?v=4"></script><script type="module" src="qa/design-system/avatar-lab.js?v=20261205home"></script></body></html>
