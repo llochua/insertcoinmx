@@ -552,8 +552,13 @@ try{
   const first=p.locator('#grid .dt.own.r-full[data-release]:not([data-release=""])').first();
   await first.scrollIntoViewIfNeeded();
   await p.waitForFunction(()=>{const el=document.querySelector('#grid .dt.own.r-full[data-release]:not([data-release=""]) .fx');return el?.dataset.icmxDynamic==='true'&&el.querySelector('img').naturalWidth>0});
-  assert.equal(await first.locator('.fx').evaluate(el=>getComputedStyle(el).animationName),'none');
-  assert.equal(await first.locator('.foil').evaluate(el=>getComputedStyle(el).mixBlendMode),'normal');
+  await first.locator('.fx.album-fx-live').waitFor({state:'visible'});
+  assert.notEqual(await first.locator('.fx').evaluate(el=>getComputedStyle(el).animationName),'none','Visible Full must retain motion');
+  assert.equal(await first.locator('.fx').evaluate(el=>getComputedStyle(el).animationPlayState),'running','Visible Full animation must actually play');
+  assert.equal(await first.locator('.foil').evaluate(el=>getComputedStyle(el).mixBlendMode),'screen','Original foil blend retained');
+  assert.equal(await first.locator('.glare').evaluate(el=>getComputedStyle(el).display),'block','Original glare retained');
+  const visibleMotion=await p.evaluate(()=>[...document.querySelectorAll('#grid .fx.album-fx-live')].filter(el=>getComputedStyle(el).animationPlayState==='running').length);
+  assert(visibleMotion>=2,'More than one visible card must move');
   assert.equal(await first.locator('.fx').evaluate(el=>getComputedStyle(el).contentVisibility),'auto');
   const run=await p.evaluate(async()=>{
    const scroller=document.querySelector('#album .p1-scroll'),start=performance.now(),samples=[];
@@ -571,6 +576,9 @@ try{
   await last.scrollIntoViewIfNeeded();
   await p.waitForFunction(()=>{const el=[...document.querySelectorAll('#grid .dt.own[data-release]:not([data-release=""]) .fx')].at(-1);return el?.dataset.icmxDynamic==='true'&&el.querySelector('img').naturalWidth>0});
   assert((await last.locator('.fx').boundingBox()).height>40,'No collapsed thumbnail after offscreen containment');
+  await last.locator('.fx.album-fx-live').waitFor({state:'visible'});
+  assert.equal(await last.locator('.fx').evaluate(el=>getComputedStyle(el).animationPlayState),'running');
+  assert.equal(await first.locator('.fx').evaluate(el=>getComputedStyle(el).animationPlayState),'paused','Offscreen cards stop animating');
   await last.click();
   await p.locator('#ficha.on').waitFor({state:'visible'});
   const detail=p.locator('#fVers .vc.have .fx').first();
