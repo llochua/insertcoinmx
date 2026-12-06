@@ -27,7 +27,7 @@ let draftAvatar = currentAvatar;
 let savingAvatar = false;
 
 function avatarMessage(text){
- const el=$avatar('avatarNote');if(el)el.textContent=text;
+ const el=$avatar('avatarNote');if(el){el.textContent=text;el.hidden=!text;}
 }
 function paintAvatarImages(){
  for(const id of ['homePlayerAvatarImage','profileAvatarImage']){
@@ -51,32 +51,22 @@ function paintAvatarChoice(){
  $avatar('avatarSave').disabled=savingAvatar||draftAvatar===currentAvatar;
 }
 function paintAvatarDiscovery(){
- const count=rewardOwned.size, available=$avatar('avatarAvailableCount'), total=$avatar('avatarCollectionCount'), jump=$avatar('avatarRewardCount'), hint=$avatar('avatarAccountHint'), profile=$avatar('profileAvatarDiscovery'), sets=$avatar('avatarRewardSets');
- if(available)available.textContent=String(12+count);
- if(total)total.textContent=count+'/8';
- if(jump)jump.textContent=count+'/8 ›';
- if(hint)hint.hidden=!!accountUser;
- if(profile)profile.textContent=count===8?'20 disponibles · colección completa':(12+count)+' disponibles · '+(8-count)+' por descubrir';
- if(!sets)return;
- const groups=globalThis.ICMX_AVATAR_REWARDS?.sets||[],highest=globalThis.ICMX_LAB_AVATAR_REWARDS?.read()?.state?.highest||0;
- const lock='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>';
- sets.innerHTML=groups.map(g=>{const owned=g.avatars.filter(([id])=>rewardOwned.has(id)).length;const status=owned===4?'Completado':accountUser&&highest>=g.threshold?'En sobres normales':'Completa '+g.threshold+' diseños';return '<div class="avatar-set"><div class="avatar-set-heading"><strong>'+g.threshold+' diseños · '+owned+'/4</strong><span>'+status+'</span></div><div class="avatar-reward-slots">'+g.avatars.map(([id,name])=>rewardOwned.has(id)?'<div class="avatar-reward-slot earned"><img src="'+srcAvatar(id,320)+'" alt="'+name+' obtenido" loading="lazy"></div>':'<div class="avatar-reward-slot" role="img" aria-label="Avatar bloqueado">'+lock+'</div>').join('')+'</div></div>'}).join('');
+ const count=12+rewardOwned.size, total=$avatar('avatarAvailableCount'), profile=$avatar('profileAvatarDiscovery');
+ if(total)total.textContent=count+'/20';
+ if(profile)profile.textContent=count+'/20';
 }
-$avatar('avatarRewardJump')?.addEventListener('click',()=>$avatar('avatarCollection')?.scrollIntoView({block:'start',behavior:'auto'}));
 function paintAvatarGrid(){
- $avatar('avatarGrid').innerHTML=visibleAvatars().map(([id,name])=>
-  '<button type="button" class="avatar-option" data-avatar="'+id+'" aria-pressed="'+(id===draftAvatar)+'" aria-label="Elegir avatar '+name+'">'+
-   '<img src="'+srcAvatar(id,128)+'" loading="lazy" decoding="async" width="128" height="128" alt="">'+
-   '<span>'+name+'</span></button>').join('');
+ const tile=([id,name])=>'<button type="button" class="avatar-option" data-avatar="'+id+'" aria-pressed="'+(id===draftAvatar)+'" aria-label="Elegir avatar '+name+'"><img src="'+srcAvatar(id,128)+'" loading="lazy" decoding="async" width="128" height="128" alt=""><span>'+name+'</span></button>';
+ const lock='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>';
+ const lockedTile='<button type="button" class="avatar-option is-locked" disabled aria-label="Avatar bloqueado"><span class="avatar-lock-face">'+lock+'</span><span class="avatar-lock-spacer" aria-hidden="true">&nbsp;</span></button>';
+ $avatar('avatarGrid').innerHTML=[...AVATAR_CATALOG,...REWARD_CATALOG].map(a=>allowed(a[0])?tile(a):lockedTile).join('');
  paintAvatarDiscovery();
 }
 function openAvatarPicker(){
  draftAvatar=currentAvatar;
  paintAvatarGrid();
  refreshRewards();
- avatarMessage(accountUser
-  ? 'LAB · Tu elección se guardará en la cuenta simulada.'
-  : 'Como invitado, el avatar se guarda únicamente en este dispositivo.');
+ avatarMessage('');
  paintAvatarChoice();
  go('avatarSelect');
  const scroller=$avatar('avatarSelect').querySelector('.avatar-scroller');
@@ -97,9 +87,7 @@ function setAvatarIdentity(user){
  paintAvatarImages();
  paintAvatarDiscovery();
  if($avatar('avatarSelect')?.classList.contains('on')&&!savingAvatar){
-  avatarMessage(accountUser
-   ? 'LAB · Avatar de la cuenta simulada. No afecta tu cuenta real.'
-   : 'Avatar de invitado. La elección queda solamente en este dispositivo.');
+  avatarMessage('');
  }
 }
 $avatar('profileAvatarButton')?.addEventListener('click',openAvatarPicker);
@@ -109,7 +97,7 @@ $avatar('avatarGrid')?.addEventListener('click',event=>{
  const option=event.target.closest('[data-avatar]');
  if(!option||savingAvatar||!allowed(option.dataset.avatar))return;
  draftAvatar=option.dataset.avatar;
- paintAvatarChoice();
+ avatarMessage('');paintAvatarChoice();
 });
 $avatar('avatarSave')?.addEventListener('click',async()=>{
  if(savingAvatar||draftAvatar===currentAvatar)return;
