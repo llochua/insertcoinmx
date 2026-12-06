@@ -2534,6 +2534,21 @@ button.editorial-story:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(max-height:540px){#zoom #zFx{width:min(100%,320px,max(150px,calc((100dvh - 185px)*480/670)))!important}#zoom #zRate .rb.zr-emoji{height:48px;min-height:48px}}
 </style><style id="album-navigation-performance">
 /* Keep the approved artwork/layout; only animate the foreground. */
+/* Album grid: static foil for inactive thumbnails; a small visible animation budget.
+   No changes to full-size cards, pack reveals, discovery badges or artwork. */
+#grid .fx:not(.album-fx-live),#grid.album-scrolling .fx{
+ animation:none!important;transition:none!important;transform:none!important;
+ --mx:50%!important;--my:50%!important
+}
+#grid .fx:not(.album-fx-live) *,#grid .fx:not(.album-fx-live)::before,#grid .fx:not(.album-fx-live)::after,
+#grid .fx:not(.album-fx-live) *::before,#grid .fx:not(.album-fx-live) *::after,
+#grid.album-scrolling .fx *,#grid.album-scrolling .fx::before,#grid.album-scrolling .fx::after,
+#grid.album-scrolling .fx *::before,#grid.album-scrolling .fx *::after{
+ animation-play-state:paused!important
+}
+@media(prefers-reduced-motion:reduce){
+ #grid .fx,#grid .fx *,#grid .fx::before,#grid .fx::after,#grid .fx *::before,#grid .fx *::after{animation-play-state:paused!important}
+}
 body:has(#ficha.on,#zoom[open],#editorialStoryReader[open]) #grid .fx,
 body:has(#ficha.on,#zoom[open],#editorialStoryReader[open]) #grid .fx *,
 body:has(#zoom[open],#editorialStoryReader[open]) #fVers .fx,
@@ -3031,7 +3046,7 @@ window.ICMX_VERIFIED_GUEST_PLAY=false;</script>
 <script src="qa/design-system/avatar-reward-state.js?v=20261205home"></script>
 <script src="content/card-texts.js?v=20261202-navidad"></script>
 <script src="content/card-data-adapter.js?v=20261124-hidden"></script>
-<script src="content/card-renderer.js?v=20261130rank"></script><script src="content/navidad-card-data.js?v=1"></script><script src="content/navidad-card-renderer.js?v=1"></script><script src="content/collection-card-fx.js?v=20261202perf"></script><script src="qa/design-system/legendary-lab.js?v=20261201thumb"></script><script src="qa/design-system/legendary-audio.js"></script>
+<script src="content/card-renderer.js?v=20261130rank"></script><script src="content/navidad-card-data.js?v=1"></script><script src="content/navidad-card-renderer.js?v=1"></script><script src="qa/design-system/album-collection-fx.js?v=20261205albumfx"></script><script src="qa/design-system/legendary-lab.js?v=20261201thumb"></script><script src="qa/design-system/legendary-audio.js"></script>
 <script src="content/card-runtime.js?v=20261130rank"></script>
 <script>/* ===== CATÁLOGO · Etapas 2 y 3 =====
    Un diseño = una línea; cada diseño tiene CUATRO versiones coleccionables:
@@ -4626,7 +4641,7 @@ function fxAim(fx,x,y){
   fx._holoX=fx._holoY=null;
  },2500)
 }
-document.addEventListener('pointermove',e=>{const fx=e.target.closest&&e.target.closest('.fx');if(!fx||(e.pointerType==='touch'&&fx.closest('#grid,#fVers')))return;const r=fx.getBoundingClientRect();fxAim(fx,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:true});
+document.addEventListener('pointermove',e=>{const fx=e.target.closest&&e.target.closest('.fx');if(!fx||(e.pointerType==='touch'&&fx.closest('#grid,#fVers'))||(fx.closest('#grid')&&(!fx.classList.contains('album-fx-live')||fx.closest('#grid.album-scrolling'))))return;const r=fx.getBoundingClientRect();fxAim(fx,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:true});
 document.addEventListener('touchmove',e=>{const p=e.touches[0];if(!p)return;const el=document.elementFromPoint(p.clientX,p.clientY);const fx=el&&el.closest&&el.closest('.fx');if(!fx||fx.closest('#grid,#fVers'))return;const r=fx.getBoundingClientRect();fxAim(fx,Math.min(1,Math.max(0,(p.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(p.clientY-r.top)/r.height)))},{passive:true});
 let foilMotionFrame=0,foilMotionX=.5,foilMotionY=.5;
 window.addEventListener('deviceorientation',e=>{
@@ -4798,13 +4813,53 @@ function albumDesignState(d){
 }
 // Keep each stable design's DOM, decoded image and mounted SVG when other cards change.
 const albumRowSignatures=new WeakMap(),albumMarkup=new WeakMap();
+// Budget foil work by actual scroll viewport, not the number of owned designs.
+const albumFxVisible=new Map();
+let albumFxObserver=null,albumFxScrollTimer=0,albumFxFrame=0;
+const albumFxActive=new Set();
+function scheduleAlbumFx(){
+ if(albumFxFrame)return;
+ albumFxFrame=requestAnimationFrame(()=>{
+  albumFxFrame=0;
+  const grid=$('grid'),blocked=cur!=='album'||grid.classList.contains('album-scrolling')||fd||$('zoom').open||$('editorialStoryReader').open||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const limit=matchMedia('(pointer: coarse)').matches?1:2;
+  const next=new Set(blocked?[]:[...albumFxVisible].filter(([fx,ratio])=>fx.isConnected&&ratio>=.25).sort((a,b)=>b[1]-a[1]).slice(0,limit).map(([fx])=>fx));
+  for(const fx of albumFxActive)if(!next.has(fx)){fx.classList.remove('album-fx-live');albumFxActive.delete(fx)}
+  for(const fx of next)if(!albumFxActive.has(fx)){fx.classList.add('album-fx-live');albumFxActive.add(fx)}
+ });
+}
+function observeAlbumFx(fx){
+ if(!fx||fx.classList.contains('r-comun')||typeof IntersectionObserver!=='function')return;
+ if(!albumFxObserver)albumFxObserver=new IntersectionObserver(entries=>{
+  for(const e of entries){
+   if(e.target.isConnected&&e.isIntersecting)albumFxVisible.set(e.target,e.intersectionRatio);
+   else albumFxVisible.delete(e.target);
+  }
+  scheduleAlbumFx();
+ },{root:$('album').querySelector('.p1-scroll'),threshold:[0,.25,.5,.75,1]});
+ albumFxObserver.observe(fx);
+}
+function unobserveAlbumFx(fx){
+ albumFxObserver?.unobserve(fx);albumFxVisible.delete(fx);albumFxActive.delete(fx);fx.classList.remove('album-fx-live');scheduleAlbumFx();
+}
+$('album').querySelector('.p1-scroll').addEventListener('scroll',()=>{
+ const grid=$('grid');grid.classList.add('album-scrolling');scheduleAlbumFx();
+ clearTimeout(albumFxScrollTimer);
+ albumFxScrollTimer=setTimeout(()=>{grid.classList.remove('album-scrolling');scheduleAlbumFx()},160);
+},{passive:true});
+document.addEventListener('visibilitychange',scheduleAlbumFx);
+for(const id of ['zoom','editorialStoryReader'])$(id).addEventListener('close',scheduleAlbumFx);
+if(typeof MutationObserver==='function'){
+ const albumFxForeground=new MutationObserver(scheduleAlbumFx);
+ for(const id of ['album','ficha','zoom','editorialStoryReader'])albumFxForeground.observe($(id),{attributes:true,attributeFilter:['class','open']});
+}
 function setAlbumMarkup(node,html){if(albumMarkup.get(node)===html)return;node.innerHTML=html;albumMarkup.set(node,html)}
 function reconcileAlbumGrid(rows){
  const grid=$('grid'),existing=new Map([...grid.children].map(node=>[node.dataset.albumKey,node]));
  const desired=new Set(rows.map(row=>row.key));
  const discard=node=>{
   const fx=node.querySelector('.fx');
-  if(fx){faceCardObserver?.unobserve(fx);pendingFaceCards.delete(fx);window.ICMX_CARD_RUNTIME?.reset(fx);ngClearFace(fx)}
+  if(fx){unobserveAlbumFx(fx);faceCardObserver?.unobserve(fx);pendingFaceCards.delete(fx);window.ICMX_CARD_RUNTIME?.reset(fx);ngClearFace(fx)}
   node.remove();
  };
  for(const node of [...grid.children])if(!desired.has(node.dataset.albumKey))discard(node);
@@ -4824,7 +4879,7 @@ function reconcileAlbumGrid(rows){
   }
   if(node!==cursor)grid.insertBefore(node,cursor);
   cursor=node.nextElementSibling;
-  if(fresh&&row.card)mountFaceValueLazy(node.querySelector('.fx'),row.card);
+  if(fresh&&row.card){const fx=node.querySelector('.fx');observeAlbumFx(fx);mountFaceValueLazy(fx,row.card);}
  }
 }
 function renderAlbum(){
