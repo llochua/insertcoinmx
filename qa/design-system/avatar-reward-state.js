@@ -8,7 +8,11 @@
  const uid='lab-avatar-reward-account';
  function read(){try{const x=JSON.parse(localStorage.getItem(key)||'null');return x?.state?.version===1&&Array.isArray(x.state.owned)&&Array.isArray(x.state.processed)&&Array.isArray(x.seen)?x:null}catch(_){return null}}
  function write(x){localStorage.setItem(key,JSON.stringify(x))}
- function identity(){const x=read();return x?{id:uid,user_metadata:{icmx_avatar_id:x.selected||'moneda'}}:null}
+ function identity(){const x=read();return x&&!x.signedOut?{id:uid,user_metadata:{icmx_avatar_id:x.selected||'moneda'}}:null}
+ function profile(){const x=read();return identity()?{ini:x.profile?.ini||'LAB',handle:x.profile?.handle||'lab_player',email:x.profile?.email||'jugador@ejemplo.com'}:null}
+ function setProfile(p){const x=read();if(!identity())return false;if(!/^[A-Z0-9!?*+.@#$%-]{3}$/.test(p.ini)||!/^[a-z0-9_]{3,20}$/.test(p.handle)||p.handle==='ocupado')return false;x.profile={...profile(),ini:p.ini,handle:p.handle};write(x);notify();return true}
+ function login({ini='LAB',handle='lab_player',email='jugador@ejemplo.com',milestone=0}={}){const x=read()||{state:engine.initialize({prelaunchMilestone:milestone}),seen:[],selected:'moneda'};x.signedOut=false;if(!x.profile)x.profile={ini,handle,email};write(x);notify();return profile()}
+ function logout(){const x=read();if(!x)return;x.signedOut=true;write(x);notify()}
  function notify(){document.dispatchEvent(new Event('icmx:lab-avatar-auth'))}
  function reset(){localStorage.removeItem(key);notify()}
  function seed(mode){
@@ -19,16 +23,16 @@
   write({state,seen:[],selected:'moneda'});notify()
  }
  function record({packId,before,after}){
-  const x=read();if(!x)return null;
+  const x=read();if(!x||!identity())return null;
   const result=engine.advance(x.state,{packId,kind:'regular',committed:true,registered:true,before:engine.completedDesigns(before,levels),after:engine.completedDesigns(after,levels)});
   if(result.state!==x.state){x.state=result.state;write(x)}
   return result.granted
  }
  const base=new Set('moneda pizza control cartucho bote-tinta mago gato-afk jos glitch playera rasqueta-malla arcade'.split(' '));
  root.icmxLabAvatarIdentity=identity;
- root.icmxLabAvatarRewardsGetForUser=async()=>{const x=read();return x?{uid,owned:[...x.state.owned],seen:[...x.seen]}:null};
- root.icmxLabAvatarRewardAckForUser=async(id)=>{const x=read();if(!x?.state.owned.includes(id))throw Error('Recompensa no obtenida');if(!x.seen.includes(id)){x.seen.push(id);write(x)}};
- root.icmxLabAvatarSaveForUser=async(id)=>{const x=read();if(!x||(!base.has(id)&&!x.state.owned.includes(id)))throw Error('Avatar bloqueado');x.selected=id;write(x);notify();return identity()};
- root.ICMX_LAB_AVATAR_REWARDS=Object.freeze({seed,reset,record,read});
+ root.icmxLabAvatarRewardsGetForUser=async()=>{const x=read();return x&&identity()?{uid,owned:[...x.state.owned],seen:[...x.seen]}:null};
+ root.icmxLabAvatarRewardAckForUser=async(id)=>{const x=read();if(!identity()||!x?.state.owned.includes(id))throw Error('Recompensa no obtenida');if(!x.seen.includes(id)){x.seen.push(id);write(x)}};
+ root.icmxLabAvatarSaveForUser=async(id)=>{const x=read();if(!identity()||!x||(!base.has(id)&&!x.state.owned.includes(id)))throw Error('Avatar bloqueado');x.selected=id;write(x);notify();return identity()};
+ root.ICMX_LAB_AVATAR_REWARDS=Object.freeze({seed,reset,record,read,profile,setProfile,login,logout});
  window.addEventListener('storage',e=>{if(e.key===key)notify()});
 })(globalThis);
