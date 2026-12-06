@@ -4455,7 +4455,7 @@ function startCinematicReveal(c,D){
  const overlay=document.createElement('div');
  overlay.className='dx-cinema-overlay';overlay.setAttribute('aria-hidden','true');
  const small=document.createElement('small'),title=document.createElement('strong');
- small.textContent=meta.caption;title.textContent=meta.title;
+ small.textContent=(c.v==='e'||c.v==='r')&&!c._dnew?'¡NUEVA VARIANTE!':meta.caption;title.textContent=meta.title;
  overlay.append(small,title);D.append(overlay);
  const current=c;
  clearTimeout(D._cinemaTimer);
@@ -4554,9 +4554,9 @@ function showCard(){const D=$('disc'),c=hand[idx];if(!c)return;
   ${dxTop()}${dxControls()}
   ${storyModule(c,'button','editorial-story-reveal'+(c._new&&storyUnread(c)&&!CINEMATIC_SHOWN.has(idx)?' editorial-story-announce':''))}
   <div class="editorial-reveal-panel">
-  <div class="dx-info"><div class="editorial-reveal-meta"><span class="editorial-reveal-rarity">${esc((VSHORT[v]||VN[v]||v).toUpperCase())}</span><span class="editorial-reveal-status">${lab==='NUEVA'?'Nuevo diseño':lab==='NUEVA VARIANTE'?'Nueva variante':lab==='COLECCIÓN COMPLETA'?'Colección completa':'Repetida · ×'+(ngCount(c)||1)}</span></div><h2>${esc(d.n)}</h2>
+  <div class="dx-info"><div class="editorial-reveal-meta"><span class="editorial-reveal-rarity">${esc((VSHORT[v]||VN[v]||v).toUpperCase())}</span><span class="editorial-reveal-status">${lab==='NUEVA'?'Nuevo diseño':lab==='NUEVA VARIANTE'?'Nueva variante':lab==='COLECCIÓN COMPLETA'?((v==='e'||v==='r')&&c._new&&!c._dnew?'Nueva variante · Colección completa':'Colección completa'):'Repetida · ×'+(ngCount(c)||1)}</span></div><h2>${esc(d.n)}</h2>
    <div class="editorial-reveal-points">${c._new?(c.ng?'+'+NG_POINTS[v]+' PTS':valueVariantPoints(v)===null?'Puntos en preparación':'+'+valueVariantPoints(v)+' PTS'):'0 PTS'}</div>${baseHtml(c)}</div>
-  <button class="dx-card" id="dcCard" aria-label="Ampliar carta"><span class="fx idle r-${c.img?c.r:'comun'}"><img src="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span><span class="dx-read" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span></button></div><div class="dx-art-flash" id="dcArtStatus" role="status" aria-live="polite"></div>`;
+  <button class="dx-card" id="dcCard" aria-label="Ampliar carta">${(v==='e'||v==='r')?icAward(c):''}<span class="fx idle r-${c.img?c.r:'comun'}"><img src="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span><span class="dx-read" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span></button></div><div class="dx-art-flash" id="dcArtStatus" role="status" aria-live="polite"></div>`;
  if(!c.ng)resolveArtworkBackground(d,D);
  mountFaceValue($('dcCard').querySelector('.fx'),c);
  $('dcCard').onclick=()=>openCard(c.k);
