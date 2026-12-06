@@ -2604,7 +2604,21 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 #icmxLabPanel .lab-grid button:first-child{background:#ffd400;color:#18112e;border-color:#ffd400}
 #icmxLabTools button:focus-visible{outline:2px solid #ffd400;outline-offset:2px}
 @media(max-width:370px){#icmxLabTools{top:4px;left:4px}#icmxLabToggle{font-size:10px;padding:7px 9px}}
-</style></head><body>
+</style><style id="icmx-avatar-reward-style">
+#icmxAvatarReward{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(360px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;text-align:center;background:#18142e;color:#fff;border:1px solid #ffffff38;border-radius:18px;padding:24px;font:700 15px/1.4 AV,system-ui,sans-serif}
+#icmxAvatarReward::backdrop{background:#090818b8}
+#icmxAvatarReward .icmx-reward-kicker{color:#ffd400;font-size:11px;letter-spacing:.1em}
+#icmxAvatarReward h2{font:900 27px/1.1 AV,system-ui,sans-serif;margin:12px 0 16px}
+#icmxAvatarReward .icmx-reward-img{display:block;width:min(164px,48vw);aspect-ratio:1;object-fit:contain;border-radius:50%;margin:0 auto 12px}
+#icmxAvatarReward .icmx-reward-name{display:block;font-size:18px}#icmxAvatarReward p{margin:8px 0 16px;color:#d2d0e1;font-weight:500}
+#icmxAvatarReward button{width:100%;min-height:46px;padding:12px;border-radius:9px;font:900 13px AV,system-ui,sans-serif;cursor:pointer}
+#icmxAvatarReward .icmx-reward-use{background:#ffd400;color:#19142c;border:0;margin-bottom:8px}
+#icmxAvatarReward .icmx-reward-next{background:transparent;color:white;border:1px solid #ffffff50}
+#icmxAvatarReward .icmx-reward-error{font-size:12px;margin:8px 0 0;min-height:0}
+#icmxAvatarReward button:disabled{opacity:.55}
+@media(prefers-reduced-motion:no-preference){#icmxAvatarReward[open] .icmx-reward-img{animation:icmxRewardIn .35s ease-out both}@keyframes icmxRewardIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}}
+</style>
+</head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
  <section id="icmxLabPanel" hidden>
@@ -2636,6 +2650,11 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
    <button type="button" data-lab-level-seed="24">Álbum · 24/25</button>
    <button type="button" data-lab-level-seed="25">Álbum expandido · 25/50</button>
    <button type="button" data-lab-action="levelup">Probar expansión del Álbum</button>
+    <button type="button" data-lab-avatar-seed="24">Avatares · 24/25 (completar)</button>
+    <button type="button" data-lab-avatar-seed="25">Avatares · veterano 25</button>
+    <button type="button" data-lab-avatar-seed="50">Avatares · veterano 50</button>
+    <button type="button" data-lab-avatar-seed="new25">Avatares · nuevo hito 25</button>
+    <button type="button" data-lab-avatar-seed="next25">Avatares · 10.º sobre</button>
    <button type="button" id="icmxLabDynamicCards">Comparar cartas dinámicas</button>
    <button type="button" data-lab-action="reset">Reiniciar LAB</button>
   </div>
@@ -2910,6 +2929,8 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 <script>/* El acceso verificable empieza únicamente con la edición reiniciada. */
 window.ICMX_VERIFIED_GUEST_PLAY=false;</script>
 <script src="content/player1-levels.js?v=20261201-stages"></script>
+<script src="content/avatar-rewards.js?v=20261205"></script>
+<script src="qa/design-system/avatar-reward-state.js?v=1"></script>
 <script src="content/card-texts.js?v=20261202-navidad"></script>
 <script src="content/card-data-adapter.js?v=20261124-hidden"></script>
 <script src="content/card-renderer.js?v=20261130rank"></script><script src="content/navidad-card-data.js?v=1"></script><script src="content/navidad-card-renderer.js?v=1"></script><script src="content/collection-card-fx.js?v=20261202perf"></script><script src="qa/design-system/legendary-lab.js?v=20261201thumb"></script><script src="qa/design-system/legendary-audio.js"></script>
@@ -3991,7 +4012,8 @@ function openPack(){
    lastOpenedPack=p.welcome?{kind:'welcome',number:welcomeTotal()-S.welcomeLeft,total:welcomeTotal()}
     :p.daily?{kind:'daily',number:S.freeUsed}
     :p.extra?{kind:'extra',number:0}:{kind:'test',number:0};
-   markLogros();MINE.push(p);save();
+   markLogros();MINE.push(p);const saved=save();
+   if(saved)try{globalThis.ICMX_LAB_AVATAR_REWARDS.record({packId:p.id,before:beforeLevelHave,after:S.have})}catch(_){toast('NO SE PUDO GUARDAR LA RECOMPENSA LAB')}
   ga('abrir_sobre',{tipo:p.welcome?'bienvenida':p.daily?'diario':p.extra?'extra':'prueba',primero:fp0?1:0});
   hand.forEach(c=>ga('carta_obtenida',{diseno:c.d,rareza:VC[c.v],nueva:c._new?1:0}));
   {const u1=uniq();GOALS.forEach(g=>{if(u0<g[0]&&u1>=g[0])ga('hito',{hito:g[1],cartas:u1})})}
@@ -4610,7 +4632,7 @@ function showSum(){$('stack').classList.remove('on');$('stHint').style.display='
  </div>`;
  for(const c of rest)mountFaceValueLazy(s.querySelector('.rc[data-k="'+c.k+'"] .fx'),c);
  mountFaceValueLazy(s.querySelector('.rh .dx-card .fx'),H);
- if(entering){s.scrollTop=0;ga('resumen_sobre_visto',{tipo:lastOpenedPack?.kind||'extra',paso:lastOpenedPack?.number||0});showLevelUpIfPending()}
+ if(entering){s.scrollTop=0;ga('resumen_sobre_visto',{tipo:lastOpenedPack?.kind||'extra',paso:lastOpenedPack?.number||0});showLevelUpIfPending();if(!ngPack)document.dispatchEvent(new Event('icmx:avatar-reward-summary'))}
  refreshSummaryActions();
  s.querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{const entry=e.target.closest('[data-story-key]');if(entry)openEditorial(hand.find(c=>c.k===entry.dataset.storyKey)||cardFor(entry.dataset.storyKey));else openCard(b.dataset.k)});
  s.querySelectorAll('.rh-story-cta').forEach(b=>b.onclick=()=>openEditorial(hand.find(c=>c.k===b.dataset.storyKey)||cardFor(b.dataset.storyKey)));
@@ -5760,6 +5782,7 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
  const closeMenu=()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false')};
  toggle.addEventListener('click',()=>{const expand=panel.hidden;panel.hidden=!expand;toggle.setAttribute('aria-expanded',String(expand))});
  const seed=count=>{
+   globalThis.ICMX_LAB_AVATAR_REWARDS.reset();
   syncIn();MINE.length=0;S.have={};S.rate={};S.ini='LAB';S.seen=1;S.test=1;S.welcomeLeft=0;S.freeUsed=2;S.extra=0;S.fg=1;
   const set=new Set();
   for(const card of AV){if(set.has(card.d))continue;set.add(card.d);S.have[card.k]=1;if(set.size===count)break}
@@ -5786,9 +5809,19 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
    labPopPreview={id:card.d,ranked:b.dataset.labPop==='ranked'};
    closeMenu();go('album');openFicha(card.d);return;
   }
+  if(b.dataset.labAvatarSeed!==undefined){
+   const mode=b.dataset.labAvatarSeed;if(!['24','25','50','new25','next25'].includes(mode))return;
+   const count=mode==='24'?24:mode==='50'?50:25;
+   syncIn();MINE.length=0;S.have=Object.fromEntries(player1.levels.flatMap(level=>level.designs).slice(0,count).map(id=>[id+'_b',1]));
+   S.rate={};S.logro={};S.test=1;S.fg=1;S.pk=[];S.ini='LAB';S.seen=1;page=0;
+   if(!save()){toast('NO SE PUDO GUARDAR LAB');return}
+   try{globalThis.ICMX_LAB_AVATAR_REWARDS.seed(mode)}catch(_){toast('NO SE PUDO PREPARAR LAB');return}
+   closeMenu();go('pack');labForceLevelUp=mode==='24';return;
+  }
   if(b.dataset.labLevelSeed!==undefined){
    const count=Number(b.dataset.labLevelSeed);
    if(![0,24,25].includes(count))return;
+    globalThis.ICMX_LAB_AVATAR_REWARDS.reset();
    syncIn();MINE.length=0;S.have=Object.fromEntries(player1.levels[0].designs.slice(0,count).map(id=>[id+'_b',1]));
    S.rate={};S.logro={};S.test=1;S.fg=count?1:0;page=0;
    save();closeMenu();go('album');return;
@@ -5798,11 +5831,12 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
   const action=b.dataset.labAction;
   if(action==='event-popup'){closeMenu();go('home');try{localStorage.removeItem(NG_POP)}catch(_){}ngDailyPopup(true);return}
   if(['event','event-quota','event-legendary'].includes(action)){labEventLimited=action==='event-quota';labForceLegendary=action==='event-legendary';const st=labEventRead();st.next=0;st.revision++;try{labEventWrite(st)}catch(_){toast('NO SE PUDO GUARDAR LAB');return}ngAccept({uid:'lab-local',state:labEventRead()});closeMenu();go('event');return}
-  if(action==='levelup'){syncIn();MINE.length=0;S.have=Object.fromEntries(player1.levels[0].designs.slice(0,24).map(id=>[id+'_b',1]));S.rate={};S.logro={};S.test=1;S.fg=1;save();closeMenu();go('pack');labForceLevelUp=true;return}
+  if(action==='levelup'){globalThis.ICMX_LAB_AVATAR_REWARDS.reset();syncIn();MINE.length=0;S.have=Object.fromEntries(player1.levels[0].designs.slice(0,24).map(id=>[id+'_b',1]));S.rate={};S.logro={};S.test=1;S.fg=1;save();closeMenu();go('pack');labForceLevelUp=true;return}
   if(action==='rating'){syncIn();const allowed=new Set(player1.eligibleDesigns(S.have));const candidate=POOL.comun.find(c=>allowed.has(c.d)&&c.v==='b'&&!c.ng&&DB[c.d]&&!DB[c.d].bx&&S.rate[c.d]===undefined&&!storyFor(c));if(!candidate){toast('NO HAY DISEÑOS BASE<br>SIN CALIFICAR');return}closeMenu();go('pack');if(cur==='pack'){labForceRating=true;$('openBtn').click()}return}
   if(['home','pack','album','profile','tier'].includes(action)){closeMenu();go(action);return}
   if(action==='reset'){
    if(!confirm('¿Reiniciar solamente la colección LAB? La cuenta real no se toca.'))return;
+    globalThis.ICMX_LAB_AVATAR_REWARDS.reset();
    for(const key of [LAB_NG_KEY,NG_POP,storyReadKey])try{localStorage.removeItem(key)}catch(_){}
    for(const key of (LAB_ENTRY_FLOW?[KEY,KEY_EXT,KEY_BAK,KEY_BAD,KEY_PRE,GUEST_HANDLE_KEY,LOCAL_RANKING_KEY,ON_COUNT_KEY]:[KEY,KEY_EXT,KEY_BAK,KEY_BAD,KEY_PRE,GUEST_HANDLE_KEY,LOCAL_RANKING_KEY,'icmx-ui-lab-sound-v1','icmx-lab-design-avatar-v1']))
     try{localStorage.removeItem(key)}catch(_){}
@@ -5825,4 +5859,4 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
  }
  $('onAccount').onclick=()=>{closeOn(false);go('profile');$('profileQuickSignup').click()};
 }
-</script><script src="qa/design-system/card-dynamic-lab.js?v=4"></script><script type="module" src="qa/design-system/avatar-lab.js"></script></body></html>
+</script><script src="qa/design-system/card-dynamic-lab.js?v=4"></script><script type="module" src="qa/design-system/avatar-lab.js?v=20261205rewards"></script></body></html>
