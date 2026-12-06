@@ -2722,8 +2722,10 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 #home .home-player-count b{font:20px/1 AVK,AV,sans-serif;color:#fff;letter-spacing:-.035em}
 #home .home-player-count small{font:700 9px/1 AV,sans-serif;letter-spacing:.05em;color:#bdb4d8}
 #home .home-player-arrow{color:#bdb4d8;width:14px;height:14px;flex-basis:14px}
-#home .home-player-new{position:absolute;right:0;top:0;transform:translate(30%,-30%);display:grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:99px;background:#ffd400;color:#15112e;border:2px solid #15112e;font:700 11px/1 AV,sans-serif}
-#home .home-player-new[hidden]{display:none}
+#home .home-player-avatar,#profile .pc-avatar{position:relative;overflow:visible}
+#home .home-player-avatar img{border-radius:50%}
+#home .avatar-new-badge,#profile .avatar-new-badge{position:absolute;right:0;top:0;transform:translate(18%,-18%);display:grid;place-items:center;box-sizing:border-box;min-width:21px;height:21px;padding:0 5px;border-radius:99px;background:#ffd400;color:#15112e;border:2px solid #15112e;font:700 11px/1 AV,sans-serif;z-index:2;pointer-events:none}
+#home .avatar-new-badge[hidden],#profile .avatar-new-badge[hidden]{display:none!important}
 @media(max-height:690px){#home .home-player-card{min-height:52px;padding:6px 10px;margin-top:4px;gap:9px}#home .home-player-avatar{width:38px;height:38px;flex-basis:38px}#home .home-player-copy{gap:4px}}
 @media(max-width:370px){#home .home-player-card{gap:8px;padding-inline:9px}#home .home-player-count b{font-size:18px}#home .home-player-copy strong{font-size:11px}}
 </style>
@@ -2786,11 +2788,10 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
  <header class="mh"><div class="hb"><img id="logo" src="coin.png" alt=""><span>EL ÁLBUM</span></div><div class="hc"><b id="hCount"></b><small>CARTAS</small></div><button type="button" class="profile-entry" id="homeHowToPlay" aria-label="Cómo jugar" title="Cómo jugar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4m0 3h.01"/></svg></button><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></header>
  <span id="test" class="htest"></span>
  <button type="button" class="home-player-card" data-go="profile" aria-label="Mi perfil">
-  <span class="home-player-avatar" aria-hidden="true"><img id="homePlayerAvatarImage" style="visibility:hidden" src="assets/avatars/moneda-128.webp" alt="" width="48" height="48"></span>
+  <span class="home-player-avatar" aria-hidden="true"><img id="homePlayerAvatarImage" style="visibility:hidden" src="assets/avatars/moneda-128.webp" alt="" width="48" height="48"><span id="homePlayerNew" class="avatar-new-badge" hidden></span></span>
   <span class="home-player-copy"><strong id="homePlayerInitials">---</strong><small id="homePlayerStatus">Jugador invitado</small></span>
   <span class="home-player-count"><b id="homePlayerCards">0</b><small>PTS</small></span>
   <svg class="home-player-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg>
-  <span id="homePlayerNew" class="home-player-new" hidden aria-label="Avatares nuevos"></span>
  </button>
  <div class="mfan" id="mFan"></div>
  <div class="mtabs" id="mTabs"></div>
@@ -2887,7 +2888,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
  <div class="profile-scroll">
   <article class="pc-player-card" aria-label="Ficha del jugador">
    <div class="pc-identity">
-    <div class="pc-avatar-stack"><button type="button" id="profileAvatarButton" class="pc-avatar" aria-label="Cambiar avatar"><img id="profileAvatarImage" style="visibility:hidden" src="assets/avatars/moneda-128.webp" alt="" width="82" height="82"></button><button type="button" id="profileAvatarChange" class="pc-avatar-discovery">Cambiar avatar</button></div>
+    <div class="pc-avatar-stack"><button type="button" id="profileAvatarButton" class="pc-avatar" aria-label="Cambiar avatar"><img id="profileAvatarImage" style="visibility:hidden" src="assets/avatars/moneda-128.webp" alt="" width="82" height="82"><span id="profileAvatarNew" class="avatar-new-badge" hidden aria-hidden="true"></span></button><button type="button" id="profileAvatarChange" class="pc-avatar-discovery">Cambiar avatar</button></div>
     <div class="pc-player-name"><h2 id="profileHandleDisplay">Jugador invitado</h2><div class="pc-meta"><span id="profilePlayerName" class="arcade-initials">---</span><span id="profilePlayerState">Invitado</span></div><p id="profileInitials" hidden></p></div>
     <button type="button" class="pc-edit-name" id="profileEditIdentity" aria-label="Editar identidad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/></svg></button>
    </div>
@@ -6059,4 +6060,4 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
  paint();
 }
 
-</script><script src="qa/design-system/card-dynamic-lab.js?v=4"></script><script type="module" src="qa/design-system/avatar-lab.js?v=20261205home"></script></body></html>
+</script><script src="qa/design-system/card-dynamic-lab.js?v=4"></script><script type="module" src="qa/design-system/avatar-lab.js?v=20261205badge"></script></body></html>
