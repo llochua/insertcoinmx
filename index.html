@@ -5940,7 +5940,7 @@ import('./content/cloud-sync.mjs?v=20261201-navidad1').then(({startCloudSync,sam
    try{localStorage.setItem(GUEST_HANDLE_KEY,handle);S.ini=ini;S.seen=1;if(!save())throw Error('No guardado')}
    catch(err){S.ini=oldIni;S.seen=oldSeen;if(oldHandle===null)localStorage.removeItem(GUEST_HANDLE_KEY);else localStorage.setItem(GUEST_HANDLE_KEY,oldHandle);throw err}
    if(cur==='profile'&&route==='identity')show('profile');else refresh();
-  }catch(err){status.textContent=err?.code==='23505'?'No se pudo usar ese nombre. La identidad anterior se conserva.':'No se pudo confirmar el cambio. Tu colección sigue intacta.'}finally{btn.disabled=false}
+  }catch(err){status.textContent=err?.code==='23505'?'No se pudo usar ese nombre. Inténtalo con otro.':'No se pudo confirmar el cambio. Tu colección sigue intacta.'}finally{btn.disabled=false}
  });
  pf.querySelector('.top .vback').addEventListener('click',e=>{if(route!=='profile'){e.preventDefault();e.stopImmediatePropagation();if($('profileSignedSave').disabled||$('profileAuthSend').disabled)return;show('profile')}},true);
  $('profileEditIdentity').onclick=()=>show('identity');$('profileManage').onclick=()=>show('account');$('profileBackupOpen').onclick=()=>show('backup');$('profileQuickSignup').onclick=()=>show('signup');$('profileQuickLogin').onclick=()=>show('login');$('profileAccountBack').onclick=()=>show('profile');
