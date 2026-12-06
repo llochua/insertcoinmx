@@ -524,6 +524,63 @@ try{
 
 
 
+ // Album stress fixture: real cards, 50 discovered designs, regular motion enabled.
+ // Verify work is bounded and foil is static in grid only. Timing is reported, not
+ // asserted against a flaky CI frame-rate threshold.
+ for(const [width,height] of [[390,844],[1280,800]]){
+  const ctx=await browser.newContext({viewport:{width,height},isMobile:width<500,hasTouch:width<500,reducedMotion:'no-preference'});
+  const p=await ctx.newPage(),errors=[];
+  p.on('pageerror',err=>errors.push(err.message));
+  await p.goto(LAB_URL,{waitUntil:'domcontentloaded'});
+  await p.locator('#icmxLabToggle').click();
+  await p.locator('[data-lab-level-seed="25"]').click();
+  await p.locator('#album.on').waitFor({state:'visible'});
+  const fixture=await p.evaluate(()=>{
+   const ids=player1.levels.flatMap(l=>l.designs);
+   S.have={};
+   for(const [i,id] of ids.entries()){
+    const preferred=['f','r','e'][i%3];
+    const c=[preferred,...RANK].map(v=>CB[id+'_'+v]).find(c=>c?.img);
+    if(c)S.have[c.k]=1;
+   }
+   renderAlbum();
+   const owned=[...document.querySelectorAll('#grid .dt.own[data-release]:not([data-release=""])')];
+   return {owned:owned.length,variants:['full','dorada','holo'].map(r=>owned.filter(n=>n.classList.contains('r-'+r)).length)};
+  });
+  assert.equal(fixture.owned,50,'Stress fixture must have 50 original designs');
+  assert(fixture.variants.every(n=>n>0),'Stress fixture includes Full, Gold and Holo');
+  const first=p.locator('#grid .dt.own.r-full[data-release]:not([data-release=""])').first();
+  await first.scrollIntoViewIfNeeded();
+  await p.waitForFunction(()=>{const el=document.querySelector('#grid .dt.own.r-full[data-release]:not([data-release=""]) .fx');return el?.dataset.icmxDynamic==='true'&&el.querySelector('img').naturalWidth>0});
+  assert.equal(await first.locator('.fx').evaluate(el=>getComputedStyle(el).animationName),'none');
+  assert.equal(await first.locator('.foil').evaluate(el=>getComputedStyle(el).mixBlendMode),'normal');
+  assert.equal(await first.locator('.fx').evaluate(el=>getComputedStyle(el).contentVisibility),'auto');
+  const run=await p.evaluate(async()=>{
+   const scroller=document.querySelector('#album .p1-scroll'),start=performance.now(),samples=[];
+   let maxBusy=albumGridMountBusy,previous=start;
+   for(let i=0;i<=35;i++){
+    await new Promise(requestAnimationFrame);
+    const now=performance.now();samples.push(now-previous);previous=now;
+    scroller.scrollTop=(scroller.scrollHeight-scroller.clientHeight)*i/35;
+    maxBusy=Math.max(maxBusy,albumGridMountBusy);
+   }
+   return {maxBusy,duration:performance.now()-start,p95:samples.sort((a,b)=>a-b)[Math.floor(samples.length*.95)]};
+  });
+  assert(run.maxBusy<=2,'Thumbnail decode and SVG mount must stay bounded');
+  const last=p.locator('#grid .dt.own[data-release]:not([data-release=""])').last();
+  await last.scrollIntoViewIfNeeded();
+  await p.waitForFunction(()=>{const el=[...document.querySelectorAll('#grid .dt.own[data-release]:not([data-release=""]) .fx')].at(-1);return el?.dataset.icmxDynamic==='true'&&el.querySelector('img').naturalWidth>0});
+  assert((await last.locator('.fx').boundingBox()).height>40,'No collapsed thumbnail after offscreen containment');
+  await last.click();
+  await p.locator('#ficha.on').waitFor({state:'visible'});
+  const detail=p.locator('#fVers .vc.have .fx').first();
+  await detail.waitFor({state:'visible'});
+  assert.notEqual(await detail.evaluate(el=>getComputedStyle(el).animationName),'none','Detail retains original motion');
+  assert.deepEqual(errors,[],'No runtime errors during full album scroll');
+  console.log('PASS album stress '+width+'px '+JSON.stringify({fixture,...run}));
+  await ctx.close();
+ }
+
  // Recorrido de bienvenida desde portada, no modo preview.
  for(const [width,height] of [[390,844],[320,640]]){
   const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
