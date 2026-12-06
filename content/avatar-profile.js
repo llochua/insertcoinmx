@@ -11,7 +11,7 @@ const AVATAR_CATALOG = Object.freeze([
 const AVATAR_ALLOW = new Set(AVATAR_CATALOG.map(([id])=>id));
 const REWARD_CATALOG=Object.freeze([['cd-pirata','CD pirata'],['memory-card','Memory Card'],['mando-arcade','Mando arcade'],['token','Token'],['ranura-25c','Ranura 25¢'],['crt','CRT'],['cassette','Cassette'],['corazon-pixelado','Corazón pixelado']]);
 const REWARD_ALLOW=new Set(REWARD_CATALOG.map(([id])=>id));
-let rewardOwned=new Set(),rewardSeen=new Set(),rewardRequest=0,rewardDialog=null,rewardBusy=false;
+let rewardOwned=new Set(),rewardSeen=new Set(),rewardViewed=new Set(),rewardRequest=0,rewardDialog=null,rewardBusy=false;
 const visibleAvatars=()=>[...AVATAR_CATALOG,...REWARD_CATALOG.filter(([id])=>rewardOwned.has(id))];
 const GUEST_AVATAR_KEY = 'icmx-avatar-guest-v1';
 const $avatar = id=>document.getElementById(id);
@@ -27,7 +27,7 @@ let draftAvatar = currentAvatar;
 let savingAvatar = false;
 
 function avatarMessage(text){
- const el=$avatar('avatarNote');if(el)el.textContent=text;
+ const el=$avatar('avatarNote');if(el){el.textContent=text;el.hidden=!text;}
 }
 function paintAvatarImages(){
  for(const id of ['homePlayerAvatarImage','profileAvatarImage']){
@@ -49,19 +49,28 @@ function paintAvatarChoice(){
  });
  $avatar('avatarSave').disabled=savingAvatar||draftAvatar===currentAvatar;
 }
+function paintAvatarDiscovery(){
+ const home=$avatar('homePlayerNew'),profileBadge=$avatar('profileAvatarNew');
+ const pending=accountUser?[...rewardOwned].filter(id=>!rewardViewed.has(id)).length:0;
+ const label=pending===1?'1 avatar nuevo':pending+' avatares nuevos';
+ for(const badge of [home,profileBadge])if(badge){badge.hidden=!pending;badge.textContent=pending?String(pending):''}
+ for(const [button,base] of [[home?.closest('button'),'Mi perfil'],[profileBadge?.closest('button'),'Cambiar avatar'],[$avatar('profileAvatarChange'),'Cambiar avatar']])if(button)button.setAttribute('aria-label',pending?base+' · '+label:base);
+ const count=12+rewardOwned.size, total=$avatar('avatarAvailableCount'), profile=$avatar('profileAvatarDiscovery');
+ if(total)total.textContent=count+'/20';
+ if(profile)profile.textContent=count+'/20';
+}
 function paintAvatarGrid(){
- $avatar('avatarGrid').innerHTML=visibleAvatars().map(([id,name])=>
-  '<button type="button" class="avatar-option" data-avatar="'+id+'" aria-pressed="'+(id===draftAvatar)+'" aria-label="Elegir avatar '+name+'">'+
-   '<img src="'+srcAvatar(id,128)+'" loading="lazy" decoding="async" width="128" height="128" alt="">'+
-   '<span>'+name+'</span></button>').join('');
+ const tile=([id,name])=>'<button type="button" class="avatar-option" data-avatar="'+id+'" aria-pressed="'+(id===draftAvatar)+'" aria-label="Elegir avatar '+name+'"><img src="'+srcAvatar(id,128)+'" loading="lazy" decoding="async" width="128" height="128" alt=""><span>'+name+'</span></button>';
+ const lock='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>';
+ const lockedTile='<button type="button" class="avatar-option is-locked" disabled aria-label="Avatar bloqueado"><span class="avatar-lock-face">'+lock+'</span><span class="avatar-lock-spacer" aria-hidden="true">&nbsp;</span></button>';
+ $avatar('avatarGrid').innerHTML=($avatar('avatarAvailableCount')?[...AVATAR_CATALOG,...REWARD_CATALOG]:visibleAvatars()).map(a=>allowed(a[0])?tile(a):lockedTile).join('');
+ paintAvatarDiscovery();
 }
 function openAvatarPicker(){
  draftAvatar=currentAvatar;
  paintAvatarGrid();
  refreshRewards();
- avatarMessage(accountUser
-  ? 'Tu elección se guardará en tu cuenta cuando confirmes el cambio.'
-  : 'Como invitado, el avatar se guarda únicamente en este dispositivo.');
+ avatarMessage('');
  paintAvatarChoice();
  go('avatarSelect');
  const scroller=$avatar('avatarSelect').querySelector('.avatar-scroller');
@@ -69,7 +78,7 @@ function openAvatarPicker(){
 }
 function setAvatarIdentity(user){
  if(accountUser?.id!==user?.id){
-  rewardOwned=new Set();rewardSeen=new Set();rewardRequest++;
+  rewardOwned=new Set();rewardSeen=new Set();rewardViewed=new Set();rewardRequest++;
   if(rewardDialog?.open)rewardDialog.close();
  }
  accountUser=user&&typeof user.id==='string'?user:null;
@@ -79,12 +88,8 @@ function setAvatarIdentity(user){
   draftAvatar=currentAvatar;
   if($avatar('avatarGrid')?.children.length){paintAvatarGrid();paintAvatarChoice();}
  }
- paintAvatarImages();
- if($avatar('avatarSelect')?.classList.contains('on')&&!savingAvatar){
-  avatarMessage(accountUser
-   ? 'Avatar de tu cuenta. Guardar otro avatar requiere confirmación del servidor.'
-   : 'Avatar de invitado. La elección queda solamente en este dispositivo.');
- }
+ paintAvatarImages();paintAvatarDiscovery();
+ if($avatar('avatarSelect')?.classList.contains('on')&&!savingAvatar)avatarMessage('');
 }
 $avatar('profileAvatarButton')?.addEventListener('click',openAvatarPicker);
 $avatar('profileAvatarChange')?.addEventListener('click',openAvatarPicker);
@@ -130,6 +135,11 @@ document.addEventListener('icmx:avatar-auth',()=>{
   setAvatarIdentity(user);
  }
 });
+const viewedKey=uid=>'icmx-avatar-viewed-v1:'+uid;
+function loadViewed(uid,seen){
+ try{const raw=localStorage.getItem(viewedKey(uid));if(raw!==null){const a=JSON.parse(raw);if(Array.isArray(a))return new Set(a.filter(id=>REWARD_ALLOW.has(id)))}const out=new Set(seen);localStorage.setItem(viewedKey(uid),JSON.stringify([...out]));return out}catch(_){return new Set([...rewardViewed,...seen])}
+}
+function markViewed(uid){rewardViewed=new Set([...rewardViewed,...rewardOwned]);try{localStorage.setItem(viewedKey(uid),JSON.stringify([...rewardViewed]))}catch(_){}paintAvatarDiscovery()}
 async function refreshRewards(){
  const uid=accountUser?.id;
  if(!uid||typeof globalThis.icmxAvatarRewardsGetForUser!=='function')return false;
@@ -139,11 +149,13 @@ async function refreshRewards(){
   if(request!==rewardRequest||accountUser?.id!==uid||data?.uid!==uid)return false;
   rewardOwned=new Set(data.owned.filter(id=>REWARD_ALLOW.has(id)));
   rewardSeen=new Set(data.seen.filter(id=>rewardOwned.has(id)));
+  rewardViewed=loadViewed(uid,rewardSeen);
   const old=currentAvatar,chosen=accountUser?.user_metadata?.icmx_avatar_id;
   currentAvatar=allowed(chosen)?chosen:'moneda';
   if(draftAvatar===old||!allowed(draftAvatar))draftAvatar=currentAvatar;
   if(currentAvatar!==old)paintAvatarImages();
-  if($avatar('avatarSelect')?.classList.contains('on')){paintAvatarGrid();paintAvatarChoice();}
+  paintAvatarDiscovery();
+  if($avatar('avatarSelect')?.classList.contains('on')){paintAvatarGrid();paintAvatarChoice();markViewed(uid)}
   return true;
  }catch(_){return false;}
 }
