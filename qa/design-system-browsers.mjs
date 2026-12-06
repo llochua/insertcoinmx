@@ -170,6 +170,57 @@ try{
   await page.locator('#profile.on').waitFor({state:'visible'});
   assert.equal(await page.evaluate(()=>localStorage.getItem('icmx-lab-design-avatar-v1')),'control');
 
+  // Approved profile flow: guest and simulated account share the same editor.
+  const profileInventory=await page.evaluate(()=>JSON.stringify({have:S.have,rate:S.rate,extra:S.extra}));
+  await page.locator('#profileEditIdentity').click();
+  await page.locator('#profileFlow input[name=ini]').fill('QA2');
+  await page.locator('#profileFlow input[name=handle]').fill('qa_guest');
+  await page.locator('#profileFlow button[type=submit]').click();
+  assert.equal(await page.locator('#profileHandleDisplay').innerText(),'@qa_guest');
+  assert.equal(await page.locator('#profilePlayerName').innerText(),'QA2');
+  assert.equal(await page.evaluate(()=>JSON.stringify({have:S.have,rate:S.rate,extra:S.extra})),profileInventory);
+  await page.locator('#profileQuickLogin').click();
+  await page.locator('#profileFlow [name=email]').fill('qa@example.com');
+  await page.locator('#profileFlow [name=password]').fill('test-only-123');
+  await page.locator('#profileFlow button[type=submit]').click();
+  await page.locator('#profileManage').waitFor({state:'visible'});
+  await page.locator('#profileEditIdentity').click();
+  await page.locator('#profileFlow input[name=ini]').fill('QA3');
+  await page.locator('#profileFlow input[name=handle]').fill('ocupado');
+  await page.locator('#profileFlow button[type=submit]').click();
+  assert.match(await page.locator('#profileFlow .pf-status').innerText(),/ya está en uso/);
+  await page.locator('#profileFlow input[name=handle]').fill('qa_account');
+  await page.locator('#profileFlow button[type=submit]').click();
+  assert.equal(await page.locator('#profileHandleDisplay').innerText(),'@qa_account');
+  await page.locator('#profileManage').click();
+  assert.match(await page.locator('#profileFlow').innerText(),/Nube al día/);
+  await page.screenshot({path:'qa/screenshots/ui-lab-account-'+width+'.png'});
+  await page.locator('#profile .top .vback').click();
+  await page.locator('#profileBackupOpen').click();
+  await page.locator('#profileFlow [data-pf-go=archives]').click();
+  assert.match(await page.locator('#profileFlow').innerText(),/respaldos anteriores/i);
+  await page.locator('#profile .top .vback').click();
+  await page.locator('#profileFlow [data-pf-go=import]').click();
+  await page.locator('#profileFlow input[type=file]').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+  await page.locator('#profileFlow button[type=submit]').click();
+  await page.locator('#profileFlow .pf-status').waitFor({state:'visible'});
+  assert.match(await page.locator('#profileFlow .pf-status').innerText(),/no es un respaldo/);
+  await page.locator('#profile .top .vback').click();
+  await page.screenshot({path:'qa/screenshots/ui-lab-backup-'+width+'.png'});
+  await page.locator('#profile .top .vback').click();
+  await page.locator('#profileManage').click();
+  await page.locator('#profileFlow [data-pf-go=signout]').click();
+  await page.locator('#profileFlow [data-pf-go=signoutDone]').click();
+  assert.equal(await page.locator('#profileHandleDisplay').innerText(),'@qa_guest');
+  assert.equal(await page.evaluate(()=>JSON.stringify({have:S.have,rate:S.rate,extra:S.extra})),profileInventory);
+  // Restore original QA guest identity and reset only simulated reward session.
+  await page.evaluate(()=>{ICMX_LAB_AVATAR_REWARDS.reset();});
+  await page.locator('#profileEditIdentity').click();
+  await page.locator('#profileFlow input[name=ini]').fill('LAB');
+  await page.locator('#profileFlow input[name=handle]').fill('lab_player');
+  await page.locator('#profileFlow button[type=submit]').click();
+  console.log('✓ Perfil V2 '+width+'px: identidad invitado/cuenta, duplicado, respaldo inválido, retorno y sesión aislada');
+
   // Navidad Gamer: use the actual menu, pack/reveal and summary with isolated inventory.
   await page.locator('#icmxLabToggle').click();
   await page.locator('[data-lab-action="event-popup"]').click();
@@ -217,19 +268,21 @@ try{
     assert.equal(await page.locator('#profileCards').innerText(),'24/25');
     assert.equal(await page.locator('#profileProgress').getAttribute('aria-valuenow'),'24');
     assert.equal(await page.locator('#profileLevelLabel').textContent(),'EXPANSIÓN ORIGINAL');
-    assert.equal(await page.locator('#profileTotal').innerText(),'Colección original');
+    assert.equal(await page.locator('#profileTotal').innerText(),'Mi colección');
     assert.equal(await page.locator('#profileVariantCount').innerText(),'24/100');
     assert.equal(await page.locator('#profileAllCards').textContent(),'24');
     await page.waitForFunction(()=>{const im=document.getElementById('profileAvatarImage');return im.complete&&im.naturalWidth>0&&getComputedStyle(im).visibility==='visible'});
     assert.equal(await page.locator('.pc-player-card .pc-stats #profileAllCards').count(),1);
     assert.equal(await page.locator('.pc-stats #profileAllCards').innerText(),'24');
-    assert.equal(await page.locator('.pc-ticket').evaluate(el=>getComputedStyle(el).backgroundImage.includes('url(')),false);
+    assert.equal(await page.locator('.pc-player-card').evaluate(el=>getComputedStyle(el).backgroundImage.includes('url(')),false);
     assert.equal(await page.locator('#profileDial').count(),0);
-    assert.equal(await page.locator('#profile .pc-track').count(),1);
+    assert.equal(await page.locator('#profile .pc-track').count(),2);
+    assert.equal(await page.locator('#profileVariantProgress').getAttribute('aria-valuenow'),'24');
+    assert.equal(await page.locator('#profileVariantProgress').getAttribute('aria-valuemax'),'100');
     assert.equal(await page.locator('#profileAvatarButton').evaluate(el=>getComputedStyle(el).borderRadius),'50%');
     const portrait=await page.locator('#profileAvatarButton').boundingBox(),meter=await page.locator('#profileProgress').boundingBox();
     assert(meter.width>portrait.width*2,'One wide horizontal progress bar');
-    assert.equal(await page.locator('.pc-ticket #profileValuePoints').count(),1);
+    assert.equal(await page.locator('.pc-collection #profileValuePoints').count(),1);
 
     assert.equal(await page.locator('#profileProgress').getAttribute('aria-valuemax'),'25');
     await page.screenshot({path:'qa/screenshots/ui-lab-profile-level-'+width+'.png'});
