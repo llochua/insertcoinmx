@@ -36,7 +36,10 @@ const publicIdentity=await rpc(a.c,'icmx_register_guest_identity',{p_ini:'TST',p
 assert.equal(publicIdentity.handle,'qa_guest_a');
 assert.equal((await rpc(a.c,'icmx_register_guest_identity',{p_ini:'TST',p_handle:'qa_guest_a'})).status,'registered','reintento de identidad idempotente');
 assert.ok((await b.c.rpc('icmx_register_guest_identity',{p_ini:'TST',p_handle:'qa_guest_a'})).error,'@usuario de invitado único');
-assert.ok((await a.c.rpc('icmx_register_guest_identity',{p_ini:'BAD',p_handle:'changed_name'})).error,'identidad no se puede cambiar tras registrar');
+const editedIdentity=await rpc(a.c,'icmx_register_guest_identity',{p_ini:'NEW',p_handle:'changed_name'});
+assert.deepEqual(editedIdentity,{status:'registered',ini:'NEW',handle:'changed_name'},'mismo invitado puede editar identidad');
+assert.ok((await b.c.rpc('icmx_register_guest_identity',{p_ini:'TST',p_handle:'changed_name'})).error,'edición conserva unicidad global');
+await rpc(a.c,'icmx_register_guest_identity',{p_ini:'TST',p_handle:'qa_guest_a'});
 const initial=await rpc(a.c,'ensure_player_snapshot');
 assert.equal(initial.status,'created');
 assert.equal(initial.state.data.welcomeLeft,5);
