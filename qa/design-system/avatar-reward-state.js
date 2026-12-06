@@ -1,0 +1,34 @@
+/* LAB only: local test account, no Auth or network. */
+(function(root){
+ 'use strict';
+ const engine=root.ICMX_AVATAR_REWARDS,levels=root.ICMX_PLAYER1_LEVELS;
+ if(!engine||!levels)throw Error('LAB reward rules unavailable');
+ const entry=new URLSearchParams(location.search).get('flow')==='onboarding';
+ const key=entry?'icmx-lab-entry-avatar-rewards-v1':'icmx-lab-avatar-rewards-v1';
+ const uid='lab-avatar-reward-account';
+ function read(){try{const x=JSON.parse(localStorage.getItem(key)||'null');return x?.state?.version===1&&Array.isArray(x.state.owned)&&Array.isArray(x.state.processed)&&Array.isArray(x.seen)?x:null}catch(_){return null}}
+ function write(x){localStorage.setItem(key,JSON.stringify(x))}
+ function identity(){const x=read();return x?{id:uid,user_metadata:{icmx_avatar_id:x.selected||'moneda'}}:null}
+ function notify(){document.dispatchEvent(new Event('icmx:lab-avatar-auth'))}
+ function reset(){localStorage.removeItem(key);notify()}
+ function seed(mode){
+  const threshold=mode==='50'?50:mode==='24'?0:25;
+  const state=engine.initialize({prelaunchMilestone:mode==='25'||mode==='50'?threshold:0});
+  if(mode==='new25'||mode==='next25')state.highest=25;
+  if(mode==='next25')state.count=9;
+  write({state,seen:[],selected:'moneda'});notify()
+ }
+ function record({packId,before,after}){
+  const x=read();if(!x)return null;
+  const result=engine.advance(x.state,{packId,kind:'regular',committed:true,registered:true,before:engine.completedDesigns(before,levels),after:engine.completedDesigns(after,levels)});
+  if(result.state!==x.state){x.state=result.state;write(x)}
+  return result.granted
+ }
+ const base=new Set('moneda pizza control cartucho bote-tinta mago gato-afk jos glitch playera rasqueta-malla arcade'.split(' '));
+ root.icmxLabAvatarIdentity=identity;
+ root.icmxLabAvatarRewardsGetForUser=async()=>{const x=read();return x?{uid,owned:[...x.state.owned],seen:[...x.seen]}:null};
+ root.icmxLabAvatarRewardAckForUser=async(id)=>{const x=read();if(!x?.state.owned.includes(id))throw Error('Recompensa no obtenida');if(!x.seen.includes(id)){x.seen.push(id);write(x)}};
+ root.icmxLabAvatarSaveForUser=async(id)=>{const x=read();if(!x||(!base.has(id)&&!x.state.owned.includes(id)))throw Error('Avatar bloqueado');x.selected=id;write(x);notify();return identity()};
+ root.ICMX_LAB_AVATAR_REWARDS=Object.freeze({seed,reset,record,read});
+ window.addEventListener('storage',e=>{if(e.key===key)notify()});
+})(globalThis);
