@@ -51,10 +51,11 @@ function paintAvatarChoice(){
  $avatar('avatarSave').disabled=savingAvatar||draftAvatar===currentAvatar;
 }
 function paintAvatarDiscovery(){
- const badge=$avatar('homePlayerNew'),card=badge?.closest('button');
+ const home=$avatar('homePlayerNew'),profileBadge=$avatar('profileAvatarNew');
  const pending=accountUser?[...rewardOwned].filter(id=>!rewardViewed.has(id)).length:0;
- if(badge){badge.hidden=!pending;badge.textContent=pending?String(pending):'';badge.setAttribute('aria-label',pending===1?'1 avatar nuevo':pending+' avatares nuevos')}
- if(card)card.setAttribute('aria-label',pending?'Mi perfil · '+(pending===1?'1 avatar nuevo':pending+' avatares nuevos'):'Mi perfil');
+ const label=pending===1?'1 avatar nuevo':pending+' avatares nuevos';
+ for(const badge of [home,profileBadge])if(badge){badge.hidden=!pending;badge.textContent=pending?String(pending):''}
+ for(const [button,base] of [[home?.closest('button'),'Mi perfil'],[profileBadge?.closest('button'),'Cambiar avatar'],[$avatar('profileAvatarChange'),'Cambiar avatar']])if(button)button.setAttribute('aria-label',pending?base+' · '+label:base);
  const count=12+rewardOwned.size, total=$avatar('avatarAvailableCount'), profile=$avatar('profileAvatarDiscovery');
  if(total)total.textContent=count+'/20';
  if(profile)profile.textContent=count+'/20';
