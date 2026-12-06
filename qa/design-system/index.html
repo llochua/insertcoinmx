@@ -2631,13 +2631,10 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 #avatarSelect .avatar-option span{font:600 10px/1.2 AV,system-ui,sans-serif;color:#dcd5ef;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%}
 #avatarSelect .avatar-option[aria-pressed="true"]{border-color:#ffd400;background:#ffd40012}
 #avatarSelect .avatar-option[aria-pressed="true"]::after{width:19px;height:19px;right:6px;top:6px;font-size:11px}
-#avatarSelect .avatar-option.is-locked{background:#ffffff06;color:#a69bbc}
-#avatarSelect .avatar-option.is-locked .avatar-lock-face{background:linear-gradient(145deg,#29213e,#18132d);border:1px dashed #ffffff2b}
-#avatarSelect .avatar-lock-face svg{width:28%;min-width:16px;max-width:25px}
-#avatarSelect .avatar-option.is-locked span{color:#a69bbc}
-#avatarSelect .avatar-grid-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px;margin:11px 0 0;color:#e6dff8;font:800 11px AV,system-ui,sans-serif}
-#avatarSelect .avatar-grid-heading:first-child{margin-top:0}
-#avatarSelect .avatar-grid-heading small{color:#a69bbc;font:600 10px AV,system-ui,sans-serif}
+#avatarSelect .avatar-option.is-locked{background:transparent;color:#b4afd4;opacity:1;cursor:default}
+#avatarSelect .avatar-option.is-locked .avatar-lock-face{background:#211b36;border:1px solid #ffffff15;color:#b4afd4}
+#avatarSelect .avatar-lock-face svg{width:27%;min-width:17px;max-width:27px;filter:drop-shadow(0 2px 0 #100a23)}
+#avatarSelect .avatar-option.is-locked .avatar-lock-spacer{visibility:hidden}
 #avatarSelect .avatar-bottom{flex:none;width:min(100%,620px);align-self:center;padding:8px 14px max(10px,env(safe-area-inset-bottom));background:#15112e;border-top:1px solid #ffffff20}
 #avatarSelect .avatar-action{display:flex;align-items:center;gap:9px}
 #avatarSelect .avatar-action img{width:36px;height:36px;border-radius:8px;object-fit:cover}
@@ -5888,4 +5885,4 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
  }
  $('onAccount').onclick=()=>{closeOn(false);go('profile');$('profileQuickSignup').click()};
 }
-</script><script src="qa/design-system/card-dynamic-lab.js?v=4"></script><script type="module" src="qa/design-system/avatar-lab.js?v=20261205compact"></script></body></html>
+</script><script src="qa/design-system/card-dynamic-lab.js?v=4"></script><script type="module" src="qa/design-system/avatar-lab.js?v=20261205v3"></script></body></html>

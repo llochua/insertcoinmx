@@ -58,9 +58,8 @@ function paintAvatarDiscovery(){
 function paintAvatarGrid(){
  const tile=([id,name])=>'<button type="button" class="avatar-option" data-avatar="'+id+'" aria-pressed="'+(id===draftAvatar)+'" aria-label="Elegir avatar '+name+'"><img src="'+srcAvatar(id,128)+'" loading="lazy" decoding="async" width="128" height="128" alt=""><span>'+name+'</span></button>';
  const lock='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>';
- const groups=globalThis.ICMX_AVATAR_REWARDS?.sets||[];
- const rewards=groups.map(g=>'<div class="avatar-grid-heading"><span>'+g.threshold+' diseños</span><small>'+g.avatars.filter(([id])=>rewardOwned.has(id)).length+'/4</small></div>'+g.avatars.map(a=>rewardOwned.has(a[0])?tile(a):'<button type="button" class="avatar-option is-locked" data-avatar-lock="'+g.threshold+'" aria-label="Avatar bloqueado · '+g.threshold+' diseños"><span class="avatar-lock-face">'+lock+'</span><span>?</span></button>').join('')).join('');
- $avatar('avatarGrid').innerHTML=AVATAR_CATALOG.map(tile).join('')+rewards;
+ const lockedTile='<button type="button" class="avatar-option is-locked" disabled aria-label="Avatar bloqueado"><span class="avatar-lock-face">'+lock+'</span><span class="avatar-lock-spacer" aria-hidden="true">&nbsp;</span></button>';
+ $avatar('avatarGrid').innerHTML=[...AVATAR_CATALOG,...REWARD_CATALOG].map(a=>allowed(a[0])?tile(a):lockedTile).join('');
  paintAvatarDiscovery();
 }
 function openAvatarPicker(){
@@ -95,8 +94,6 @@ $avatar('profileAvatarButton')?.addEventListener('click',openAvatarPicker);
 $avatar('profileAvatarChange')?.addEventListener('click',openAvatarPicker);
 $avatar('avatarBack')?.addEventListener('click',()=>{if(!savingAvatar)go('profile')});
 $avatar('avatarGrid')?.addEventListener('click',event=>{
- const locked=event.target.closest('[data-avatar-lock]');
- if(locked){const threshold=Number(locked.dataset.avatarLock),highest=globalThis.ICMX_LAB_AVATAR_REWARDS?.read()?.state?.highest||0;avatarMessage(!accountUser?'Disponible con una cuenta.':highest<threshold?'Completa '+threshold+' diseños.':'En sobres normales · 1 cada 10.');return;}
  const option=event.target.closest('[data-avatar]');
  if(!option||savingAvatar||!allowed(option.dataset.avatar))return;
  draftAvatar=option.dataset.avatar;
