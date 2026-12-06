@@ -105,6 +105,28 @@ try{
   const testIdentity=await page.evaluate(()=>({initials:S.ini,handle:arcadeIdentity().handle,infinite:packReady()}));
   assert.deepEqual(testIdentity,{initials:'LAB',handle:'lab_player',infinite:true});
 
+  // Regression: an owned Holo must recover from a failed thumbnail request.
+  let thankyouRequests=0;
+  const thankyouPattern=/\/cs\/thankyou_e\.webp(?:\?.*)?$/;
+  await page.route(thankyouPattern,route=>++thankyouRequests===1?route.abort():route.continue());
+  const savedHave=await page.evaluate(()=>({...S.have}));
+  await page.evaluate(()=>{S.have.thankyou_b=1;S.have.thankyou_e=1;go('album')});
+  const thankyou=page.locator('#grid [data-d="thankyou"]');
+  await thankyou.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>{
+   const fx=document.querySelector('#grid [data-d="thankyou"] .fx'),img=fx?.querySelector('img');
+   return img?.naturalWidth>0&&img.dataset.icmxDynamic==='true'&&
+    new URL(img.src).pathname==='/cs/thankyou_e.webp'&&fx.querySelectorAll('svg.icmx-data').length===1&&
+    fx.classList.contains('album-fx-live')&&getComputedStyle(img).opacity==='1';
+  },null,{timeout:20000});
+  assert.ok(thankyouRequests>=2,'The failed Holo thumbnail must be retried');
+  assert.match(await thankyou.innerText(),/2\/4/);
+  await page.screenshot({path:'qa/screenshots/ui-lab-album-thankyou-'+width+'.png'});
+  await page.unroute(thankyouPattern);
+  await page.evaluate(have=>{S.have=have;go('home')},savedHave);
+  console.log('OK: Thank You Holo recovered in actual album with animation enabled');
+
+
   await page.locator('#icmxLabToggle').click();
   await page.locator('#icmxLabPanel').waitFor({state:'visible'});
   await page.locator('[data-lab-seed="5"]').click();
