@@ -28,6 +28,11 @@ const TILT=12; // (posición - .5) × 12 = ±6°
 
 const cards=new Set();
 let pointerCard=null;
+// Do not let direct input or gyro bypass the grid's visible animation budget.
+function allowed(node){
+ const grid=node.closest('#grid');
+ return !grid||(!grid.classList.contains('album-scrolling')&&!!node.closest('.album-fx-live')&&!document.getElementById('ficha')?.classList.contains('on')&&!document.getElementById('zoom')?.open&&!document.getElementById('editorialStoryReader')?.open);
+}
 
 function setLight(node,x,y){
   node.style.animation='none';
@@ -46,6 +51,7 @@ function attach(node){
   cards.add(node);
   const clamp=v=>Math.min(1,Math.max(0,v));
   node.addEventListener('pointermove',e=>{
+    if(!allowed(node)||e.pointerType==='touch'&&node.closest('#grid'))return;
     const r=node.getBoundingClientRect();pointerCard=node;
     setLight(node,clamp((e.clientX-r.left)/r.width),clamp((e.clientY-r.top)/r.height));
   });
@@ -84,7 +90,7 @@ function visibleCards(){
   const live=[];
   for(const n of cards){
     if(!n.isConnected){cards.delete(n);if(pointerCard===n)pointerCard=null;continue;}
-    if(!foreground||foreground.contains(n))live.push(n);
+    if(allowed(n)&&(!foreground||foreground.contains(n)))live.push(n);
   }
   const onScreen=live.filter(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;});
   if(innerWidth>700)return onScreen;
