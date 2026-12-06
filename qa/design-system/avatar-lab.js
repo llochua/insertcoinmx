@@ -11,7 +11,7 @@ const AVATAR_CATALOG = Object.freeze([
 const AVATAR_ALLOW = new Set(AVATAR_CATALOG.map(([id])=>id));
 const REWARD_CATALOG=Object.freeze([['cd-pirata','CD pirata'],['memory-card','Memory Card'],['mando-arcade','Mando arcade'],['token','Token'],['ranura-25c','Ranura 25¢'],['crt','CRT'],['cassette','Cassette'],['corazon-pixelado','Corazón pixelado']]);
 const REWARD_ALLOW=new Set(REWARD_CATALOG.map(([id])=>id));
-let rewardOwned=new Set(),rewardSeen=new Set(),rewardRequest=0,rewardDialog=null,rewardBusy=false;
+let rewardOwned=new Set(),rewardSeen=new Set(),rewardViewed=new Set(),rewardRequest=0,rewardDialog=null,rewardBusy=false;
 const visibleAvatars=()=>[...AVATAR_CATALOG,...REWARD_CATALOG.filter(([id])=>rewardOwned.has(id))];
 const GUEST_AVATAR_KEY = 'icmx-lab-design-avatar-v1';
 const $avatar = id=>document.getElementById(id);
@@ -51,6 +51,10 @@ function paintAvatarChoice(){
  $avatar('avatarSave').disabled=savingAvatar||draftAvatar===currentAvatar;
 }
 function paintAvatarDiscovery(){
+ const badge=$avatar('homePlayerNew'),card=badge?.closest('button');
+ const pending=accountUser?[...rewardOwned].filter(id=>!rewardViewed.has(id)).length:0;
+ if(badge){badge.hidden=!pending;badge.textContent=pending?String(pending):'';badge.setAttribute('aria-label',pending===1?'1 avatar nuevo':pending+' avatares nuevos')}
+ if(card)card.setAttribute('aria-label',pending?'Mi perfil · '+(pending===1?'1 avatar nuevo':pending+' avatares nuevos'):'Mi perfil');
  const count=12+rewardOwned.size, total=$avatar('avatarAvailableCount'), profile=$avatar('profileAvatarDiscovery');
  if(total)total.textContent=count+'/20';
  if(profile)profile.textContent=count+'/20';
@@ -74,7 +78,7 @@ function openAvatarPicker(){
 }
 function setAvatarIdentity(user){
  if(accountUser?.id!==user?.id){
-  rewardOwned=new Set();rewardSeen=new Set();rewardRequest++;
+  rewardOwned=new Set();rewardSeen=new Set();rewardViewed=new Set();rewardRequest++;
   if(rewardDialog?.open)rewardDialog.close();
  }
  accountUser=user&&typeof user.id==='string'?user:null;
@@ -143,12 +147,13 @@ async function refreshRewards(){
   if(request!==rewardRequest||accountUser?.id!==uid||data?.uid!==uid)return false;
   rewardOwned=new Set(data.owned.filter(id=>REWARD_ALLOW.has(id)));
   rewardSeen=new Set(data.seen.filter(id=>rewardOwned.has(id)));
+  rewardViewed=new Set((data.viewed||[]).filter(id=>rewardOwned.has(id)));
   const old=currentAvatar,chosen=accountUser?.user_metadata?.icmx_avatar_id;
   currentAvatar=allowed(chosen)?chosen:'moneda';
   if(draftAvatar===old||!allowed(draftAvatar))draftAvatar=currentAvatar;
   if(currentAvatar!==old)paintAvatarImages();
   paintAvatarDiscovery();
-  if($avatar('avatarSelect')?.classList.contains('on')){paintAvatarGrid();paintAvatarChoice();}
+  if($avatar('avatarSelect')?.classList.contains('on')){paintAvatarGrid();paintAvatarChoice();const ids=[...rewardOwned];if(ids.some(id=>!rewardViewed.has(id))&&typeof globalThis.icmxLabAvatarRewardsViewForUser==='function'){const viewed=await globalThis.icmxLabAvatarRewardsViewForUser(ids);if(request===rewardRequest&&accountUser?.id===uid){rewardViewed=new Set(viewed);paintAvatarDiscovery()}}}
   return true;
  }catch(_){return false;}
 }

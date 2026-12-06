@@ -25,12 +25,13 @@
  function record({packId,before,after}){
   const x=read();if(!x||!identity())return null;
   const result=engine.advance(x.state,{packId,kind:'regular',committed:true,registered:true,before:engine.completedDesigns(before,levels),after:engine.completedDesigns(after,levels)});
-  if(result.state!==x.state){x.state=result.state;write(x)}
+  if(result.state!==x.state){if(!Array.isArray(x.viewed))x.viewed=[...x.state.owned];x.state=result.state;write(x)}
   return result.granted
  }
  const base=new Set('moneda pizza control cartucho bote-tinta mago gato-afk jos glitch playera rasqueta-malla arcade'.split(' '));
  root.icmxLabAvatarIdentity=identity;
- root.icmxLabAvatarRewardsGetForUser=async()=>{const x=read();return x&&identity()?{uid,owned:[...x.state.owned],seen:[...x.seen]}:null};
+ root.icmxLabAvatarRewardsGetForUser=async()=>{const x=read();return x&&identity()?{uid,owned:[...x.state.owned],seen:[...x.seen],viewed:[...(Array.isArray(x.viewed)?x.viewed:x.state.owned)]}:null};
+ root.icmxLabAvatarRewardsViewForUser=async(ids)=>{const x=read();if(!identity()||!x)throw Error('Sin cuenta LAB');const viewed=new Set(Array.isArray(x.viewed)?x.viewed:x.state.owned);for(const id of ids)if(x.state.owned.includes(id))viewed.add(id);x.viewed=[...viewed];write(x);return [...x.viewed]};
  root.icmxLabAvatarRewardAckForUser=async(id)=>{const x=read();if(!identity()||!x?.state.owned.includes(id))throw Error('Recompensa no obtenida');if(!x.seen.includes(id)){x.seen.push(id);write(x)}};
  root.icmxLabAvatarSaveForUser=async(id)=>{const x=read();if(!identity()||!x||(!base.has(id)&&!x.state.owned.includes(id)))throw Error('Avatar bloqueado');x.selected=id;write(x);notify();return identity()};
  root.ICMX_LAB_AVATAR_REWARDS=Object.freeze({seed,reset,record,read,profile,setProfile,login,logout});
