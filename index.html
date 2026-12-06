@@ -2536,6 +2536,16 @@ button.editorial-story:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(max-height:540px){#zoom #zFx{width:min(100%,320px,max(150px,calc((100dvh - 185px)*480/670)))!important}#zoom #zRate .rb.zr-emoji{height:48px;min-height:48px}}
 </style><style id="album-navigation-performance">
 /* Keep the approved artwork/layout; only animate the foreground. */
+/* Restore the original foil, glare, masks and idle motion. Offscreen
+   thumbnails stay mounted but stop animating; all visible cards move. */
+#grid .dt.own .cv{contain:layout paint style;content-visibility:auto}
+#grid .fx:not(.album-fx-live),#grid .fx:not(.album-fx-live) *,
+#grid .fx:not(.album-fx-live)::before,#grid .fx:not(.album-fx-live)::after,
+#grid .fx:not(.album-fx-live) *::before,#grid .fx:not(.album-fx-live) *::after{animation-play-state:paused!important}
+#grid .fx:not(.album-fx-live){transform:none}
+@media(prefers-reduced-motion:reduce){
+ #grid .fx,#grid .fx *,#grid .fx::before,#grid .fx::after,#grid .fx *::before,#grid .fx *::after{animation-play-state:paused!important}
+}
 body:has(#ficha.on,#zoom[open],#editorialStoryReader[open]) #grid .fx,
 body:has(#ficha.on,#zoom[open],#editorialStoryReader[open]) #grid .fx *,
 body:has(#zoom[open],#editorialStoryReader[open]) #fVers .fx,
@@ -2878,7 +2888,7 @@ window.ICMX_VERIFIED_GUEST_PLAY=/^(?:www\.)?insertcoinmx\.com$/i.test(location.h
 <script src="content/player1-levels.js?v=20261201-stages"></script>
 <script src="content/card-texts.js?v=20261202-navidad"></script>
 <script src="content/card-data-adapter.js?v=20261124-hidden"></script>
-<script src="content/card-renderer.js?v=20261130rank"></script><script src="content/navidad-card-data.js?v=1"></script><script src="content/navidad-card-renderer.js?v=1"></script><script src="content/collection-card-fx.js?v=20261202perf"></script><script src="qa/design-system/legendary-lab.js?v=20261201thumb"></script><script src="qa/design-system/legendary-audio.js"></script>
+<script src="content/card-renderer.js?v=20261130rank"></script><script src="content/navidad-card-data.js?v=1"></script><script src="content/navidad-card-renderer.js?v=1"></script><script src="content/collection-card-fx.js?v=20261205album3"></script><script src="qa/design-system/legendary-lab.js?v=20261201thumb"></script><script src="qa/design-system/legendary-audio.js"></script>
 <script src="content/card-runtime.js?v=20261130rank"></script>
 <script>/* ===== CATÁLOGO · Etapas 2 y 3 =====
    Un diseño = una línea; cada diseño tiene CUATRO versiones coleccionables:
@@ -3242,9 +3252,47 @@ function mountFaceValue(fx,card){
 }
 let faceCardObserver=null;
 const pendingFaceCards=new WeakMap();
+// Separate grid queue: only mount near the scroll viewport and limit concurrent
+// image decoding + SVG construction. Cards scrolled past before mount stay lazy.
+let albumGridMountObserver=null,albumGridMountFrame=0,albumGridMountBusy=0;
+const albumGridMountQueue=new Set();
+function drainAlbumGridMounts(){
+ if(albumGridMountFrame||!albumGridMountQueue.size||albumGridMountBusy>=2)return;
+ albumGridMountFrame=requestAnimationFrame(()=>{
+  albumGridMountFrame=0;
+  if(albumGridMountBusy>=2)return;
+  const fx=albumGridMountQueue.values().next().value;
+  if(!fx)return;
+  albumGridMountQueue.delete(fx);
+  const record=pendingFaceCards.get(fx);
+  if(record&&fx.isConnected){
+   albumGridMountObserver?.unobserve(fx);pendingFaceCards.delete(fx);
+   albumGridMountBusy++;
+   Promise.resolve().then(()=>mountFaceValue(fx,record)).catch(err=>console.warn('Miniatura del álbum:',err)).finally(()=>{
+    albumGridMountBusy--;drainAlbumGridMounts();
+   });
+  }
+  drainAlbumGridMounts();
+ });
+}
+function mountAlbumGridLazy(fx,card){
+ if(!albumGridMountObserver)albumGridMountObserver=new IntersectionObserver(entries=>{
+  for(const e of entries){
+   if(e.isIntersecting&&e.target.isConnected&&pendingFaceCards.has(e.target))albumGridMountQueue.add(e.target);
+   else albumGridMountQueue.delete(e.target);
+  }
+  drainAlbumGridMounts();
+ },{root:$('album').querySelector('.p1-scroll'),rootMargin:'180px'});
+ pendingFaceCards.set(fx,card);
+ albumGridMountObserver.observe(fx);
+}
+function forgetAlbumGridMount(fx){
+ albumGridMountObserver?.unobserve(fx);albumGridMountQueue.delete(fx);pendingFaceCards.delete(fx);
+}
 function mountFaceValueLazy(fx,card){
  if(!fx)return;
  if(typeof IntersectionObserver!=='function'){mountFaceValue(fx,card);return}
+ if(fx.closest('#grid')){mountAlbumGridLazy(fx,card);return}
  if(!faceCardObserver)faceCardObserver=new IntersectionObserver(entries=>{
   for(const entry of entries)if(entry.isIntersecting){
    faceCardObserver.unobserve(entry.target);
@@ -3544,7 +3592,7 @@ function go(id){
  }
  if(id==='pack')syncIn();if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}$('album').querySelector('.p1-scroll').scrollTop=0}if(id==='pack'){resetPack();if(ngPack)ngRefresh(true);}else if(id==='torneo')startTorneo();else refresh();musicForScreen();if(id==='scores'||id==='album'||id==='pack')communityRanking?.refresh();if(id==='scores')playerRanking?.refresh()}
 /* los datos de la comunidad llegan en vivo: solo repintar pantallas pasivas, nunca reiniciar el sobre ni el torneo ni un arrastre */
-function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySelector('.chip.ghost'))return;({home:renderHome,album:renderAlbum,tier:renderTier,scores:renderScores,profile:renderProfile}[cur]||(()=>{}))()}
+function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySelector('.chip.ghost'))return;({home:renderHome,album:requestAlbumRefresh,tier:renderTier,scores:renderScores,profile:renderProfile}[cur]||(()=>{}))()}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){beep(880);go(g.dataset.go)}const b=e.target.closest('[data-home]');if(b){beep(440);if(uxPackInProgress())uxConfirmPackExit();else go('home')}});
 /* ---------- bienvenida ---------- */
 const ON=[
@@ -4440,7 +4488,7 @@ function fxAim(fx,x,y){
   fx._holoX=fx._holoY=null;
  },2500)
 }
-document.addEventListener('pointermove',e=>{const fx=e.target.closest&&e.target.closest('.fx');if(!fx||(e.pointerType==='touch'&&fx.closest('#grid,#fVers')))return;const r=fx.getBoundingClientRect();fxAim(fx,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:true});
+document.addEventListener('pointermove',e=>{const fx=e.target.closest&&e.target.closest('.fx');if(!fx||(e.pointerType==='touch'&&fx.closest('#grid,#fVers'))||(fx.closest('#grid')&&(!fx.classList.contains('album-fx-live')||albumIsScrolling)))return;const r=fx.getBoundingClientRect();fxAim(fx,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:true});
 document.addEventListener('touchmove',e=>{const p=e.touches[0];if(!p)return;const el=document.elementFromPoint(p.clientX,p.clientY);const fx=el&&el.closest&&el.closest('.fx');if(!fx||fx.closest('#grid,#fVers'))return;const r=fx.getBoundingClientRect();fxAim(fx,Math.min(1,Math.max(0,(p.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(p.clientY-r.top)/r.height)))},{passive:true});
 let foilMotionFrame=0,foilMotionX=.5,foilMotionY=.5;
 window.addEventListener('deviceorientation',e=>{
@@ -4612,13 +4660,31 @@ function albumDesignState(d){
 }
 // Keep each stable design's DOM, decoded image and mounted SVG when other cards change.
 const albumRowSignatures=new WeakMap(),albumMarkup=new WeakMap();
+// During scroll, postpone non-user inventory refreshes; don't rebuild the grid under the finger.
+let albumScrollTimer=0,albumIsScrolling=false;
+// Keep motion on every visible card without per-frame bounding-box queries.
+let albumMotionObserver=null;
+function observeAlbumMotion(fx){
+ if(!fx)return;
+ if(typeof IntersectionObserver!=='function'){fx.classList.add('album-fx-live');return}
+ if(!albumMotionObserver)albumMotionObserver=new IntersectionObserver(entries=>{
+  for(const e of entries)e.target.classList.toggle('album-fx-live',e.isIntersecting&&e.intersectionRatio>0);
+ },{root:$('album').querySelector('.p1-scroll'),threshold:0});
+ albumMotionObserver.observe(fx);
+}
+function unobserveAlbumMotion(fx){albumMotionObserver?.unobserve(fx);fx.classList.remove('album-fx-live')}
+$('album').querySelector('.p1-scroll').addEventListener('scroll',()=>{
+ albumIsScrolling=true;
+ clearTimeout(albumScrollTimer);
+ albumScrollTimer=setTimeout(()=>{albumIsScrolling=false;flushAlbumRefresh()},140);
+},{passive:true});
 function setAlbumMarkup(node,html){if(albumMarkup.get(node)===html)return;node.innerHTML=html;albumMarkup.set(node,html)}
 function reconcileAlbumGrid(rows){
  const grid=$('grid'),existing=new Map([...grid.children].map(node=>[node.dataset.albumKey,node]));
  const desired=new Set(rows.map(row=>row.key));
  const discard=node=>{
   const fx=node.querySelector('.fx');
-  if(fx){faceCardObserver?.unobserve(fx);pendingFaceCards.delete(fx);window.ICMX_CARD_RUNTIME?.reset(fx);ngClearFace(fx)}
+  if(fx){unobserveAlbumMotion(fx);forgetAlbumGridMount(fx);faceCardObserver?.unobserve(fx);window.ICMX_CARD_RUNTIME?.reset(fx);ngClearFace(fx)}
   node.remove();
  };
  for(const node of [...grid.children])if(!desired.has(node.dataset.albumKey))discard(node);
@@ -4638,9 +4704,10 @@ function reconcileAlbumGrid(rows){
   }
   if(node!==cursor)grid.insertBefore(node,cursor);
   cursor=node.nextElementSibling;
-  if(fresh&&row.card)mountFaceValueLazy(node.querySelector('.fx'),row.card);
+  if(fresh&&row.card){const fx=node.querySelector('.fx');observeAlbumMotion(fx);mountFaceValueLazy(fx,row.card);}
  }
 }
+function requestAlbumRefresh(){if(albumIsScrolling){albumRefreshPending=true;return}renderAlbum()}
 function renderAlbum(){
  if(!fd&&!$('zoom').open&&!$('editorialStoryReader').open)albumRefreshPending=false;
  document.querySelector('#album .vt').textContent='Álbum';
@@ -4662,7 +4729,7 @@ function renderAlbum(){
  const rows=[];
  for(const [i,{d,st}] of L.entries()){
   if(albumSeason(d)&&(i===0||!albumSeason(L[i-1].d)))rows.push({key:'@navidad',html:'<h3 class="album-season-divider">Navidad Gamer</h3>'});
-  const html=!st.own?`<button type="button" class="dt lock" data-release="${ngNumber(d)||''}" disabled aria-label="Diseño sin descubrir"><span class="cv"><span class="lk"><svg class="p1-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span class="p1-lock-name">???</span>${albumNumber(d)?`<small>${albumNumber(d)}</small>`:''}</span></span><span class="p1-unseen">SIN DESCUBRIR</span></button>`:`<button data-release="${ngNumber(d)||''}" class="dt own ${st.done?'done':''} ${st.all?'all':''} r-${st.cover.r}" data-d="${d.id}" aria-label="${d.n.replace(/"/g,'&quot;')}: ${st.got} de ${st.tot}"><span class="cv fx idle r-${st.cover.r}"><img ${st.cover.img?'data-icmx-original':'src'}="${imgOf(st.cover,'c')}" alt=""><i class="foil"></i><i class="glare"></i>${st.done?'<span class="cr">★</span>':st.was?'<span class="cr was" title="Lo completaste; llegó una versión nueva">★</span>':''}${st.rep?`<span class="x">+${st.rep}</span>`:''}${recent(d)?'<span class="nw">NUEVO</span>':''}</span><span class="p1-card-caption">${esc(d.n)}</span><small class="album-design-number">${albumNumber(d)}</small>${pips(st)}</button>`;
+  const html=!st.own?`<button type="button" class="dt lock" data-release="${ngNumber(d)||''}" disabled aria-label="Diseño sin descubrir"><span class="cv"><span class="lk"><svg class="p1-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span class="p1-lock-name">???</span>${albumNumber(d)?`<small>${albumNumber(d)}</small>`:''}</span></span><span class="p1-unseen">SIN DESCUBRIR</span></button>`:`<button data-release="${ngNumber(d)||''}" class="dt own ${st.done?'done':''} ${st.all?'all':''} r-${st.cover.r}" data-d="${d.id}" aria-label="${d.n.replace(/"/g,'&quot;')}: ${st.got} de ${st.tot}"><span class="cv fx idle r-${st.cover.r}"><img decoding="async" ${st.cover.img?'data-icmx-original':'src'}="${imgOf(st.cover,'c')}" alt=""><i class="foil"></i><i class="glare"></i>${st.done?'<span class="cr">★</span>':st.was?'<span class="cr was" title="Lo completaste; llegó una versión nueva">★</span>':''}${st.rep?`<span class="x">+${st.rep}</span>`:''}${recent(d)?'<span class="nw">NUEVO</span>':''}</span><span class="p1-card-caption">${esc(d.n)}</span><small class="album-design-number">${albumNumber(d)}</small>${pips(st)}</button>`;
   const card=st.own?st.cover:null;
   const value=card&&(!card.ng||card.original==='navidadgamer')?updateCardValueUI(card):null;
   rows.push({key:d.id,html,card,value});
@@ -5525,7 +5592,7 @@ async function ngRefresh(force=false){
  if(!uid&&!prepare){ngLastFetchUid=null;if(ngRemote){ngRemote=null;if(['home','album','profile'].includes(cur))refresh()}return}
  if(!force&&uid===ngLastFetchUid&&Date.now()-ngLastFetch<15000)return;
  ngFetching=true;ngLastFetch=Date.now();ngLastFetchUid=uid;const old=ngRemote?.uid;
- try{const r=await cloudSync.navidadState(cur==='pack'&&ngPack&&ngSeasonActive());if(ngAccept(r)){if(cur==='album'&&!fd&&!$('zoom').open&&albumSeasonRenderKey!==ngAlbumRenderKey())renderAlbum();else if(cur==='profile')renderProfile();else if(cur==='home')renderHome()}else if(old!==cloudSync?.navidadIdentity?.()){ngRemote=null;if(['home','album','profile'].includes(cur))refresh()}}
+ try{const r=await cloudSync.navidadState(cur==='pack'&&ngPack&&ngSeasonActive());if(ngAccept(r)){if(cur==='album'&&!fd&&!$('zoom').open&&albumSeasonRenderKey!==ngAlbumRenderKey())requestAlbumRefresh();else if(cur==='profile')renderProfile();else if(cur==='home')renderHome()}else if(old!==cloudSync?.navidadIdentity?.()){ngRemote=null;if(['home','album','profile'].includes(cur))refresh()}}
  finally{ngFetching=false;updatePackSelector()}
 }
 const ngClock=()=>{let x=Math.max(0,Math.ceil((ngRead().next-ngNow())/1000));return [Math.floor(x/3600),Math.floor(x/60)%60,x%60].map(n=>String(n).padStart(2,'0')).join(':')};
