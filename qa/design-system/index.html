@@ -2619,28 +2619,33 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){#icmxAvatarReward[open] .icmx-reward-img{animation:icmxRewardIn .35s ease-out both}@keyframes icmxRewardIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}}
 </style>
 <style id="icmx-avatar-discovery-style">
-#home .home-avatar-hint{font:700 10px/1.2 AV,system-ui,sans-serif;color:#ffd400}
-#profile .pc-avatar-discovery{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:14px 0 0;padding:10px 12px;text-align:left;background:#ffffff08;border:1px solid #ffd40055;border-radius:9px;color:#fff;min-height:48px}
-#profile .pc-avatar-discovery strong{display:block;font:800 13px/1.3 AV,system-ui,sans-serif;color:#ffd400}
-#profile .pc-avatar-discovery small{display:block;margin-top:3px;font:500 11px/1.4 AV,system-ui,sans-serif;color:#d3cbe5}
-#profile .pc-avatar-discovery svg{width:18px;height:18px;flex:none;color:#ffd400}
-#avatarSelect .avatar-reward-jump{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid #ffd40055;border-radius:9px;background:#ffd4000a;color:#ffd400;font:700 12px AV,system-ui,sans-serif;text-align:left}
-#avatarSelect .avatar-section-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-#avatarSelect .avatar-section-title h3{font:800 16px/1.25 AV,system-ui,sans-serif;color:#fff;margin:0}
-#avatarSelect .avatar-section-title span{font:800 12px AV,system-ui,sans-serif;color:#ffd400}
-#avatarSelect .avatar-collection{border-top:1px solid #ffffff22;padding-top:15px;display:flex;flex-direction:column;gap:10px}
-#avatarSelect .avatar-collection p{font:500 12px/1.5 AV,system-ui,sans-serif;color:#c6bfdc;margin:0}
-#avatarSelect .avatar-collection .avatar-account-hint{color:#ffd400}
-#avatarSelect .avatar-collection .avatar-account-hint[hidden]{display:none}
-#avatarSelect .avatar-set{margin:8px 0 14px}
-#avatarSelect .avatar-set-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:7px}
-#avatarSelect .avatar-set-heading strong{font:800 12px AV,system-ui,sans-serif;color:#fff}
-#avatarSelect .avatar-set-heading span{font:600 10px AV,system-ui,sans-serif;color:#b8afcf;text-align:right}
-#avatarSelect .avatar-reward-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-#avatarSelect .avatar-reward-slot{position:relative;aspect-ratio:1;display:grid;place-items:center;border:1px dashed #ffffff35;border-radius:9px;overflow:hidden;background:#ffffff06;color:#9389b5}
-#avatarSelect .avatar-reward-slot.earned{border:1px solid #ffd40088;background:#ffd4000a}
-#avatarSelect .avatar-reward-slot img{width:100%;height:100%;object-fit:cover}
-#avatarSelect .avatar-reward-slot svg{width:25%;min-width:16px;max-width:25px;opacity:.85}
+#profile .pc-avatar-discovery{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;margin:13px 0 0;padding:9px 0;text-align:left;background:transparent;border:0;border-bottom:1px solid #ffffff17;color:#fff;min-height:40px}
+#profile .pc-avatar-discovery strong{flex:1;font:800 12px AV,system-ui,sans-serif;color:#ffd400}
+#profile .pc-avatar-discovery small{font:700 11px AV,system-ui,sans-serif;color:#bdb4d8}
+#profile .pc-avatar-discovery svg{width:16px;height:16px;flex:none;color:#ffd400}
+#avatarSelect .avatar-total{margin-left:auto;color:#ffd400;font:800 12px AV,system-ui,sans-serif}
+#avatarSelect .avatar-scroller{gap:0;padding:12px 14px 18px;min-height:0}
+#avatarSelect .avatar-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;align-items:start}
+#avatarSelect .avatar-option{gap:4px;padding:4px 4px 6px;border:1px solid transparent;border-radius:9px;background:#ffffff08;min-width:0}
+#avatarSelect .avatar-option img,#avatarSelect .avatar-lock-face{width:100%;max-width:none;aspect-ratio:1;border-radius:6px;object-fit:cover;display:grid;place-items:center}
+#avatarSelect .avatar-option span{font:600 10px/1.2 AV,system-ui,sans-serif;color:#dcd5ef;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%}
+#avatarSelect .avatar-option[aria-pressed="true"]{border-color:#ffd400;background:#ffd40012}
+#avatarSelect .avatar-option[aria-pressed="true"]::after{width:19px;height:19px;right:6px;top:6px;font-size:11px}
+#avatarSelect .avatar-option.is-locked{background:#ffffff06;color:#a69bbc}
+#avatarSelect .avatar-option.is-locked .avatar-lock-face{background:linear-gradient(145deg,#29213e,#18132d);border:1px dashed #ffffff2b}
+#avatarSelect .avatar-lock-face svg{width:28%;min-width:16px;max-width:25px}
+#avatarSelect .avatar-option.is-locked span{color:#a69bbc}
+#avatarSelect .avatar-grid-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px;margin:11px 0 0;color:#e6dff8;font:800 11px AV,system-ui,sans-serif}
+#avatarSelect .avatar-grid-heading:first-child{margin-top:0}
+#avatarSelect .avatar-grid-heading small{color:#a69bbc;font:600 10px AV,system-ui,sans-serif}
+#avatarSelect .avatar-bottom{flex:none;width:min(100%,620px);align-self:center;padding:8px 14px max(10px,env(safe-area-inset-bottom));background:#15112e;border-top:1px solid #ffffff20}
+#avatarSelect .avatar-action{display:flex;align-items:center;gap:9px}
+#avatarSelect .avatar-action img{width:36px;height:36px;border-radius:8px;object-fit:cover}
+#avatarSelect .avatar-action strong{font:800 12px AV,system-ui,sans-serif;color:#fff;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#avatarSelect .avatar-action .avatar-save{width:auto;min-height:42px;padding:0 13px;flex:none;font-size:11px}
+#avatarSelect .avatar-note{margin:0 0 7px;text-align:left;font:600 11px/1.4 AV,system-ui,sans-serif;color:#ffd400}
+#avatarSelect .avatar-note[hidden]{display:none}
+@media(min-width:540px){#avatarSelect .avatar-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#avatarSelect .avatar-option img,#avatarSelect .avatar-lock-face{max-width:100px}}
 </style>
 </head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
@@ -2702,7 +2707,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
  <span id="test" class="htest"></span>
  <button type="button" class="home-player-card" data-go="profile" aria-label="Abrir Mi perfil y proteger mi colección">
   <span class="home-player-avatar" aria-hidden="true"><img id="homePlayerAvatarImage" style="visibility:hidden" src="assets/avatars/moneda-128.webp" alt="" width="48" height="48"></span>
-  <span class="home-player-copy"><strong>MI PERFIL <span class="home-player-pill">1UP</span></strong><small id="homePlayerStatus">Tu colección, tu progreso</small><span class="home-avatar-hint">Personaliza tu avatar</span></span>
+  <span class="home-player-copy"><strong>MI PERFIL <span class="home-player-pill">AVATAR</span></strong><small id="homePlayerStatus">Tu colección, tu progreso</small></span>
   <span class="home-player-count"><b id="homePlayerCards">0</b><small>CARTAS</small></span>
   <svg class="home-player-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg>
  </button>
@@ -2807,7 +2812,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
      <div class="pc-player-name"><h2 id="profilePlayerName">Jugador invitado</h2><p id="profileInitials" hidden></p><p class="pc-status" id="profilePlayerState">Invitado</p></div>
      <button type="button" class="pc-edit-name" id="profileEditIdentity" aria-label="Editar identidad" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/></svg></button>
     </div>
-    <button type="button" id="profileAvatarChange" class="pc-avatar-discovery"><span><strong>Cambiar avatar</strong><small id="profileAvatarDiscovery">12 disponibles · 8 por descubrir</small></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button type="button" id="profileAvatarChange" class="pc-avatar-discovery"><strong>Cambiar avatar</strong><small id="profileAvatarDiscovery">12/20</small><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
     <div class="pc-score"><div class="pc-score-label">COLLECTION SCORE</div><div class="pc-score-number"><strong id="profileValuePoints" aria-live="polite">—</strong><small>PTS</small></div><div class="pc-score-sub">Puntos de colección</div></div>
    </div>
    <section class="pc-collection" aria-label="Progreso del álbum">
@@ -2885,17 +2890,14 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
   <div id="entryAccountFormHost"></div>
  </div>
 </section>
-<section class="view" id="avatarSelect" aria-label="Selección de avatar">
- <div class="top"><button type="button" class="vback" id="avatarBack" aria-label="Volver al perfil">←</button><h1 class="vt">Mi avatar</h1><span class="sp"></span></div>
+<section class="view" id="avatarSelect" aria-label="Avatares">
+ <div class="top"><button type="button" class="vback" id="avatarBack" aria-label="Volver al perfil">←</button><h1 class="vt">Avatares</h1><span class="avatar-total" id="avatarAvailableCount">12/20</span></div>
  <div class="avatar-scroller">
-  <div class="avatar-intro"><small>IDENTIDAD DE JUGADOR</small><h2>Elige tu personaje</h2><p>Personaliza tu perfil y descubre nuevos avatares al completar tu colección.</p></div>
-  <div class="avatar-preview"><img id="avatarPreviewImage" src="assets/avatars/moneda-320.webp" alt="Avatar Moneda" width="94" height="94"><div><small>TU SELECCIÓN</small><strong id="avatarPreviewName">Moneda</strong><p>Así se verá en tu perfil.</p></div></div>
-  <button type="button" id="avatarRewardJump" class="avatar-reward-jump"><span>Avatares coleccionables</span><span id="avatarRewardCount">0/8 ›</span></button>
-  <div class="avatar-section-title"><h3>Disponibles</h3><span id="avatarAvailableCount">12</span></div>
-  <div id="avatarGrid" class="avatar-grid" role="group" aria-label="Avatares disponibles"></div>
-  <button type="button" id="avatarSave" class="avatar-save" disabled>GUARDAR AVATAR</button>
-  <section class="avatar-collection" id="avatarCollection" aria-labelledby="avatarCollectionTitle"><div class="avatar-section-title"><h3 id="avatarCollectionTitle">Avatares coleccionables</h3><span id="avatarCollectionCount">0/8</span></div><p>Completa 25 y 50 diseños para habilitar nuevos avatares. Después, consigue uno cada 10 sobres normales mientras te queden recompensas.</p><p id="avatarAccountHint" class="avatar-account-hint">Crea una cuenta para conseguirlos y conservarlos.</p><div id="avatarRewardSets"></div></section>
-  <p id="avatarNote" class="avatar-note" role="status" aria-live="polite">Como invitado, tu avatar se guarda en este dispositivo. No modifica tus cartas.</p>
+  <div id="avatarGrid" class="avatar-grid" role="group" aria-label="Colección de avatares"></div>
+ </div>
+ <div class="avatar-bottom">
+  <p id="avatarNote" class="avatar-note" role="status" aria-live="polite" hidden></p>
+  <div class="avatar-action"><img id="avatarPreviewImage" src="assets/avatars/moneda-320.webp" alt="Avatar Moneda" width="44" height="44"><strong id="avatarPreviewName">Moneda</strong><button type="button" id="avatarSave" class="avatar-save" disabled>USAR AVATAR</button></div>
  </div>
 </section>
 <div class="onb" id="onb" role="dialog" aria-modal="true" aria-labelledby="onT" aria-hidden="true">
@@ -5886,4 +5888,4 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
  }
  $('onAccount').onclick=()=>{closeOn(false);go('profile');$('profileQuickSignup').click()};
 }
-</script><script src="qa/design-system/card-dynamic-lab.js?v=4"></script><script type="module" src="qa/design-system/avatar-lab.js?v=20261205discovery"></script></body></html>
+</script><script src="qa/design-system/card-dynamic-lab.js?v=4"></script><script type="module" src="qa/design-system/avatar-lab.js?v=20261205compact"></script></body></html>
