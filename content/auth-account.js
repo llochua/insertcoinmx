@@ -62,7 +62,12 @@ function showAuthUser(user) {
   const homeStatus = $auth('homePlayerStatus');
   const profile = $auth('profile');
   const back = $auth('profileAccountBack');
-  if (active) {
+  if ($auth('profileFlow')) {
+    const opened=profile?.classList.contains('profile-subview');
+    if(welcome)welcome.hidden=Boolean(opened);
+    if(panel&&!entryOpen&&!opened)panel.hidden=true;
+    if(back)back.hidden=false;
+  } else if (active) {
     profile?.classList.remove('account-focus');
     if (welcome) welcome.hidden = true;
     if (panel) panel.hidden = false;
@@ -72,13 +77,13 @@ function showAuthUser(user) {
     if (panel && !profile?.classList.contains('account-focus')&&!entryOpen) panel.hidden = true;
     if (back) back.hidden = false;
   }
-  if (homeStatus) homeStatus.textContent = active
+  if (homeStatus&&!$auth('profileFlow')) homeStatus.textContent = active
     ? 'Cuenta conectada · revisa tu respaldo'
     : currentGuestUser?'Invitado · revisa tu respaldo':'Tu colección, tu progreso';
   $auth('profileAuthGuest').hidden = active;
   $auth('profileAuthSigned').hidden = !active;
   $auth('profileAuthUser').textContent = active ? (user.email || 'Cuenta conectada') : '';
-  $auth('profilePlayerName').textContent = active ? 'Jugador registrado' : 'Jugador invitado';
+  if(!$auth('profileFlow'))$auth('profilePlayerName').textContent = active ? 'Jugador registrado' : 'Jugador invitado';
   $auth('profilePlayerState').textContent = active
     ? 'Sesión activa · comprueba el estado de la nube'
     : currentGuestUser?'Invitado · vincula tu correo para recuperar tus cartas':'Invitado · progreso solo en este dispositivo';
@@ -187,7 +192,7 @@ async function loadAccountIdentity(expectedId) {
       handle:profile.public_handle.toLowerCase(),
       isPublic:profile.is_public===true
     };
-    $auth('profileSignedIdentityForm').hidden=true;
+    $auth('profileSignedIdentityForm').hidden=$auth('profile')?.dataset?.profileRoute!=='identity';
     $auth('profileSignedIdentityStatus').textContent='JUGADOR '+ini+' · @'+profile.public_handle.toLowerCase();
     globalThis.icmxGuestIdentity?.markSeenForAccount?.(ini);
   }else{
@@ -221,8 +226,10 @@ $auth('profileSignedIdentityForm').addEventListener('submit',async event=>{
   try{
     const {data,error:verifyError}=await authClient.auth.getUser();
     if(verifyError||!data?.user?.id)throw Error('Sesión no verificada');
+    if(stageFor(data.user)!=='none')throw Error('Cuenta no verificada');
+    const existing=globalThis.icmxAccountIdentity;
     const {error:writeError}=await authClient.from('player_profiles')
-      .upsert({user_id:data.user.id,public_handle:handle,is_public:true},{onConflict:'user_id'});
+      .upsert({user_id:data.user.id,public_handle:handle,is_public:existing?.userId===data.user.id?existing.isPublic:true},{onConflict:'user_id'});
     if(writeError){
       $auth('profileSignedIdentityStatus').textContent=writeError.code==='23505'
         ?'Ese @usuario ya está ocupado. Elige otro.'
@@ -235,6 +242,7 @@ $auth('profileSignedIdentityForm').addEventListener('submit',async event=>{
       return;
     }
     await loadAccountIdentity(data.user.id);
+    if(globalThis.icmxAccountIdentity?.userId===data.user.id&&globalThis.icmxAccountIdentity?.ini===ini&&globalThis.icmxAccountIdentity?.handle===handle)document.dispatchEvent(new Event('icmx:profile-identity-saved'));
   }catch(_){
     $auth('profileSignedIdentityStatus').textContent='No se pudo confirmar tu sesión. Tu progreso local está a salvo.';
   }finally{button.disabled=false}
@@ -339,7 +347,7 @@ async function initAccount() {
       authMessage(guestStage==='password'?'¡Correo confirmado! Crea tu contraseña para terminar.':'¡Correo confirmado! Tu sesión ya está activa.', 'success');
       // Al volver del correo, salir de START y mostrar el perfil real.
       document.getElementById('title')?.classList.remove('on');
-      document.querySelector('#home .profile-entry')?.click();
+      (document.querySelector('#home .home-player-card')||document.querySelector('#home .profile-entry'))?.click();
       if(guestStage==='password')$auth('profileQuickSignup')?.click();
     }
   } catch (_error) {
