@@ -311,6 +311,11 @@ try{
    await page.locator('[data-lab-level-seed="'+count+'"]').click();
    await page.locator('#album.on').waitFor({state:'visible'});
    const total=count===25?50:25;
+   // Inventory refresh may be deferred by the album's scroll debounce.
+   await page.waitForFunction(({count,total})=>{
+    const rows=document.querySelectorAll('#grid .dt[data-release]:not([data-release=""])');
+    return rows.length===total&&document.querySelectorAll('#grid .dt[data-release]:not([data-release=""]).lock').length===total-count;
+   },{count,total},{timeout:5000});
    assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""])').count(),total);
    assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).lock .p1-lock-icon').count(),total-count);
    assert.equal(await page.locator('#grid .dt[data-release]:not([data-release=""]).lock .p1-lock-name').count(),total-count);
