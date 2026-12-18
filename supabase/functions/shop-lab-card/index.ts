@@ -1,0 +1,81 @@
+// Dedicated LAB only. Card data is tokenized by Mercado Pago.js; never log request or provider payload.
+const cors = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
+const response = (body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
+const base=Deno.env.get('SUPABASE_URL')||'';
+const service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
+const mp=Deno.env.get('MP_TEST_ACCESS_TOKEN')||'';
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const remoteId=/^[A-Za-z0-9_-]{8,100}$/;
+type Obj=Record<string,any>;
+async function jsonFetch(url:string,options:RequestInit){
+ const r=await fetch(url,{...options,signal:AbortSignal.timeout(15000),redirect:'error'});
+ let data:Obj|null=null;try{data=await r.json()}catch{}
+ return {ok:r.ok,status:r.status,data};
+}
+async function rpc(uid:string,id:string,action:string,outcome:string|null=null,remote:string|null=null){
+ const r=await jsonFetch(base+'/rest/v1/rpc/icmx_lab_shop_mp',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_user:uid,p_id:id,p_action:action,p_outcome:outcome,p_remote_id:remote})});
+ if(!r.ok||!r.data)throw new Error('RPC');
+ return r.data;
+}
+const mpHeaders=()=>({Authorization:'Bearer '+mp,'Content-Type':'application/json'});
+const cents=(v:unknown)=>typeof v==='string'&&/^\d+\.\d{2}$/.test(v)?Math.round(Number(v)*100):null;
+function classify(o:Obj,order:Obj){
+ const payment=o.transactions?.payments?.[0];
+ if(o.external_reference!==order.id||o.country_code!=='MEX'||cents(o.total_amount)!==order.subtotal||!remoteId.test(o.id||'')||o.transactions?.payments?.length!==1||cents(payment?.amount)!==order.subtotal||!['credit_card','debit_card'].includes(payment?.payment_method?.type))return {outcome:'review',id:null};
+ if(o.status==='processed'&&o.status_detail==='accredited'&&payment.status==='processed'&&payment.status_detail==='accredited'&&cents(o.total_paid_amount)===order.subtotal&&cents(payment.paid_amount)===order.subtotal)return {outcome:'approved',id:o.id};
+ if(['failed','canceled','cancelled','expired'].includes(o.status)&&['failed','canceled','cancelled','expired'].includes(payment.status))return {outcome:'rejected',id:o.id};
+ return {outcome:'review',id:o.id};
+}
+Deno.serve(async(req:Request)=>{
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+ if(req.method!=='POST')return response({message:'Método no permitido'},405);
+ if(base!=='https://ncsloozpsjhflujpwqoi.supabase.co'||!service||!mp)return response({message:'Configuración de LAB incompleta'},503);
+ const auth=req.headers.get('Authorization')||'';
+ if(!/^Bearer [\w.-]+$/.test(auth))return response({message:'Inicia sesión en LAB'},401);
+ try{
+  const user=await jsonFetch(base+'/auth/v1/user',{headers:{apikey:service,Authorization:auth}});
+  if(!user.ok||!user.data?.id||!uuid.test(user.data.id)||!user.data.email_confirmed_at)return response({message:'Sesión inválida'},401);
+  const uid=user.data.id;
+  const raw=await req.text();if(raw.length>6000)return response({message:'Solicitud inválida'},400);
+  let b:Obj;try{b=JSON.parse(raw)}catch{return response({message:'Solicitud inválida'},400)}
+  if(!b||!uuid.test(b.orderId||'')||!['pay','status'].includes(b.action))return response({message:'Solicitud inválida'},400);
+  let o:Obj;try{o=await rpc(uid,b.orderId,'status')}catch{return response({message:'Pedido de tarjeta de LAB no disponible'},403)}
+  const publicOrder=(order:Obj)=>({id:order.id,status:order.status,mpState:order.mpState,mpOrderId:order.mpOrderId,subtotal:order.subtotal});
+  if(o.status!=='pending')return response(publicOrder(o));
+  if(b.action==='pay'&&!o.mpState){
+   // Restrict LAB to card-only, single installment, test holder/card checks at SDK side.
+   if(typeof b.token!=='string'||! /^[A-Za-z0-9_-]{10,200}$/.test(b.token)||typeof b.methodId!=='string'||! /^[a-z0-9_]{2,32}$/.test(b.methodId)||!['credit_card','debit_card'].includes(b.type)||b.installments!==1||typeof b.email!=='string'||b.email.length>254||!/^\S+@\S+\.\S+$/.test(b.email))return response({message:'Datos de tarjeta de prueba inválidos'},400);
+   o=await rpc(uid,b.orderId,'start');
+   if(o.canSubmit){
+    const amount=(o.subtotal/100).toFixed(2);
+    try{
+     const result=await jsonFetch('https://api.mercadopago.com/v1/orders',{method:'POST',headers:{...mpHeaders(),'X-Idempotency-Key':o.id},body:JSON.stringify({type:'online',processing_mode:'automatic',external_reference:o.id,total_amount:amount,payer:{email:b.email},transactions:{payments:[{amount,payment_method:{id:b.methodId,type:b.type,token:b.token,installments:1}}]}})});
+     if(result.ok&&result.data){const c=classify(result.data,o);o=await rpc(uid,o.id,'result',c.outcome,c.id)}
+     else{o=await rpc(uid,o.id,'result','review')}
+    }catch{try{o=await rpc(uid,o.id,'result','review')}catch{}}
+    return response(publicOrder(o));
+   }
+  }
+  // Reconcile server-to-server; never repeat a charge after an uncertain outcome.
+  if(o.mpState){
+   try{
+    let id=o.mpOrderId;
+    if(!id){
+     const begin=new Date(Math.max(o.createdAt-60000,Date.now()-29*86400000)).toISOString();
+     const query=new URLSearchParams({external_reference:o.id,begin_date:begin,end_date:new Date().toISOString()});
+     const found=await jsonFetch('https://api.mercadopago.com/v1/orders?'+query,{headers:mpHeaders()});
+     const rows=found.data?.results??found.data?.orders??[];
+     if(found.ok&&Array.isArray(rows)){
+      const matches=rows.filter((x:Obj)=>x.external_reference===o.id&&remoteId.test(x.id||''));
+      if(matches.length===1)id=matches[0].id;
+     }
+    }
+    if(id&&remoteId.test(id)){
+     const found=await jsonFetch('https://api.mercadopago.com/v1/orders/'+encodeURIComponent(id),{headers:mpHeaders()});
+     if(found.ok&&found.data){const c=classify(found.data,o);o=await rpc(uid,o.id,'result',c.outcome,c.id)}
+    }
+   }catch{/* Keep reservation and show unresolved state. */}
+  }
+  return response(publicOrder(o));
+ }catch{return response({message:'No se pudo verificar el resultado. Consulta el pedido antes de reintentar.'},503)}
+});
