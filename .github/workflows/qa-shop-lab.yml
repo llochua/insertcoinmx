@@ -1,0 +1,56 @@
+name: QA tienda LAB
+on:
+  pull_request:
+    paths:
+      - 'qa/tienda/**'
+      - 'supabase/sql/shop_lab.sql'
+      - 'tests/shop-lab*'
+      - '.github/workflows/qa-shop-lab.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: testonly
+          POSTGRES_DB: shoplab
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d shoplab"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: testonly
+      PGDATABASE: shoplab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/shop-lab.cjs
+      - name: Disposable Postgres authorization and reservation tests
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create schema auth;
+          create table auth.users(id uuid primary key);
+          create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+          grant usage on schema auth to anon,authenticated;
+          SQL
+          psql -v ON_ERROR_STOP=1 -f supabase/sql/shop_lab.sql
+          psql -v ON_ERROR_STOP=1 -f tests/shop-lab-postgres.sql
+      - name: Browser QA on mobile
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 > /tmp/shoplab-http.log 2>&1 &
+          node tests/shop-lab-browser.cjs

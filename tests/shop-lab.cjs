@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');require('../qa/tienda/seed.js');require('../qa/tienda/shop-core.js');
+const C=ShopCore, st=C.seed(), now=Date.now(), id=n=>'a0000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const available=()=>C.catalog(st).reduce((n,p)=>n+Object.values(p.stock).reduce((a,b)=>a+b,0),0);
+assert.equal(st.products.length,29);assert.equal(available(),67);assert.equal(ShopSeed.mockups.length,25);
+const input={requestId:id(1),method:'transfer',items:[{id:'bustfiction',size:'S',qty:1}],expectedSubtotal:29900};
+const a=C.place(st,input,now);assert.equal(a.status,'pending');assert.equal(available(),66);assert.equal(C.place(st,input,now),a);assert.equal(available(),66);
+assert.throws(()=>C.place(st,{...input,requestId:id(2)},now),/Inventario/);
+assert.throws(()=>C.place(st,{...input,method:'card'},now),/Identificador/);
+assert.throws(()=>C.saveProduct(st,{id:'bustfiction',price:10000,active:true,onHand:{S:0,M:1,L:0,XL:0}},now),/reservadas/);
+C.transition(st,a.id,'cancelled',now);assert.equal(available(),67);
+const b=C.place(st,{...input,requestId:id(3),method:'card'},now);C.expire(st,now+16*60*1000);assert.equal(b.status,'expired');assert.equal(available(),67);
+const c=C.place(st,{...input,requestId:id(4)},now);C.transition(st,c.id,'confirmed',now);assert.equal(available(),66);assert.equal(st.products[0].onHand.S,0);C.transition(st,c.id,'shipped',now);assert.throws(()=>C.transition(st,c.id,'cancelled',now),/permitido/);
+C.saveProduct(st,{id:'bustfiction',price:10000,active:true,onHand:{S:0,M:1,L:0,XL:0}},now);
+assert.throws(()=>C.place(st,{...input,requestId:id(5),items:[{id:'bustfiction',size:'M',qty:1}]},now),/precio/);
+assert.throws(()=>C.place(st,{...input,requestId:id(6),items:[{id:'bustfiction',size:'M',qty:1},{id:'bustfiction',size:'M',qty:1}],expectedSubtotal:20000},now),/Inventario/);
+assert.equal(C.place(st,{...input,requestId:id(7),items:[{id:'bustfiction',size:'M',qty:1}],expectedSubtotal:10000},now).subtotal,10000);
+console.log('PASS: 29 diseños, 67 piezas, stock, reservas, caducidad, precios, idempotencia, estados');
