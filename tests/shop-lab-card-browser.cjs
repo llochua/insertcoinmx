@@ -28,7 +28,7 @@ try{
  const oneCTA=async()=>assert.equal(await page.locator('#cartDialog .btn:visible').count(),1);
  const fit=async()=>assert.equal(await page.evaluate(()=>{const d=document.querySelector('#cartDialog'),h=d.querySelector('.d-top').getBoundingClientRect(),b=d.querySelector('#cartBody').getBoundingClientRect(),f=d.querySelector('#cartFoot');const limit=d.getBoundingClientRect();return b.top>=h.bottom-1&&b.bottom<=limit.bottom+1&&(!f.hidden?b.bottom<=f.getBoundingClientRect().top+1:true)&&d.scrollWidth<=d.clientWidth+1}),true);
  await page.locator('#checkoutLogin').waitFor();await oneCTA();await fit();assert.equal(await page.locator('#cartFoot').isVisible(),false);assert.equal(await page.locator('input[name=pay]').count(),0);
- if(process.env.CI)console.log('QA_SHOT_LOGIN '+(await page.screenshot({type:'jpeg',quality:55})).toString('base64'));
+ 
  await page.locator('#checkoutLogin [name=email]').fill('owner@example.test');await page.locator('#forgotPassword').click();
  await page.locator('[data-recovery-request]').waitFor();await oneCTA();await fit();await page.locator('[data-recovery-request] button[type=submit]').click();
  await page.locator('[data-recovery-reset]').waitFor();await oneCTA();await page.locator('[name=recovery]').fill('123456');await page.locator('[name=password]').fill('mock-new-password');await page.locator('[name=confirmation]').fill('mock-new-password');await page.locator('[data-recovery-reset] button[type=submit]').click();
@@ -39,8 +39,10 @@ try{
  await page.locator('input[value=deposit]').check();assert.match(await page.locator('#placeTestOrder').textContent(),/Crear pedido/);
  await page.locator('input[value=card]').check();assert.match(await page.locator('#placeTestOrder').textContent(),/Continuar al pago/);
  await page.setViewportSize({width:320,height:568});await fit();await oneCTA();
- if(process.env.CI)console.log('QA_SHOT_METHOD '+(await page.screenshot({type:'jpeg',quality:55})).toString('base64'));
+ 
  await page.locator('#placeTestOrder').click();await page.locator('#mockPay').waitFor();await fit();assert.equal(await page.locator('#cartFoot').isVisible(),false);assert.equal(await page.evaluate(()=>window.brickSettings.initialization.amount),199);
- await page.locator('#mockPay').click();await page.getByText('Pago de prueba aprobado',{exact:true}).waitFor();assert.equal(payCount,1);assert.deepEqual(errors,[]);
+ await page.evaluate(()=>window.brickSettings.callbacks.onError({type:'non_critical',cause:'card_token_creation_failed'}));await page.getByText(/no pudo validar la tarjeta de prueba/).waitFor();assert.equal(payCount,0);assert.equal(await page.locator('#mockPay').isVisible(),true);
+ await page.evaluate(()=>window.brickSettings.callbacks.onError({type:'critical',cause:'fields_setup_failed'}));await page.getByText('Pago no iniciado',{exact:true}).waitFor();assert.equal(await page.locator('#mockPay').count(),0);assert.equal(payCount,0);
+ await page.locator('#cardRetry').click();await page.locator('#mockPay').waitFor();await page.locator('#mockPay').click();await page.getByText('Pago de prueba aprobado',{exact:true}).waitFor();assert.equal(payCount,1);assert.deepEqual(errors,[]);
  console.log('PASS: separate recovery, login, checkout; one CTA, no overlap and all methods reachable at 320 × 568; payment test mocked');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

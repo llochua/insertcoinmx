@@ -21,7 +21,7 @@
   let data=null;try{data=await response.json()}catch{}
   if(!response.ok){
    const code=data?.code||data?.error_code||String(response.status);
-   if(response.status===429)throw error('Espera un minuto antes de volver a solicitar el correo.','RATE_LIMIT');
+   if(response.status===429){if(path==='/auth/v1/recover'&&code==='over_email_send_rate_limit')throw error('Se alcanzó el límite de correos de recuperación de LAB. No vuelvas a solicitarlo por ahora.','RATE_LIMIT');throw error('Hay demasiadas solicitudes. Intenta más tarde.','RATE_LIMIT');}
    if(path==='/auth/v1/verify')throw error('El código o enlace no es válido o ya venció. Solicita uno nuevo.','RECOVERY_INVALID');
    if(path==='/auth/v1/recover')throw error('No se pudo solicitar el correo de recuperación. Intenta nuevamente.','RECOVERY_EMAIL');
    if(path==='/auth/v1/user'&&method==='PUT')throw error('No fue posible actualizar la contraseña. Usa una contraseña diferente, de al menos 12 caracteres.','RECOVERY_PASSWORD');

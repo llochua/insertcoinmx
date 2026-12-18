@@ -216,7 +216,7 @@ body:has(dialog[open]){overflow:hidden}
 #cartDialog .order-reference span{color:var(--muted)}
 #cartDialog .order-reference strong{overflow-wrap:anywhere;text-align:right}
 #cartDialog .cart-error{color:#ffc0ba;background:#3a2735;border:1px solid #683e4e;padding:11px 13px;border-radius:8px;margin:0 0 14px;font-size:13px}
-#cartDialog .loading-line{color:var(--muted);padding:20px 0}
+#cartDialog .loading-line{color:var(--muted);padding:12px 0} #cartDialog .loading-line.cart-error{padding:11px 13px;color:#ffc0ba}
 @media(min-width:721px){#cartDialog.is-checkout{position:fixed;inset:0;margin:auto;width:min(560px,calc(100vw - 40px));height:min(780px,calc(100dvh - 40px));max-height:calc(100dvh - 40px);border-radius:16px}}
 @media(max-width:720px){#cartDialog .d-top{padding:max(8px,env(safe-area-inset-top)) 15px 8px;min-height:60px}#cartDialog .cart-heading{gap:10px}#cartDialog .cart-heading h2{font-size:17px}#cartDialog .drawer-body{padding:18px 16px;scrollbar-gutter:auto}#cartDialog .drawer-foot{padding:12px 16px max(12px,env(safe-area-inset-bottom))}#cartDialog .flow-panel h3{font-size:22px}#cartDialog .flow-panel .lead{margin-bottom:20px}#cartDialog .cart-row{grid-template-columns:66px minmax(0,1fr)}#cartDialog .subtotal strong{font-size:20px}}
 @media(max-height:460px){#cartDialog .d-top{min-height:52px;padding-block:4px}#cartDialog .drawer-foot{gap:6px;padding-block:8px}#cartDialog .drawer-foot .btn{min-height:42px}#cartDialog .drawer-body{padding-block:12px}}
@@ -381,7 +381,7 @@ if(btn.id==='cartBack'&&!placing&&!loginBusy&&!cardBusy&&!recoveryHandle?.busy()
 }
 if(btn.id==='forgotPassword'&&!loginBusy)renderRecovery();
 if(btn.id==='placeTestOrder')placeTestOrder();
-if(btn.id==='cardCheck'&&activeCardOrder)checkCardResult(activeCardOrder);
+if((btn.id==='cardCheck'||btn.id==='cardRetry')&&activeCardOrder)checkCardResult(activeCardOrder);
 if(btn.id==='cardFinish'){activeCardOrder=null;rememberCard(null);renderCart();$('cartDialog').close()}
 
 });
@@ -408,13 +408,36 @@ function cardResult(o){
  refreshCatalog().catch(()=>{});
 }
 async function checkCardResult(o){
- if(cardBusy)return;cardBusy=true;const b=$('cardCheck');if(b)b.disabled=true;
+ if(cardBusy)return;cardBusy=true;const b=$('cardCheck')||$('cardRetry');if(b)b.disabled=true;
  try{const r=await ShopStore.card({action:'status',orderId:o.id});if(r.status==='pending'&&!r.mpState){activeCardOrder={...o,...r};await renderCardPayment(activeCardOrder,true)}else cardResult(r)}
  catch(e){cartError(e.message)}finally{cardBusy=false;if(b)b.disabled=false}
 }
+// Report only documented error codes: never log card data or token.
+const mpErrorLabels={
+ fields_setup_failed:'No se pudieron iniciar los campos seguros.',
+ card_token_creation_failed:'Mercado Pago no pudo validar la tarjeta de prueba.',
+ get_payment_methods_failed:'Mercado Pago no pudo consultar los métodos de pago.',
+ get_card_bin_payment_methods_failed:'No se pudo identificar la tarjeta.',
+ get_card_issuers_failed:'No se pudieron consultar los bancos emisores.',
+ get_payment_installments_failed:'No se pudo consultar el pago en una exhibición.',
+ get_identification_types_failed:'No se pudieron consultar los datos requeridos.',
+ incorrect_initialization:'No se pudo iniciar el formulario de pago.'
+};
+function brickProblem(code,generation,fatal=false){
+ if(generation!==cardGeneration||cartStep!=='card'||!$('cartDialog').open)return;
+ const known=Object.hasOwn(mpErrorLabels,code);
+ const message=(known?mpErrorLabels[code]:'Mercado Pago no pudo completar este paso.')+(known?' ('+code+')':'');
+ if(fatal){
+  unmountCard();
+  cartScreen('result','Pago no iniciado',resultMarkup(activeCardOrder,'Tu reserva sigue activa',message+' No se envió ningún pago. Puedes volver a abrir el formulario.'),'<button class="btn wide" id="cardRetry">Reintentar pago</button>');
+ }else{
+  const el=$('mpLoading');if(el){el.hidden=false;el.textContent=message+' Revisa los datos e inténtalo nuevamente.';el.classList.add('cart-error');el.setAttribute('role','alert')}
+  $('cartBody').scrollTop=0;
+ }
+}
 async function renderCardPayment(o,known=false){
  unmountCard();activeCardOrder=o;rememberCard(o);
- const generation=cardGeneration;
+ const generation=cardGeneration;let ready=false;
  cartScreen('card','Pago con tarjeta','<div class="flow-panel"><div class="card-total"><span>Total de prueba</span><strong>'+money(o.subtotal)+' MXN</strong></div><p class="card-note">Sin envío. Usa únicamente una tarjeta de prueba de Mercado Pago.</p><p class="loading-line" id="mpLoading" role="status">Cargando formulario seguro…</p><div class="card-wrap" id="cardPaymentBrick_container"></div></div>');
  if(!known){
    try{const state=await ShopStore.card({action:'status',orderId:o.id});if(generation!==cardGeneration)return;if(state.mpState||state.status!=='pending'){cardResult(state);return}}
@@ -427,16 +450,22 @@ async function renderCardPayment(o,known=false){
    initialization:{amount:o.subtotal/100},
    customization:{paymentMethods:{maxInstallments:1}},
    callbacks:{
-    onReady:()=>{if($('mpLoading'))$('mpLoading').hidden=true},
-    onError:()=>{if($('mpLoading')){$('mpLoading').hidden=false;$('mpLoading').textContent='No se pudo cargar el formulario. Revisa tu conexión o vuelve a abrir el carrito.'}},
+    onReady:()=>{if(generation!==cardGeneration)return;ready=true;if($('mpLoading'))$('mpLoading').hidden=true},
+    onError:(e)=>{if(cardBusy)return;const code=typeof e?.cause==='string'?e.cause:'';brickProblem(code,generation,e?.type==='critical'||code==='fields_setup_failed'||(!ready&&code==='incorrect_initialization'))},
     onSubmit:async(form,extra)=>{
      if(cardBusy||generation!==cardGeneration||!$('cartDialog').open)return Promise.reject(new Error('Pago no disponible'));
      // Only the official demo card BIN/last-four pairs in this LAB.
      const prefix=String(extra?.bin||'').slice(0,6),last=String(extra?.lastFourDigits||'');
-     if(!['547492|0366','557905|2647'].includes(prefix+'|'+last)){cartError('Usa la Mastercard de prueba del panel de Mercado Pago.');throw new Error('Solo tarjetas de prueba')}
+     const expectedType={'547492|0366':'credit_card','557905|2647':'debit_card'}[prefix+'|'+last];
+     if(!expectedType){cartError('Usa la Mastercard de prueba del panel de Mercado Pago.');throw new Error('Solo tarjetas de prueba')}
+     const paymentType=extra?.paymentTypeId||expectedType;
+     if(paymentType!==expectedType||!form?.token||!form?.payment_method_id||Number(form.installments)!==1||!form.payer?.email){
+      cartError('El formulario no entregó los datos de pago completos. No se envió ningún pago.');throw new Error('Formulario incompleto')
+     }
+     const loading=$('mpLoading');if(loading){loading.hidden=false;loading.classList.remove('cart-error');loading.setAttribute('role','status');loading.textContent='Procesando pago de prueba…'}
      cardBusy=true;
      try{
-      const result=await ShopStore.card({action:'pay',orderId:o.id,token:form.token,methodId:form.payment_method_id,type:extra.paymentTypeId,installments:Number(form.installments),email:form.payer?.email});
+      const result=await ShopStore.card({action:'pay',orderId:o.id,token:form.token,methodId:form.payment_method_id,type:paymentType,installments:Number(form.installments),email:form.payer?.email});
       cardResult(result);
      }catch(e){
       unmountCard();cartScreen('result','Pago por verificar',resultMarkup(o,'Consulta el estado','No pudimos confirmar el resultado. No vuelvas a pagar hasta verificarlo.'),'<button class="btn wide" id="cardCheck">Consultar estado</button>');cartError(e.message);
@@ -445,7 +474,7 @@ async function renderCardPayment(o,known=false){
    }
   });
   if(generation!==cardGeneration)controller.unmount();else cardController=controller;
- }catch(e){if($('mpLoading')){$('mpLoading').hidden=false;$('mpLoading').textContent='No se pudo iniciar Mercado Pago. Cierra y vuelve a abrir el carrito.'}}
+ }catch(e){brickProblem('incorrect_initialization',generation,true)}
 }
 $('search').addEventListener('input',e=>{query=e.target.value;renderProducts()});
 $('brand').src=asset('brand.webp');
