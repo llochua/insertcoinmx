@@ -4,11 +4,12 @@
  const fail=m=>{throw new Error(m)};
  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
  function seed(){
-   return {products:g.ShopSeed.data.map(([id,name,...counts])=>({id,name,price:29900,active:true,mockup:g.ShopSeed.mockups.includes(id)?'mockups/'+id+'.webp':null,onHand:Object.fromEntries(sizes.map((s,i)=>[s,counts[i]])),reserved:Object.fromEntries(sizes.map(s=>[s,0]))})),orders:[]};
+   return {products:g.ShopSeed.data.map(([id,name,...counts])=>({id,name,price:29900,offerPrice:null,active:true,mockup:g.ShopSeed.mockups.includes(id)?'mockups/'+id+'.webp':null,onHand:Object.fromEntries(sizes.map((s,i)=>[s,counts[i]])),reserved:Object.fromEntries(sizes.map(s=>[s,0]))})),orders:[]};
  }
  const find=(state,id)=>state.products.find(p=>p.id===id)||fail('Diseño no disponible');
+ const effectivePrice=p=>p.offerPrice??p.price;
  function catalog(state,admin=false){
-   return state.products.filter(p=>admin||p.active).map(p=>({...p,stock:Object.fromEntries(sizes.map(s=>[s,p.onHand[s]-p.reserved[s]]))}));
+   return state.products.filter(p=>admin||p.active).map(p=>({...p,offerPrice:p.offerPrice??null,effectivePrice:effectivePrice(p),stock:Object.fromEntries(sizes.map(s=>[s,p.onHand[s]-p.reserved[s]]))}));
  }
  function expire(st,now=Date.now()){
    for(const o of st.orders)if(o.status==='pending'&&o.expiresAt<=now){
@@ -37,7 +38,7 @@
    const lines=normalized.map(x=>{
      const p=find(st,x.id);
      if(!p.active||p.onHand[x.size]-p.reserved[x.size]<x.qty)fail('Inventario cambió: revisa tu carrito.');
-     return {...x,name:p.name,unitPrice:p.price};
+     return {...x,name:p.name,unitPrice:effectivePrice(p)};
    });
    const subtotal=lines.reduce((t,x)=>t+x.qty*x.unitPrice,0);
    if(subtotal!==expectedSubtotal)fail('El precio cambió: revisa tu carrito.');
@@ -45,11 +46,12 @@
    const o={id:requestId,fingerprint,method,items:lines,subtotal,status:'pending',createdAt:now,updatedAt:now,expiresAt:now+(method==='card'?15*60*1000:24*60*60*1000)};
    st.orders.unshift(o);return o;
  }
- function saveProduct(st,{id,price,active,onHand},now=Date.now()){
+ function saveProduct(st,{id,price,offerPrice=null,active,onHand},now=Date.now()){
    expire(st,now);const p=find(st,id);
    if(!integer(price,100,10000000)||typeof active!=='boolean'||!onHand)fail('Precio o estado inválido');
+   if(offerPrice!==null&&!integer(offerPrice,100,price-1))fail('La oferta debe ser menor al precio normal y de al menos $1 MXN.');
    for(const s of sizes)if(!integer(onHand[s],p.reserved[s],999))fail('La talla '+s+' no puede quedar por debajo de '+p.reserved[s]+' reservadas.');
-   p.price=price;p.active=active;p.onHand={...onHand};return p;
+   p.price=price;p.offerPrice=offerPrice;p.active=active;p.onHand={...onHand};return p;
  }
  function transition(st,id,status,now=Date.now()){
    expire(st,now); const o=st.orders.find(o=>o.id===id)||fail('Pedido no encontrado');
@@ -59,5 +61,5 @@
    }else if(!(o.status==='confirmed'&&status==='shipped'))fail('Cambio de estado no permitido');
    o.status=status;o.updatedAt=now;return o;
  }
- g.ShopCore={sizes,seed,catalog,expire,place,saveProduct,transition};
+ g.ShopCore={sizes,seed,effectivePrice,catalog,expire,place,saveProduct,transition};
 })(globalThis);

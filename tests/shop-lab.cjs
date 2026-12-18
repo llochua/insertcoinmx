@@ -15,3 +15,18 @@ assert.throws(()=>C.place(st,{...input,requestId:id(5),items:[{id:'bustfiction',
 assert.throws(()=>C.place(st,{...input,requestId:id(6),items:[{id:'bustfiction',size:'M',qty:1},{id:'bustfiction',size:'M',qty:1}],expectedSubtotal:20000},now),/Inventario/);
 assert.equal(C.place(st,{...input,requestId:id(7),items:[{id:'bustfiction',size:'M',qty:1}],expectedSubtotal:10000},now).subtotal,10000);
 console.log('PASS: 29 diseños, 67 piezas, stock, reservas, caducidad, precios, idempotencia, estados');
+const promo=C.seed(), edit={id:'bustfiction',price:26900,active:true,onHand:{S:1,M:1,L:0,XL:0}};
+assert.equal(C.catalog(promo).find(p=>p.id===edit.id).offerPrice,null);
+assert.throws(()=>C.saveProduct(promo,{...edit,offerPrice:26900},now),/oferta/);
+assert.throws(()=>C.saveProduct(promo,{...edit,offerPrice:27000},now),/oferta/);
+assert.throws(()=>C.saveProduct(promo,{...edit,offerPrice:0},now),/oferta/);
+C.saveProduct(promo,{...edit,offerPrice:19900},now);
+assert.equal(C.catalog(promo).find(p=>p.id===edit.id).effectivePrice,19900);
+assert.throws(()=>C.place(promo,{...input,requestId:id(8),expectedSubtotal:26900},now),/precio/);
+const discounted=C.place(promo,{...input,requestId:id(9),expectedSubtotal:19900},now);
+assert.equal(discounted.items[0].unitPrice,19900);
+C.saveProduct(promo,{...edit,offerPrice:null},now);
+assert.equal(discounted.subtotal,19900);
+assert.equal(C.catalog(promo).find(p=>p.id===edit.id).effectivePrice,26900);
+assert.equal(C.place(promo,{...input,requestId:id(10),items:[{id:'bustfiction',size:'M',qty:1}],expectedSubtotal:26900},now).subtotal,26900);
+console.log('PASS: optional offer, validation, effective subtotal, historical order price, removal');

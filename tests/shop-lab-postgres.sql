@@ -25,8 +25,24 @@ do $$declare o jsonb; p jsonb;begin
   raise exception 'oversell allowed' using errcode='XX000';
  exception when raise_exception then null;end;
  perform public.icmx_lab_shop_transition('a0000000-0000-4000-8000-000000000001','cancelled');
- perform public.icmx_lab_shop_save('bustfiction',10000,true,'{"S":1,"M":1,"L":0,"XL":0}');
- o:=public.icmx_lab_shop_place('a0000000-0000-4000-8000-000000000003','card','[{"id":"bustfiction","size":"S","qty":1}]',10000);
+ begin
+  perform public.icmx_lab_shop_save('bustfiction',26900,true,'{"S":1,"M":1,"L":0,"XL":0}',26900);
+  raise exception 'invalid offer allowed' using errcode='XX000';
+ exception when raise_exception then null;end;
+ perform public.icmx_lab_shop_save('bustfiction',26900,true,'{"S":1,"M":1,"L":0,"XL":0}',19900);
+ select value into p from jsonb_array_elements(public.icmx_lab_shop_catalog()) where value->>'id'='bustfiction';
+ if (p->>'effectivePrice')::int<>19900 or (p->>'price')::int<>26900 then raise exception 'offer catalog incorrect';end if;
+ begin
+  perform public.icmx_lab_shop_place('a0000000-0000-4000-8000-000000000004','card','[{"id":"bustfiction","size":"S","qty":1}]',26900);
+  raise exception 'regular price accepted during offer' using errcode='XX000';
+ exception when raise_exception then null;end;
+ o:=public.icmx_lab_shop_place('a0000000-0000-4000-8000-000000000003','card','[{"id":"bustfiction","size":"S","qty":1}]',19900);
+ if (o->>'subtotal')::int<>19900 then raise exception 'offer subtotal incorrect';end if;
+ perform public.icmx_lab_shop_save('bustfiction',26900,true,'{"S":1,"M":1,"L":0,"XL":0}',null);
+ select value into p from jsonb_array_elements(public.icmx_lab_shop_catalog()) where value->>'id'='bustfiction';
+ if (p->>'effectivePrice')::int<>26900 or p->>'offerPrice' is not null then raise exception 'offer not removed';end if;
+ p:=public.icmx_lab_shop_place('a0000000-0000-4000-8000-000000000003','card','[{"id":"bustfiction","size":"S","qty":1}]',19900);
+ if (p->>'subtotal')::int<>19900 then raise exception 'historical offer changed';end if;
  perform public.icmx_lab_shop_transition('a0000000-0000-4000-8000-000000000003','confirmed');
  if (public.icmx_lab_shop_admin()->'orders'->0->>'status') is null then raise exception 'admin snapshot missing';end if;
 end$$;

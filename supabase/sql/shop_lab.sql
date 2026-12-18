@@ -7,6 +7,7 @@ grant usage on schema shop_lab to anon,authenticated;
 create table shop_lab.admins (user_id uuid primary key references auth.users(id) on delete cascade);
 create table shop_lab.products (
  id text primary key, name text not null, price integer not null check(price between 100 and 10000000),
+ offer_price integer check(offer_price is null or (offer_price>=100 and offer_price<price)),
  active boolean not null default true, mockup text
 );
 create table shop_lab.inventory (
@@ -50,7 +51,7 @@ begin
  if include_admin then perform shop_lab.require_admin(); end if;
  perform shop_lab.lock_inventory();perform shop_lab.expire_orders();
  select coalesce(pg_catalog.jsonb_agg(
-  pg_catalog.jsonb_build_object('id',p.id,'name',p.name,'price',p.price,'active',p.active,'mockup',p.mockup,'stock',i.stock)
+  pg_catalog.jsonb_build_object('id',p.id,'name',p.name,'price',p.price,'offerPrice',p.offer_price,'effectivePrice',coalesce(p.offer_price,p.price),'active',p.active,'mockup',p.mockup,'stock',i.stock)
   ||case when include_admin then pg_catalog.jsonb_build_object('onHand',i.on_hand,'reserved',i.reserved) else '{}'::jsonb end order by p.name),'[]'::jsonb) into result
  from shop_lab.products p cross join lateral (
   select pg_catalog.jsonb_object_agg(size,on_hand-reserved) stock,pg_catalog.jsonb_object_agg(size,on_hand) on_hand,pg_catalog.jsonb_object_agg(size,reserved) reserved
@@ -83,7 +84,7 @@ begin
   return shop_lab.order_json(old);
  end if;
  for x in select value from pg_catalog.jsonb_array_elements(normalized) loop
-  select p.name,p.price,i.on_hand-i.reserved available into rec from shop_lab.products p join shop_lab.inventory i on i.product_id=p.id where p.id=x->>'id' and i.size=x->>'size' and p.active;
+  select p.name,coalesce(p.offer_price,p.price) price,i.on_hand-i.reserved available into rec from shop_lab.products p join shop_lab.inventory i on i.product_id=p.id where p.id=x->>'id' and i.size=x->>'size' and p.active;
   if not found or (x->>'qty')::int>99 or rec.available<(x->>'qty')::int then raise exception 'Inventario cambió: revisa tu carrito';end if;
   total:=total+rec.price::bigint*(x->>'qty')::int;
   lines:=lines||pg_catalog.jsonb_build_array(x||pg_catalog.jsonb_build_object('name',rec.name,'unitPrice',rec.price));
@@ -104,11 +105,12 @@ begin
  select coalesce(pg_catalog.jsonb_agg(shop_lab.order_json(o) order by o.created_at desc),'[]'::jsonb) into orders from shop_lab.orders o;
  return pg_catalog.jsonb_build_object('products',products,'orders',orders);
 end$$;
-create function shop_lab.save_product(p_id text,p_price integer,p_active boolean,p_on_hand jsonb) returns void language plpgsql security definer set search_path='' as $$
+create function shop_lab.save_product(p_id text,p_price integer,p_active boolean,p_on_hand jsonb,p_offer_price integer default null) returns void language plpgsql security definer set search_path='' as $$
 declare s text; n integer; r integer;
 begin
  perform shop_lab.require_admin();perform shop_lab.lock_inventory();perform shop_lab.expire_orders();
  if p_price is null or p_price not between 100 and 10000000 or p_active is null or p_on_hand is null or pg_catalog.jsonb_typeof(p_on_hand)<>'object' then raise exception 'Precio o estado inválido';end if;
+ if p_offer_price is not null and (p_offer_price<100 or p_offer_price>=p_price) then raise exception 'La oferta debe ser menor al precio normal y de al menos $1 MXN';end if;
  if not exists(select 1 from shop_lab.products where id=p_id) then raise exception 'Diseño no disponible';end if;
  foreach s in array ARRAY['S','M','L','XL'] loop
   if coalesce(p_on_hand->>s,'') !~ '^[0-9]{1,3}$' then raise exception 'Existencia inválida';end if;
@@ -117,7 +119,7 @@ begin
   if n<r then raise exception 'La existencia no puede quedar por debajo de la reserva';end if;
   update shop_lab.inventory set on_hand=n where product_id=p_id and size=s;
  end loop;
- update shop_lab.products set price=p_price,active=p_active where id=p_id;
+ update shop_lab.products set price=p_price,offer_price=p_offer_price,active=p_active where id=p_id;
 end$$;
 create function shop_lab.transition(p_id uuid,p_status text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare o shop_lab.orders;x jsonb;
@@ -139,14 +141,14 @@ end$$;
 create function public.icmx_lab_shop_catalog() returns jsonb language sql security invoker set search_path='' as $$select shop_lab.catalog(false)$$;
 create function public.icmx_lab_shop_place(request_id uuid,p_method text,p_items jsonb,expected_subtotal integer) returns jsonb language sql security invoker set search_path='' as $$select shop_lab.place(request_id,p_method,p_items,expected_subtotal)$$;
 create function public.icmx_lab_shop_admin() returns jsonb language sql security invoker set search_path='' as $$select shop_lab.admin_snapshot()$$;
-create function public.icmx_lab_shop_save(p_id text,p_price integer,p_active boolean,p_on_hand jsonb) returns void language sql security invoker set search_path='' as $$select shop_lab.save_product(p_id,p_price,p_active,p_on_hand)$$;
+create function public.icmx_lab_shop_save(p_id text,p_price integer,p_active boolean,p_on_hand jsonb,p_offer_price integer default null) returns void language sql security invoker set search_path='' as $$select shop_lab.save_product(p_id,p_price,p_active,p_on_hand,p_offer_price)$$;
 create function public.icmx_lab_shop_transition(p_id uuid,p_status text) returns jsonb language sql security invoker set search_path='' as $$select shop_lab.transition(p_id,p_status)$$;
 revoke execute on all functions in schema shop_lab from public,anon,authenticated;
 grant execute on function shop_lab.catalog(boolean) to anon,authenticated;
-grant execute on function shop_lab.place(uuid,text,jsonb,integer),shop_lab.admin_snapshot(),shop_lab.save_product(text,integer,boolean,jsonb),shop_lab.transition(uuid,text) to authenticated;
-revoke execute on function public.icmx_lab_shop_catalog(),public.icmx_lab_shop_place(uuid,text,jsonb,integer),public.icmx_lab_shop_admin(),public.icmx_lab_shop_save(text,integer,boolean,jsonb),public.icmx_lab_shop_transition(uuid,text) from public,anon,authenticated;
+grant execute on function shop_lab.place(uuid,text,jsonb,integer),shop_lab.admin_snapshot(),shop_lab.save_product(text,integer,boolean,jsonb,integer),shop_lab.transition(uuid,text) to authenticated;
+revoke execute on function public.icmx_lab_shop_catalog(),public.icmx_lab_shop_place(uuid,text,jsonb,integer),public.icmx_lab_shop_admin(),public.icmx_lab_shop_save(text,integer,boolean,jsonb,integer),public.icmx_lab_shop_transition(uuid,text) from public,anon,authenticated;
 grant execute on function public.icmx_lab_shop_catalog() to anon,authenticated;
-grant execute on function public.icmx_lab_shop_place(uuid,text,jsonb,integer),public.icmx_lab_shop_admin(),public.icmx_lab_shop_save(text,integer,boolean,jsonb),public.icmx_lab_shop_transition(uuid,text) to authenticated;
+grant execute on function public.icmx_lab_shop_place(uuid,text,jsonb,integer),public.icmx_lab_shop_admin(),public.icmx_lab_shop_save(text,integer,boolean,jsonb,integer),public.icmx_lab_shop_transition(uuid,text) to authenticated;
 insert into shop_lab.products(id,name,price,mockup) values ('bustfiction','Bust Fiction',29900,'mockups/bustfiction.webp');
 insert into shop_lab.inventory(product_id,size,on_hand) values ('bustfiction','S',1),('bustfiction','M',1),('bustfiction','L',0),('bustfiction','XL',0);
 insert into shop_lab.products(id,name,price,mockup) values ('bort','Bort',29900,null);
