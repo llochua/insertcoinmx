@@ -5,8 +5,8 @@ const result=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Co
 const provider=()=>({id:'ORD01TEST123456789',external_reference:id,country_code:'MEX',currency:mode==='wrong_currency'?'BRL':'MXN',status:['approved','wrong_currency'].includes(mode)?'processed':'processing',status_detail:['approved','wrong_currency'].includes(mode)?'accredited':'in_process',total_amount:payload?.total_amount??'299.00',total_paid_amount:payload?.total_amount??'299.00',transactions:{payments:[{status:['approved','wrong_currency'].includes(mode)?'processed':'processing',status_detail:['approved','wrong_currency'].includes(mode)?'accredited':'in_process',amount:payload?.total_amount??'299.00',paid_amount:payload?.total_amount??'299.00',payment_method:{type:'credit_card'}}]}});
 const mockFetch=async(url,opts)=>{
  if(url==='https://api.mercadolibre.com/users/me')return result({site_id:'MLM',tags:sandbox?['test_user']:[]});
- if(url.endsWith('/auth/v1/user'))return opts.headers.Authorization==='Bearer owner'?result({id:uid,email_confirmed_at:'yes'}):result({},401);
- if(url.endsWith('/icmx_lab_shop_mp')){
+ if(url.endsWith('/auth/v1/user')){if(url.startsWith('https://ynugqxbtszhsupadqdkz.supabase.co'))return opts.headers.Authorization==='Bearer album-token'?result({id:uid,email_confirmed_at:'yes',is_anonymous:false}):result({},401);return opts.headers.Authorization==='Bearer owner'?result({id:uid,email_confirmed_at:'yes'}):result({},401)}
+ if(url.endsWith('/icmx_lab_shop_mp')||url.endsWith('/icmx_lab_shop_buyer_mp')){
   const b=JSON.parse(opts.body); assert.equal(b.p_user,uid);if(b.p_id!==id)return result({},403);
   let canSubmit=false;if(b.p_action==='start'&&!order.mpState){order.mpState='sending';canSubmit=true}
   if(b.p_action==='result'){order.mpState=b.p_outcome;order.mpOrderId=b.p_remote_id||order.mpOrderId;if(b.p_outcome==='approved')order.status='confirmed';if(b.p_outcome==='rejected')order.status='cancelled'}
@@ -23,7 +23,7 @@ const mockFetch=async(url,opts)=>{
 };
 vm.runInNewContext(stripTypeScriptTypes(file),{Deno:{env:{get:k=>({SUPABASE_URL:'https://ncsloozpsjhflujpwqoi.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'service',MP_TEST_ACCESS_TOKEN:'test-secret'})[k]},serve:f=>handler=f},Response,Request,fetch:mockFetch,AbortSignal,URLSearchParams,Date,JSON,Math,RegExp,Error,Number,Array,encodeURIComponent});
 const reset=()=>{order={id,subtotal:29900,status:'pending',mpState:null,mpOrderId:null,createdAt:Date.now()};mpCalls=0;payload=null};
-const send=(body,token='owner')=>handler(new Request('https://example.test',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify(body)}));
+const send=(body,token='owner',source='lab')=>handler(new Request('https://example.test',{method:'POST',headers:{Authorization:'Bearer '+token,'x-icmx-identity':source},body:JSON.stringify(body)}));
 const pay={action:'pay',orderId:id,token:'0123456789abcdef',methodId:'master',type:'credit_card',installments:1,email:'buyer@example.test',amount:1};
 (async()=>{
  reset();assert.equal((await send(pay,'other')).status,401);assert.equal(mpCalls,0);
@@ -37,5 +37,6 @@ const pay={action:'pay',orderId:id,token:'0123456789abcdef',methodId:'master',ty
  mode='approved';assert.equal((await (await send({action:'status',orderId:id})).json()).mpState,'approved');assert.equal(mpCalls,1);
  reset();mode='processing';assert.equal((await (await send(pay)).json()).mpState,'review');assert.equal(mpCalls,1);
  mode='approved';assert.equal((await (await send(pay)).json()).mpState,'approved');assert.equal(mpCalls,1);
+ reset();mode='approved';assert.equal((await send(pay,'owner','album')).status,401);assert.equal((await (await send(pay,'album-token','album')).json()).mpState,'approved');assert.equal(mpCalls,1);
  console.log('PASS: Edge auth, card-only, server amount, one attempt, timeout reconciliation, pending reconciliation (mocked provider).');
 })().catch(e=>{console.error(e);process.exit(1)});
