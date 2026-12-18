@@ -220,6 +220,82 @@ body:has(dialog[open]){overflow:hidden}
 @media(min-width:721px){#cartDialog.is-checkout{position:fixed;inset:0;margin:auto;width:min(560px,calc(100vw - 40px));height:min(780px,calc(100dvh - 40px));max-height:calc(100dvh - 40px);border-radius:16px}}
 @media(max-width:720px){#cartDialog .d-top{padding:max(8px,env(safe-area-inset-top)) 15px 8px;min-height:60px}#cartDialog .cart-heading{gap:10px}#cartDialog .cart-heading h2{font-size:17px}#cartDialog .drawer-body{padding:18px 16px;scrollbar-gutter:auto}#cartDialog .drawer-foot{padding:12px 16px max(12px,env(safe-area-inset-bottom))}#cartDialog .flow-panel h3{font-size:22px}#cartDialog .flow-panel .lead{margin-bottom:20px}#cartDialog .cart-row{grid-template-columns:66px minmax(0,1fr)}#cartDialog .subtotal strong{font-size:20px}}
 @media(max-height:460px){#cartDialog .d-top{min-height:52px;padding-block:4px}#cartDialog .drawer-foot{gap:6px;padding-block:8px}#cartDialog .drawer-foot .btn{min-height:42px}#cartDialog .drawer-body{padding-block:12px}}
+
+/* Checkout refinement: a coherent form, clear stages and readable order totals. */
+.btn{border-radius:11px;min-height:46px;font-size:14px}
+.btn.outline:hover{background:var(--panel2)}
+.bar{background:#18172a}
+.intro h2{letter-spacing:-1.4px}
+.product{border-radius:16px;background:#201f34;border-color:#36334c}
+.product .info{padding-top:16px;gap:9px}
+.product .info h3{font-size:17px}
+.view-btn{border-radius:9px;font-size:14px;font-weight:700}
+.search input,.filter{border-radius:10px}
+#cartDialog{--form-bg:#171628;--form-border:#49465e;--form-highlight:#2b2941}
+#cartDialog .d-top{padding:14px 24px;min-height:70px;background:#201e34}
+#cartDialog .cart-heading h2{font-size:20px;letter-spacing:-.35px}
+#cartDialog .back-step,#cartDialog .close{border:0;border-radius:12px;background:#2b293e;color:var(--text);font-size:17px}
+#cartDialog .checkout-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:none;padding:14px 24px 0;background:var(--panel);margin:0}
+#cartDialog .checkout-progress span{position:relative;display:block;font-size:12px;line-height:1.2;color:#a29cb5;padding:9px 0 3px;border-top:3px solid #444158}
+#cartDialog .checkout-progress .done{border-color:#6eaa87;color:#b6d9c4}
+#cartDialog .checkout-progress .current{border-color:var(--yellow);color:var(--yellow);font-weight:700}
+#cartDialog .drawer-body{padding:23px 24px}
+#cartDialog .flow-panel{max-width:100%}
+#cartDialog .flow-panel h3{font-size:21px}
+#cartDialog .flow-panel .lead{font-size:14px;margin-bottom:20px}
+#cartDialog .field{font-size:14px;line-height:1.35;gap:7px;margin:0;min-width:0;color:var(--text)}
+#cartDialog .field .optional{font-weight:600;color:var(--muted);font-size:12px}
+#cartDialog .field input{border:1px solid var(--form-border);background:var(--form-bg);border-radius:10px;padding:12px 13px;color:var(--text);min-height:48px;line-height:1.25;font:600 16px/1.25 Avenir,system-ui,sans-serif;transition:border-color .15s,background .15s;outline:none}
+#cartDialog .field input::placeholder{color:#9690aa;opacity:1;font-size:14px}
+#cartDialog .field input:hover{border-color:#77718f}
+#cartDialog .field input:focus{border-color:var(--yellow);box-shadow:0 0 0 2px #ffd40024;background:#1b192d;outline:none}
+#cartDialog .delivery-form{display:grid;gap:25px}
+#cartDialog .field-group{border:0;padding:0;margin:0;min-width:0}
+#cartDialog .field-group legend{padding:0;margin:0 0 14px;font-size:17px;font-weight:700;color:var(--text);letter-spacing:-.2px}
+#cartDialog .field-group + .field-group{padding-top:17px;border-top:1px solid var(--line)}
+#cartDialog .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 13px;align-items:start}
+#cartDialog .field-grid .full{grid-column:1/-1}
+#cartDialog .field-grid .field-label{display:block}
+#cartDialog .delivery-form .form-message{margin:0}
+#cartDialog .delivery-form .form-message:not(:empty){padding:12px;border:1px solid #615365;background:#31283d;border-radius:10px}
+#cartDialog[data-step="login"] .field{margin-bottom:16px}
+#cartDialog .drawer-foot{background:#201e34;box-shadow:0 -6px 22px #09081438;padding:16px 24px max(16px,env(safe-area-inset-bottom));gap:9px}
+#cartDialog .drawer-foot .btn{border-radius:11px;min-height:52px;font-size:15px}
+#cartDialog .subtotal{align-items:center;gap:12px}
+#cartDialog .subtotal span{font-size:14px;color:var(--muted)}
+#cartDialog .subtotal strong{font-size:16px;color:var(--text);font-weight:700}
+#cartDialog .subtotal.is-total{border-top:1px solid var(--line);padding-top:13px;margin-top:4px}
+#cartDialog .subtotal.is-total span{color:var(--text);font-size:16px;font-weight:700}
+#cartDialog .subtotal.is-total strong{color:var(--yellow);font-size:24px;letter-spacing:-.6px}
+#cartDialog .destination-card{display:flex;align-items:center;gap:14px;padding:15px;border:1px solid var(--line);border-radius:12px;background:#232138;margin:0 0 20px}
+#cartDialog .destination-card .ico{width:23px;height:23px;color:var(--muted)}
+#cartDialog .destination-card div{min-width:0;flex:1;overflow-wrap:anywhere}
+#cartDialog .destination-card strong{display:block;font-size:15px}
+#cartDialog .destination-card small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+#cartDialog .payment{grid-template-columns:20px minmax(0,1fr) auto;border-radius:12px;padding:15px;gap:12px;min-height:72px;border-color:#4a465e;background:#201e34;transition:border-color .14s,background .14s}
+#cartDialog .payment:hover{border-color:#77718b}
+#cartDialog .payment:has(input:checked){border-color:var(--yellow);background:#ffd4000c}
+#cartDialog .payment input{accent-color:var(--yellow)}
+#cartDialog .payment .pay-label{font-size:15px;font-weight:700;overflow-wrap:anywhere}
+#cartDialog .payment small{font-size:13px;font-weight:600;display:block;color:var(--muted)}
+#cartDialog .shipping-option strong{white-space:nowrap;font-size:16px;letter-spacing:-.25px;text-align:right}
+#cartDialog .shipping-option strong small{font-size:11px;margin-top:1px}
+#cartDialog .shipping-option:has(input:checked) strong{color:var(--yellow)}
+#cartDialog .order-mini{border:1px solid var(--line);padding:13px;border-radius:12px;background:#232138;margin-bottom:22px}
+#cartDialog .order-mini .photo{width:62px;height:62px;border-radius:9px}
+#cartDialog .shipping-row{background:#232138;border:1px solid var(--line);border-radius:12px;padding:14px;align-items:flex-start}
+#cartDialog .shipping-row strong{font-size:14px}
+#cartDialog .shipping-row span{font-size:13px}
+#cartDialog .section-title{font-size:16px}
+#cartDialog .result-panel{padding:20px 0}
+#cartDialog .order-reference{border:1px solid var(--line);border-radius:12px;background:#232138;padding:16px;font-size:14px;gap:14px}
+#cartDialog .card-total{background:#232138;border:1px solid var(--line);border-radius:12px;padding:16px}
+#cartDialog .caption{font-size:13px;line-height:1.45;color:var(--muted)}
+#cartDialog .text-link{text-decoration:none}
+@media(min-width:721px){#cartDialog.is-checkout{width:min(600px,calc(100vw - 40px));height:auto;max-height:calc(100dvh - 48px);min-height:min(380px,calc(100dvh - 48px))}#cartDialog.is-checkout .drawer-body{flex:1 1 auto;max-height:none}#cartDialog[data-step="delivery"]{width:min(670px,calc(100vw - 40px))}#cartDialog[data-step="card"]{width:min(600px,calc(100vw - 40px));height:min(790px,calc(100dvh - 48px))}}
+@media(max-width:720px){#cartDialog .d-top{padding:10px 16px;min-height:62px}#cartDialog .cart-heading h2{font-size:18px}#cartDialog .checkout-progress{padding:8px 16px 0;gap:8px}#cartDialog .drawer-body{padding:18px 16px}#cartDialog .drawer-foot{padding:12px 16px max(12px,env(safe-area-inset-bottom))}#cartDialog .field-grid{gap:13px 10px}#cartDialog .field-grid .contact-wide{grid-column:1/-1}#cartDialog .field-group legend{font-size:16px}#cartDialog .field input{padding:12px 10px}#cartDialog .delivery-form{gap:21px}#cartDialog .payment{padding:13px 11px;gap:9px}#cartDialog .shipping-option strong{font-size:15px}.product .info{padding:11px 10px;gap:6px}.product .info h3{font-size:14px}.view-btn{font-size:13px}}
+@media(max-width:360px){#cartDialog .drawer-body{padding-inline:13px}#cartDialog .field-grid{gap:12px 8px}#cartDialog .field input{padding-inline:9px}#cartDialog .field{font-size:13px}#cartDialog .field input::placeholder{font-size:13px}#cartDialog .subtotal.is-total strong{font-size:21px}#cartDialog .checkout-progress span{font-size:11px}}
+@media(max-height:460px){#cartDialog .d-top{min-height:52px;padding-block:4px}#cartDialog .checkout-progress{padding-top:5px}#cartDialog .drawer-foot{padding-block:7px;gap:5px}#cartDialog .drawer-foot .btn{min-height:44px}}
 </style>
 </head>
 <body>
@@ -236,7 +312,7 @@ body:has(dialog[open]){overflow:hidden}
 </main>
 <footer><div class="shell">Insert Coin MX · LAB · No realiza cobros ni modifica el inventario real. · <a id="adminLink" href="admin.html" style="color:inherit">Administrar tienda de prueba</a></div></footer>
 <dialog id="detailDialog" aria-labelledby="detailTitle"><div class="d-top"><h2 id="detailTitle">Detalle de playera</h2><button class="close" data-close="detailDialog" aria-label="Cerrar detalle">✕</button></div><div id="detailBody" class="detail"></div><div class="mobile-detail-foot" id="mobileDetailFoot"></div></dialog>
-<dialog id="cartDialog" class="drawer" aria-labelledby="cartTitle"><div class="d-top"><div class="cart-heading"><button class="back-step" id="cartBack" aria-label="Volver" hidden><svg class="ico" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M5 12h14"/></svg></button><h2 id="cartTitle" tabindex="-1">Tu carrito</h2></div><button class="close" data-close="cartDialog" aria-label="Cerrar compra">✕</button></div><div class="drawer-body" id="cartBody"></div><div class="drawer-foot" id="cartFoot"></div></dialog>
+<dialog id="cartDialog" class="drawer" aria-labelledby="cartTitle"><div class="d-top"><div class="cart-heading"><button class="back-step" id="cartBack" aria-label="Volver" hidden><svg class="ico" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M5 12h14"/></svg></button><h2 id="cartTitle" tabindex="-1">Tu carrito</h2></div><button class="close" data-close="cartDialog" aria-label="Cerrar compra">✕</button></div><div class="checkout-progress" id="checkoutProgress" aria-label="Progreso de compra" hidden></div><div class="drawer-body" id="cartBody"></div><div class="drawer-foot" id="cartFoot"></div></dialog>
 <div class="mobile-cart-bar" id="mobileCartBar" hidden><div class="cart-summary"><span id="mobileCartItems">0 playeras</span><strong id="mobileCartTotal">$0 MXN</strong></div><button class="btn" id="mobileCartOpen">Ver carrito</button></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <script src="shop-config.js"></script><script src="seed.js"></script><script src="shop-core.js"></script><script src="shop-store.js"></script><script src="shop-remote.js"></script><script src="shop-recovery.js"></script>
@@ -280,12 +356,15 @@ function cartScreen(step,title,body,foot='',back=false){
  if(cartStep==='recovery'&&step!=='recovery'){recoveryHandle?.dispose();recoveryHandle=null}
  const changed=cartStep!==step;
  cartStep=step;checkout=step!=='cart';
- const d=$('cartDialog');d.classList.toggle('is-checkout',checkout);
+ const d=$('cartDialog');d.classList.toggle('is-checkout',checkout);d.dataset.step=step;
+ const progress=$('checkoutProgress'),idx=['delivery','shipping','method','card'].indexOf(step);
+ progress.hidden=!shippingEnabled||idx<0;
+ if(!progress.hidden){const active=Math.min(idx,2);progress.innerHTML=['Entrega','Envío','Pago'].map((label,i)=>'<span class="'+(i===active?'current':i<active?'done':'')+'" '+(i===active?'aria-current="step"':'')+'>'+label+'</span>').join('')}
  $('cartTitle').textContent=title;$('cartBack').hidden=!back;
  $('cartBody').innerHTML=body;$('cartFoot').innerHTML=foot;$('cartFoot').hidden=!foot;
  if(changed){$('cartBody').scrollTop=0;if(d.open)$('cartTitle').focus({preventScroll:true})}
 }
-const amountSummary=(amount,label='Subtotal')=>'<div class="subtotal"><span>'+label+'</span><strong>'+money(amount)+' MXN</strong></div>';
+const amountSummary=(amount,label='Subtotal')=>'<div class="subtotal'+(label.startsWith('Total')||label==='Subtotal'?' is-total':'')+'"><span>'+label+'</span><strong>'+money(amount)+' MXN</strong></div>';
 function cartError(message){
  const div=document.createElement('div');div.className='cart-error';div.setAttribute('role','alert');div.textContent=message;
  $('cartBody').querySelector('.cart-error:not(#mpLoading)')?.remove();$('cartBody').prepend(div);$('cartBody').scrollTop=0;
@@ -301,36 +380,39 @@ const checkoutItems=()=>cartItems().map(x=>({id:x.p.id,size:x.size,qty:x.n}));
 const quoteInput=()=>({items:checkoutItems(),expectedSubtotal:subtotal(),delivery:deliveryData});
 const signatureForQuote=()=>JSON.stringify(quoteInput());
 function clearQuote(){shippingRates=[];shippingTicket=null;chosenRate=null;quoteSignature=''}
-function deliveryField(name,label,options=''){return '<label class="field">'+label+'<input name="'+name+'" value="'+safe(deliveryData[name]||'')+'" '+options+'></label>'}
+function deliveryField(name,label,placeholder,options='',layout='',optional=false){return '<label class="field '+layout+'"><span class="field-label">'+label+(optional?' <span class="optional">(opcional)</span>':'')+'</span><input name="'+name+'" placeholder="'+safe(placeholder)+'" value="'+safe(deliveryData[name]||'')+'" '+options+'></label>'}
 function renderDelivery(){
  if(!cartItems().length){renderCart();return}
  unmountCard();
- const body='<div class="flow-panel"><form id="deliveryForm"><h3>Datos de entrega</h3><p class="lead">¿A dónde enviamos tu pedido?</p>'+
- deliveryField('name','Nombre completo','autocomplete="name" required maxlength="100"')+
- deliveryField('email','Correo electrónico','type="email" autocomplete="email" required maxlength="254"')+
- deliveryField('phone','Teléfono','type="tel" autocomplete="tel" required minlength="10" maxlength="30"')+
- deliveryField('postalCode','Código postal','inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" required maxlength="5"')+
- deliveryField('state','Estado','autocomplete="address-level1" required maxlength="100"')+
- deliveryField('city','Municipio o ciudad','autocomplete="address-level2" required maxlength="100"')+
- deliveryField('colony','Colonia','required maxlength="100"')+
- deliveryField('street','Calle','autocomplete="address-line1" required maxlength="100"')+
- deliveryField('number','Número exterior','required maxlength="30"')+
- deliveryField('interior','Número interior (opcional)','maxlength="30"')+
- deliveryField('reference','Referencias (opcional)','maxlength="160"')+
- '<div class="form-actions"><button type="submit" class="btn wide" id="quoteShipping">Cotizar envío</button><p id="deliveryStatus" class="form-message" role="status"></p></div></form></div>';
- cartScreen('delivery','Datos de entrega',body,'',true);
+ const body='<div class="flow-panel"><p class="lead">Ingresa la dirección donde quieres recibir tu pedido.</p><form id="deliveryForm" class="delivery-form">'+
+ '<fieldset class="field-group"><legend>Contacto</legend><div class="field-grid">'+
+ deliveryField('name','Nombre completo','Ej. Ana García','autocomplete="name" required maxlength="100"','full')+
+ deliveryField('email','Correo electrónico','correo@ejemplo.com','type="email" autocomplete="email" required maxlength="254"','contact-wide')+
+ deliveryField('phone','Teléfono','Ej. 444 123 4567','type="tel" autocomplete="tel" required minlength="10" maxlength="30"','contact-wide')+
+ '</div></fieldset><fieldset class="field-group"><legend>Domicilio de entrega</legend><div class="field-grid">'+
+ deliveryField('postalCode','Código postal','Ej. 78000','inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" required maxlength="5"')+
+ deliveryField('state','Estado','Ej. San Luis Potosí','autocomplete="address-level1" required maxlength="100"')+
+ deliveryField('city','Municipio o ciudad','Ej. San Luis Potosí','autocomplete="address-level2" required maxlength="100"')+
+ deliveryField('colony','Colonia','Ej. Centro','autocomplete="address-level3" required maxlength="100"')+
+ deliveryField('street','Calle','Ej. Avenida Carranza','autocomplete="address-line1" required maxlength="100"','full')+
+ deliveryField('number','Núm. exterior','Ej. 123','required maxlength="30"')+
+ deliveryField('interior','Núm. interior','Ej. 2B','maxlength="30"','',true)+
+ deliveryField('reference','Referencias','Ej. Portón negro','maxlength="160"','full',true)+
+ '</div></fieldset><p id="deliveryStatus" class="form-message" role="status"></p></form></div>';
+ cartScreen('delivery','Datos de entrega',body,'<button type="submit" form="deliveryForm" class="btn wide" id="quoteShipping">Cotizar envío</button>',true);
+ $('deliveryForm').addEventListener('input',e=>{if(!quoteBusy&&e.target.name)deliveryData[e.target.name]=e.target.value});
  $('deliveryForm').addEventListener('submit',async e=>{
   e.preventDefault();if(quoteBusy)return;const f=e.currentTarget,b=$('quoteShipping');deliveryData=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));clearQuote();const signature=signatureForQuote();
-  quoteBusy=true;b.disabled=true;b.textContent='Cotizando…';$('deliveryStatus').textContent='Consultando paqueterías…';
+  quoteBusy=true;f.querySelectorAll('input').forEach(el=>el.disabled=true);b.disabled=true;b.textContent='Cotizando…';$('deliveryStatus').textContent='Consultando paqueterías…';
   try{const q=await ShopStore.quoteShipping(quoteInput());if(cartStep!=='delivery'||signature!==signatureForQuote())return;if(!Array.isArray(q.rates)||!q.rates.length||!q.ticket)throw Error('No se encontraron tarifas.');shippingRates=q.rates;shippingTicket=q.ticket;quoteSignature=signature;renderRates()}
   catch(err){if(cartStep==='delivery')$('deliveryStatus').textContent=err.message||'No se pudo cotizar el envío.'}
-  finally{quoteBusy=false;if($('quoteShipping')){$('quoteShipping').disabled=false;$('quoteShipping').textContent='Cotizar envío'}}
+  finally{quoteBusy=false;if($('deliveryForm'))$('deliveryForm').querySelectorAll('input').forEach(el=>el.disabled=false);if($('quoteShipping')){$('quoteShipping').disabled=false;$('quoteShipping').textContent='Cotizar envío'}}
  });
 }
 function renderRates(){
  if(!shippingTicket||quoteSignature!==signatureForQuote()){clearQuote();renderDelivery();return}
- const body='<div class="flow-panel"><h3>Elige tu envío</h3><p class="lead">CP '+safe(deliveryData.postalCode)+' · '+safe(deliveryData.city)+', '+safe(deliveryData.state)+'</p><section class="checkout-section" aria-label="Opciones de envío">'+shippingRates.map(r=>'<label class="payment"><input type="radio" name="shipRate" value="'+safe(r.rateId)+'" '+(chosenRate?.rateId===r.rateId?'checked':'')+'><span class="pay-label">'+safe(r.carrier)+'<small>'+safe(r.service)+(r.days?' · '+safe(r.days)+' días':'')+'</small></span><strong>'+money(r.cost)+'</strong></label>').join('')+'</section><p class="caption">Cotización de Sandbox · Sin cobro ni guía real.</p></div>';
- cartScreen('shipping','Elige tu envío',body,amountSummary(subtotal()+(chosenRate?.cost||0),chosenRate?'Total de prueba':'Subtotal')+'<button class="btn wide" id="confirmShipping" '+(!chosenRate?'disabled':'')+'>Continuar al pago</button>',true);
+ const body='<div class="flow-panel"><div class="destination-card">'+iconSvg('<path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>')+'<div><strong>'+safe(deliveryData.city)+', '+safe(deliveryData.state)+'</strong><small>'+safe(deliveryData.colony)+' · CP '+safe(deliveryData.postalCode)+'</small></div></div><section class="checkout-section" aria-label="Opciones de envío"><div class="section-title">Paqueterías disponibles</div>'+shippingRates.map(r=>'<label class="payment shipping-option"><input type="radio" name="shipRate" value="'+safe(r.rateId)+'" '+(chosenRate?.rateId===r.rateId?'checked':'')+'><span class="pay-label">'+safe(r.carrier)+'<small>'+safe(r.service)+(r.days?' · '+safe(r.days)+' días':'')+'</small></span><strong>'+money(r.cost)+'<small>MXN</small></strong></label>').join('')+'</section><p class="caption">Cotización de prueba. No se generará una guía real.</p></div>';
+ cartScreen('shipping','Elige tu envío',body,amountSummary(subtotal(),'Subtotal de playeras')+(chosenRate?amountSummary(chosenRate.cost,'Envío')+amountSummary(subtotal()+chosenRate.cost,'Total de prueba'):'')+'<button class="btn wide" id="confirmShipping" '+(!chosenRate?'disabled':'')+'>Continuar al pago</button>',true);
 }
 async function renderCheckout(){
  if(!cartItems().length){renderCart();return}
@@ -354,7 +436,7 @@ function renderCheckoutLogin(message=''){
   const albumHref=location.hostname==='llochua.github.io'?'/insertcoinmx/':'/';
   cartScreen('login','Tu cuenta del álbum','<div class="flow-panel"><h3>Inicia sesión en el álbum</h3><p class="lead">Utiliza tu cuenta registrada. No necesitas cartas ni abrir una cuenta de tienda. Conservaremos tu carrito.</p><a class="btn wide" href="'+albumHref+'">Volver al álbum</a></div>','',!resumePayment);return;
  }
- const body='<div class="flow-panel"><h3>Inicia sesión</h3><p class="lead">Accede con tu cuenta de tienda LAB para continuar.</p><form id="checkoutLogin"><label class="field">Correo electrónico<input name="email" type="email" autocomplete="username" value="'+safe(lastLoginEmail)+'" required></label><label class="field">Contraseña<input name="password" type="password" autocomplete="current-password" required></label><button class="text-link" type="button" id="forgotPassword">Olvidé mi contraseña</button><div class="form-actions"><button type="submit" class="btn wide" id="loginSubmit">Iniciar sesión</button><p id="loginMessage" class="form-message" role="status"></p></div></form></div>';
+ const body='<div class="flow-panel"><h3>Inicia sesión</h3><p class="lead">Accede con tu cuenta de tienda LAB para continuar.</p><form id="checkoutLogin"><label class="field">Correo electrónico<input name="email" type="email" placeholder="correo@ejemplo.com" autocomplete="username" value="'+safe(lastLoginEmail)+'" required></label><label class="field">Contraseña<input name="password" type="password" placeholder="Tu contraseña" autocomplete="current-password" required></label><button class="text-link" type="button" id="forgotPassword">Olvidé mi contraseña</button><div class="form-actions"><button type="submit" class="btn wide" id="loginSubmit">Iniciar sesión</button><p id="loginMessage" class="form-message" role="status"></p></div></form></div>';
  cartScreen('login','Acceso a tu cuenta',body,'',!resumePayment);
  $('loginMessage').textContent=message;if(message.startsWith('Contraseña actualizada'))$('loginMessage').classList.add('is-success');
  $('checkoutLogin').addEventListener('submit',async e=>{
