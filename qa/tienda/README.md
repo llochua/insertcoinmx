@@ -1,9 +1,10 @@
 # Tienda Insert Coin MX · LAB
 **No publicar MAIN ni ejecutar SQL en el proyecto del álbum.**
-- Abrir `qa/tienda/` desde la entrada del menú LAB. `admin.html` administra únicamente datos de prueba.
-- 29 diseños, 67 piezas vendibles y precio normal inicial editable de $299 MXN, oferta opcional por diseño (sin promociones predeterminadas). Premios excluidos. 25 mockups exactos y 4 estampados de referencia.
-- IndexedDB independiente y transaccional, con cambios entre pestañas del mismo origen. No sincroniza dispositivos. Las reservas caducan al siguiente acceso; tarjeta 15 minutos, transferencia/depósito 24 h. Plazos provisionales.
-- Sin cuentas, nombres, domicilios ni cobros reales. Skydropx, Mercado Pago y validación bancaria real pendientes.
-- SQL de arquitectura LAB: `supabase/sql/shop_lab.sql`, nunca migración automática. Ejecutar solo contra proyecto aislado; las funciones públicas usan wrappers invoker y listas de administradores en esquema privado. No exponer `shop_lab` en Data API. Dar de alta el usuario Auth de prueba en `shop_lab.admins` desde un operador autorizado. Las solicitudes de reserva remotas están restringidas a esos administradores hasta diseñar el backend de compra real. El frontend usa solamente IndexedDB por ahora; falta conectar y validar las RPC con ese proyecto aislado.
-- No introducir secret/service_role en frontend. El checkout real necesitará autenticación/abuso, cotización válida, webhooks verificados, idempotencia y reserva/conciliación de pago.
-- Pruebas: `node tests/shop-lab.cjs`. GitHub Actions prueba SQL contra PostgreSQL desechable y flujo móvil con Chromium.
+- Proyecto aislado y gratuito: `insertcoinmx-shop-lab` (`ncsloozpsjhflujpwqoi`). SQL instalado exclusivamente allí. La configuración del frontend contiene solo la clave publishable.
+- 29 diseños / 67 piezas iniciales, precio normal de $299 editable, oferta opcional; premios excluidos. Reservas y pedidos de prueba compartidos entre dispositivos. El catálogo se actualiza al volver a la pestaña y cada 30 s mientras está visible.
+- Administración: Auth por correo/contraseña. El operador crea la cuenta en Authentication → Users, y configura el correo permitido mediante la tabla privada `shop_lab.admin_enrollment` (no guardar el correo en el repositorio). El primer login con ese correo confirmado reclama el único UUID autorizado; el enrolamiento queda consumido. Solo ese UUID puede operar pedidos, inventario y precios. El registro de usuarios no da permisos de administración. Ningún secreto de servicio ni contraseña en el frontend.
+- Por seguridad, el checkout remoto de LAB solo admite pedidos simulados del administrador; el catálogo es público. Aún no hay cobros reales, cotización real, datos personales de clientes ni envíos. Checkout público pendiente del backend de compra y protección contra abuso.
+- Las reservas caducan al siguiente acceso; tarjeta 15 minutos, transferencia/depósito 24 h. Plazos provisionales.
+- El modo IndexedDB anterior permanece solo como fixture explícita de QA; no es una alternativa automática cuando falla Supabase. La versión remota no restablece datos desde el navegador.
+- SQL: `supabase/sql/shop_lab.sql`; esquema privado, funciones wrappers invoker con permisos mínimos. No exponer `shop_lab` a la Data API.
+- Pruebas: `node tests/shop-lab.cjs`, PostgreSQL temporal, Chromium móvil con backend local y remoto simulado, y smoke test de solo lectura sobre la API LAB real.

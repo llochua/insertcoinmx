@@ -1,5 +1,6 @@
 'use strict';
 (function(g){
+ if(g.ShopConfig?.mode!=='local')return; // only explicit local QA fixtures
  const C=g.ShopCore, DB='icmx-shop-lab-v3', KEY='state';
  // Test-only, separate from all album storage. A single read/write transaction
  // serializes stock changes across tabs on this origin.

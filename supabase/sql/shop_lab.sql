@@ -5,6 +5,14 @@ create schema shop_lab;
 revoke all on schema shop_lab from public,anon,authenticated;
 grant usage on schema shop_lab to anon,authenticated;
 create table shop_lab.admins (user_id uuid primary key references auth.users(id) on delete cascade);
+create unique index shop_lab_one_admin on shop_lab.admins ((true));
+-- A private one-time enrollment configuration; operator sets the approved email separately.
+create table shop_lab.admin_enrollment (
+ singleton boolean primary key default true check(singleton),
+ email text not null check(email=lower(btrim(email))),
+ consumed boolean not null default false
+);
+alter table shop_lab.admin_enrollment enable row level security;
 create table shop_lab.products (
  id text primary key, name text not null, price integer not null check(price between 100 and 10000000),
  offer_price integer check(offer_price is null or (offer_price>=100 and offer_price<price)),
@@ -22,6 +30,7 @@ create table shop_lab.orders (
  fingerprint jsonb not null, created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
  expires_at timestamptz not null
 );
+create index shop_lab_orders_owner_idx on shop_lab.orders(owner_id);
 alter table shop_lab.admins enable row level security;
 alter table shop_lab.products enable row level security;
 alter table shop_lab.inventory enable row level security;
@@ -34,6 +43,22 @@ begin
  if auth.uid() is null or not exists(select 1 from shop_lab.admins where user_id=auth.uid()) then
   raise exception 'Acceso de administrador de LAB requerido' using errcode='42501';
  end if;
+end$$;
+-- Bind a verified Auth account exactly once. Auth email comes from the server, not JWT metadata.
+create function shop_lab.claim_admin() returns boolean language plpgsql security definer set search_path='' as $$
+declare invited text; already_consumed boolean; actual text;
+begin
+ if auth.uid() is null then raise exception 'Acceso de administrador de LAB requerido' using errcode='42501';end if;
+ perform shop_lab.lock_inventory();
+ if exists(select 1 from shop_lab.admins where user_id=auth.uid()) then return true;end if;
+ select email,consumed into invited,already_consumed from shop_lab.admin_enrollment where singleton;
+ select lower(btrim(email)) into actual from auth.users where id=auth.uid() and email_confirmed_at is not null;
+ if invited is null or already_consumed or actual is distinct from invited or exists(select 1 from shop_lab.admins) then
+  raise exception 'Acceso de administrador de LAB requerido' using errcode='42501';
+ end if;
+ insert into shop_lab.admins(user_id) values(auth.uid());
+ update shop_lab.admin_enrollment set consumed=true where singleton;
+ return true;
 end$$;
 create function shop_lab.expire_orders() returns void language plpgsql set search_path='' as $$
 declare r record; x jsonb;
@@ -138,6 +163,7 @@ begin
  return shop_lab.order_json(o);
 end$$;
 -- Wrappers are invoker functions in the exposed schema, privileged functions stay in private schema.
+create function public.icmx_lab_shop_claim_admin() returns boolean language sql security invoker set search_path='' as $$select shop_lab.claim_admin()$$;
 create function public.icmx_lab_shop_catalog() returns jsonb language sql security invoker set search_path='' as $$select shop_lab.catalog(false)$$;
 create function public.icmx_lab_shop_place(request_id uuid,p_method text,p_items jsonb,expected_subtotal integer) returns jsonb language sql security invoker set search_path='' as $$select shop_lab.place(request_id,p_method,p_items,expected_subtotal)$$;
 create function public.icmx_lab_shop_admin() returns jsonb language sql security invoker set search_path='' as $$select shop_lab.admin_snapshot()$$;
@@ -145,10 +171,10 @@ create function public.icmx_lab_shop_save(p_id text,p_price integer,p_active boo
 create function public.icmx_lab_shop_transition(p_id uuid,p_status text) returns jsonb language sql security invoker set search_path='' as $$select shop_lab.transition(p_id,p_status)$$;
 revoke execute on all functions in schema shop_lab from public,anon,authenticated;
 grant execute on function shop_lab.catalog(boolean) to anon,authenticated;
-grant execute on function shop_lab.place(uuid,text,jsonb,integer),shop_lab.admin_snapshot(),shop_lab.save_product(text,integer,boolean,jsonb,integer),shop_lab.transition(uuid,text) to authenticated;
-revoke execute on function public.icmx_lab_shop_catalog(),public.icmx_lab_shop_place(uuid,text,jsonb,integer),public.icmx_lab_shop_admin(),public.icmx_lab_shop_save(text,integer,boolean,jsonb,integer),public.icmx_lab_shop_transition(uuid,text) from public,anon,authenticated;
+grant execute on function shop_lab.claim_admin(),shop_lab.place(uuid,text,jsonb,integer),shop_lab.admin_snapshot(),shop_lab.save_product(text,integer,boolean,jsonb,integer),shop_lab.transition(uuid,text) to authenticated;
+revoke execute on function public.icmx_lab_shop_claim_admin(),public.icmx_lab_shop_catalog(),public.icmx_lab_shop_place(uuid,text,jsonb,integer),public.icmx_lab_shop_admin(),public.icmx_lab_shop_save(text,integer,boolean,jsonb,integer),public.icmx_lab_shop_transition(uuid,text) from public,anon,authenticated;
 grant execute on function public.icmx_lab_shop_catalog() to anon,authenticated;
-grant execute on function public.icmx_lab_shop_place(uuid,text,jsonb,integer),public.icmx_lab_shop_admin(),public.icmx_lab_shop_save(text,integer,boolean,jsonb,integer),public.icmx_lab_shop_transition(uuid,text) to authenticated;
+grant execute on function public.icmx_lab_shop_claim_admin(),public.icmx_lab_shop_place(uuid,text,jsonb,integer),public.icmx_lab_shop_admin(),public.icmx_lab_shop_save(text,integer,boolean,jsonb,integer),public.icmx_lab_shop_transition(uuid,text) to authenticated;
 insert into shop_lab.products(id,name,price,mockup) values ('bustfiction','Bust Fiction',29900,'mockups/bustfiction.webp');
 insert into shop_lab.inventory(product_id,size,on_hand) values ('bustfiction','S',1),('bustfiction','M',1),('bustfiction','L',0),('bustfiction','XL',0);
 insert into shop_lab.products(id,name,price,mockup) values ('bort','Bort',29900,null);

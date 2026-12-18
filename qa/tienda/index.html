@@ -172,7 +172,7 @@ body:has(dialog[open]){overflow:hidden}
 <dialog id="cartDialog" class="drawer" aria-labelledby="cartTitle"><div class="d-top"><h2 id="cartTitle">Tu carrito</h2><button class="close" data-close="cartDialog" aria-label="Cerrar carrito">✕</button></div><div class="drawer-body" id="cartBody"></div><div class="drawer-foot" id="cartFoot"></div></dialog>
 <div class="mobile-cart-bar" id="mobileCartBar" hidden><div class="cart-summary"><span id="mobileCartItems">0 playeras</span><strong id="mobileCartTotal">$0 MXN</strong></div><button class="btn" id="mobileCartOpen">Ver carrito</button></div>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="seed.js"></script><script src="shop-core.js"></script><script src="shop-store.js"></script>
+<script src="shop-config.js"></script><script src="seed.js"></script><script src="shop-core.js"></script><script src="shop-store.js"></script><script src="shop-remote.js"></script>
 <script>
 'use strict';
 // LAB only: browser-local transactional test inventory.
@@ -228,6 +228,7 @@ async function refreshCatalog(){
 async function placeTestOrder(){
   if(placing||!cartItems().length)return;
   const method=document.querySelector('input[name="pay"]:checked')?.value;
+  if(ShopStore.mode==='remote'&&!ShopStore.hasSession()){showToast('Para probar pedidos, inicia sesión en Administrador.');return}
   const input={method,items:cartItems().map(x=>({id:x.p.id,size:x.size,qty:x.n})),expectedSubtotal:subtotal()};
   const signature=JSON.stringify(input);
   if(signature!==requestSignature){requestSignature=signature;requestId=crypto.randomUUID()}
@@ -236,7 +237,7 @@ async function placeTestOrder(){
     const o=await ShopStore.place({...input,requestId});
     cart={};requestId=null;requestSignature='';placing=false;await refreshCatalog();
     checkout=true;$('cartTitle').textContent='Pedido de prueba creado';
-    $('cartBody').innerHTML='<div class="checkout"><h3>Pedido '+safe(o.id.slice(0,8).toUpperCase())+'</h3><p>Las piezas quedaron reservadas en este navegador.</p><div class="notice">Sin cobro ni envío real. Puedes confirmar o cancelar la reserva desde el administrador.</div><p class="caption">Reserva hasta: '+safe(new Date(o.expiresAt).toLocaleString('es-MX'))+'</p></div>';
+    $('cartBody').innerHTML='<div class="checkout"><h3>Pedido '+safe(o.id.slice(0,8).toUpperCase())+'</h3><p>Las piezas quedaron reservadas en el inventario de LAB.</p><div class="notice">Sin cobro ni envío real. Puedes confirmar o cancelar la reserva desde el administrador.</div><p class="caption">Reserva hasta: '+safe(new Date(o.expiresAt).toLocaleString('es-MX'))+'</p></div>';
     $('cartFoot').innerHTML='<div class="subtotal"><span>Subtotal de prueba</span><strong>'+money(o.subtotal)+' MXN</strong></div><button class="btn wide" data-close="cartDialog">Seguir comprando</button>';
   }catch(e){placing=false;await refreshCatalog().catch(()=>{});renderCart();showToast(e.message||'No fue posible guardar el pedido.')}
 }

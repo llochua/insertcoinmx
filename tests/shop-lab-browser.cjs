@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
  const browser=await chromium.launch({headless:true});
  try{
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});
+ await context.route('**/shop-config.js',r=>r.fulfill({contentType:'text/javascript',body:"globalThis.ShopConfig={mode:'local'};"}));
  const page=await context.newPage(),admin=await context.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));admin.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/qa/tienda/');await page.waitForFunction(()=>document.querySelectorAll('.product').length===29);

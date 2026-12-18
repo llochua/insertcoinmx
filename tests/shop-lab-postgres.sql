@@ -1,11 +1,15 @@
 \set ON_ERROR_STOP on
 -- Run against a disposable Postgres instance, never production.
-insert into auth.users(id) values ('11111111-1111-4111-8111-111111111111'),('22222222-2222-4222-8222-222222222222');
-insert into shop_lab.admins values ('11111111-1111-4111-8111-111111111111');
+insert into auth.users(id,email,email_confirmed_at) values
+ ('11111111-1111-4111-8111-111111111111','owner@example.test',now()),
+ ('22222222-2222-4222-8222-222222222222','other@example.test',now()),
+ ('33333333-3333-4333-8333-333333333333','owner@example.test',null);
+insert into shop_lab.admin_enrollment(email) values ('owner@example.test');
 set role anon;
 do $$begin
  if jsonb_array_length(public.icmx_lab_shop_catalog())<>29 then raise exception 'catalog count';end if;
  begin perform public.icmx_lab_shop_admin();raise exception 'anon admin allowed';exception when insufficient_privilege then null;end;
+ begin perform public.icmx_lab_shop_claim_admin();raise exception 'anon claim allowed';exception when insufficient_privilege then null;end;
  begin perform count(*) from shop_lab.orders;raise exception 'anon order table allowed';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
@@ -13,8 +17,17 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
 do $$begin
  begin perform public.icmx_lab_shop_admin();raise exception 'non-admin allowed';exception when insufficient_privilege then null;end;
+ begin perform public.icmx_lab_shop_claim_admin();raise exception 'other email claim allowed';exception when insufficient_privilege then null;end;
+end$$;
+select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',false);
+do $$begin
+ begin perform public.icmx_lab_shop_claim_admin();raise exception 'unverified owner claim allowed';exception when insufficient_privilege then null;end;
 end$$;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+do $$begin
+ if not public.icmx_lab_shop_claim_admin() then raise exception 'owner claim failed';end if;
+ if not public.icmx_lab_shop_claim_admin() then raise exception 'idempotent owner claim failed';end if;
+end$$;
 do $$declare o jsonb; p jsonb;begin
  o:=public.icmx_lab_shop_place('a0000000-0000-4000-8000-000000000001','transfer','[{"id":"bustfiction","size":"S","qty":1}]',29900);
  if o->>'status'<>'pending' then raise exception 'reservation failed';end if;
