@@ -30,7 +30,7 @@ const assert=require('node:assert/strict');
  await page.locator('[data-size="S"]').click();assert.match(await page.locator('#addCartMobile').textContent(),/199/);
  await page.locator('#addCartMobile').click();await page.locator('#mobileCartOpen').click();await page.locator('#continueCheckout').click();
  assert.match(await page.locator('#cartFoot .subtotal').textContent(),/199/);
- await page.locator('#placeTestOrder').click();await page.getByText('Pedido de prueba creado').waitFor();assert.match(await page.locator('#cartFoot .subtotal').textContent(),/199/);
+ await page.locator('#placeTestOrder').click();await page.getByText('Pedido de prueba creado').waitFor();assert.match(await page.locator('#cartBody .order-reference').textContent(),/199/);
  await admin.locator('#tabOrders').click();assert.match(await admin.locator('.order').first().textContent(),/199/);
  await admin.locator('#tabInventory').click();await form.locator('input[name=offerPrice]').fill('');await form.locator('button').click();
  await admin.waitForFunction(async()=>{const p=(await ShopStore.getAdmin()).products.find(p=>p.id==='bustfiction');return p.offerPrice===null});
