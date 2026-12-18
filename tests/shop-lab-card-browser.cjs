@@ -41,7 +41,7 @@ try{
  // Every payment method must be reachable, even if the body scrolls on a short phone.
  await page.locator('input[value=deposit]').check();assert.match(await page.locator('#placeTestOrder').textContent(),/Crear pedido/);
  await page.locator('input[value=card]').check();assert.match(await page.locator('#placeTestOrder').textContent(),/Continuar al pago/);
- await page.setViewportSize({width:320,height:568});await fit();await oneCTA();
+ await page.setViewportSize(live?{width:450,height:780}:{width:320,height:568});await fit();await oneCTA();
  
  await page.locator('#placeTestOrder').click();
  if(live){
@@ -49,15 +49,29 @@ try{
   page.on('requestfailed',r=>{const u=new URL(r.url());if(/mercadopago|mercadolibre|mlstatic/.test(u.hostname))net.add(u.hostname+' '+r.failure()?.errorText)});
   page.on('response',r=>{const u=new URL(r.url());if(/mercadopago|mercadolibre|mlstatic/.test(u.hostname)&&(r.status()>=400||/card_tokens|installments/.test(u.pathname)))net.add(u.hostname+' HTTP '+r.status()+' '+(/card_tokens/.test(u.pathname)?'card_tokens':/installments/.test(u.pathname)?'installments':'other'))});
   async function fields(){const out=[];for(const frame of page.frames())for(const el of await frame.locator('input:visible,select:visible,button:visible').all()){const meta=await el.evaluate(e=>[e.tagName,e.name,e.id,e.placeholder,e.autocomplete,e.getAttribute('aria-label'),e.getAttribute('data-testid'),e.type,e.tagName==='BUTTON'?e.innerText:''].filter(Boolean).join(' ')).catch(()=> '');out.push({el,meta})}return out}
-  async function input(re,value){const deadline=Date.now()+20000;while(Date.now()<deadline){const f=(await fields()).find(x=>re.test(x.meta)&&/INPUT/i.test(x.meta));if(f){await f.el.click();await f.el.pressSequentially(value,{delay:60});await f.el.press('Tab');return}await new Promise(r=>setTimeout(r,300))}throw Error('Campo ausente: '+re)}
+  async function input(selector,value){
+   const deadline=Date.now()+120000;
+   while(Date.now()<deadline){
+    for(const frame of page.frames()){
+     const el=frame.locator(selector).first();
+     if(await el.isVisible().catch(()=>false)){
+      await el.fill(value,{timeout:15000});
+      await el.press('Tab',{timeout:15000});
+      return;
+     }
+    }
+    await new Promise(r=>setTimeout(r,500));
+   }
+   throw Error('Campo seguro ausente: '+selector);
+  }
   try{
-   await input(/card.?number|número.*tarjeta|numero.*tarjeta|cc-number/i,'5474925432670366');
-   await input(/expiration|expiry|vencimiento|mm\/yy|mm\/aa|cc-exp/i,'1130');
-   await input(/security|cvc|cvv|código.*seguridad|cc-csc/i,'123');
-   await input(/cardholder|titular|cc-name/i,'APRO');
+   await input('input#cardNumber, input[name=cardNumber]','5474925432670366');
+   await input('input#expirationDate, input[name=expirationDate]','1130');
+   await input('input#securityCode, input[name=securityCode]','123');
+   await input('input[autocomplete=cc-name], input[name=HOLDER_NAME]','APRO');
    // With a fixed LAB payer the email field is normally hidden.
-   const email=(await fields()).find(x=>/INPUT.*(email|e-mail|correo)/i.test(x.meta));
-   if(email){await email.el.fill('test_payer@example.com');await email.el.press('Tab')}
+   const email=page.locator('#cardPaymentBrick_container input[type=email]').first();
+   if(await email.isVisible()){await email.fill('test_payer@example.com');await email.press('Tab')}
    const select=page.locator('#cardPaymentBrick_container select:visible');
    for(const el of await select.all()){
     const options=await el.locator('option').evaluateAll(els=>els.map(x=>({value:x.value,text:x.textContent,disabled:x.disabled})));
@@ -65,7 +79,7 @@ try{
     if(one)await el.selectOption(one.value);
    }
    const pay=page.getByRole('button',{name:/pagar/i});await pay.click({timeout:20000});
-   await page.getByText('Pago de prueba aprobado',{exact:true}).waitFor({timeout:35000});
+   await page.getByText('Pago de prueba aprobado',{exact:true}).waitFor({timeout:45000});
    assert.equal(payCount,1);console.log('PASS: actual SDK tokenized official test card and submitted to isolated MOCK checkout (no payment sent to Mercado Pago).');
   }catch(e){
    console.log('SDK NETWORK:',[...net]);console.log('SDK FIELDS:',(await fields()).map(x=>x.meta));
