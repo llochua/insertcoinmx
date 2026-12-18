@@ -1,7 +1,8 @@
+const albumBase='https://ynugqxbtszhsupadqdkz.supabase.co', albumKey='sb_publishable_3wyMm9dwLqSb9GiYTh245Q_9TukyCLK';
 // Exclusively sandbox. No shipment creation. Quote and placed order linked by an HMAC.
 const base=Deno.env.get('SUPABASE_URL')||'', service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const sky='https://sb-pro.skydropx.com';
-const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
+const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-icmx-identity','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
 const response=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json'}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const encoder=new TextEncoder();
@@ -35,11 +36,13 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=='POST'||base!=='https://ncsloozpsjhflujpwqoi.supabase.co'||!service)return response({message:'Función LAB no disponible.'},403);
  const auth=req.headers.get('Authorization')||'';if(!/^Bearer [\w.-]+$/.test(auth))return response({message:'Inicia sesión en LAB.'},401);
  try{
- const u=await json(base+'/auth/v1/user',{headers:{apikey:service,Authorization:auth}});if(!u.ok||!uuid.test(u.d?.id||'')||!u.d?.email_confirmed_at)return response({message:'Sesión inválida.'},401);
+ const source=req.headers.get('x-icmx-identity')==='album'?'album':'lab';
+ const u=await json((source==='album'?albumBase:base)+'/auth/v1/user',{headers:{apikey:source==='album'?albumKey:service,Authorization:auth}});if(!u.ok||!uuid.test(u.d?.id||'')||!u.d?.email_confirmed_at||u.d?.is_anonymous===true||(source==='album'&&u.d?.user_metadata?.icmx_guest_upgrade===true&&u.d?.user_metadata?.icmx_guest_password_set!==true))return response({message:'Sesión inválida.'},401);
  // While this remains in LAB, quote and checkout are operator-only.
- const a=await json(base+'/rest/v1/rpc/icmx_lab_shop_admin',{method:'POST',headers:{apikey:service,Authorization:auth,'Content-Type':'application/json'},body:'{}'});if(!a.ok)return response({message:'Acceso de LAB requerido.'},403);
+ if(source==='lab'){const a=await json(base+'/rest/v1/rpc/icmx_lab_shop_admin',{method:'POST',headers:{apikey:service,Authorization:auth,'Content-Type':'application/json'},body:'{}'});if(!a.ok)return response({message:'Acceso de LAB requerido.'},403);}
  const raw=await req.text();if(raw.length>24000)return response({message:'Solicitud demasiado larga.'},400);const b=JSON.parse(raw), c=cart(b),d=delivery(b.delivery);
  if(b.action==='quote'){
+ if(source==='album'){const limit=await json(base+'/rest/v1/rpc/icmx_lab_shop_buyer_quote_guard',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});if(!limit.ok||limit.d!==true)return response({message:'Has alcanzado el límite temporal de cotizaciones. Intenta más tarde.'},429);}
  // Quote one parcel per order using provisional envelope footprint and 0.3 kg per shirt.
  const t=await token(),headers={Authorization:'Bearer '+t,'Content-Type':'application/json'};
  const q=await json(sky+'/api/v1/quotations',{method:'POST',headers,body:JSON.stringify({quotation:{address_from:{country_code:'MX',postal_code:'78000',area_level1:'San Luis Potosí',area_level2:'San Luis Potosí',area_level3:'Centro'},address_to:{country_code:'MX',postal_code:d.postalCode,area_level1:d.state,area_level2:d.city,area_level3:d.colony},parcels:[{length:32,width:24,height:Math.max(4,4*c.count),weight:0.3*c.count,declared_amount:c.subtotal/100}]}})});
@@ -47,14 +50,14 @@ Deno.serve(async(req:Request)=>{
  let x=q.d;for(let i=0;i<12&&!x.is_completed;i++){await new Promise(r=>setTimeout(r,900));const p=await json(sky+'/api/v1/quotations/'+encodeURIComponent(q.d.id),{headers});if(p.ok&&p.d)x=p.d}
  if(!x.is_completed)return response({message:'La cotización aún no termina. Intenta nuevamente.'},503);
  const rates=cleanRates(x);if(!rates.length)return response({message:'No hay tarifas disponibles para el domicilio indicado.'},422);
- const ticket=await sign({uid:u.d.id,expires:Date.now()+15*60*1000,cart:c,destination:destination(d),quoteId:q.d.id,rates});
+ const ticket=await sign({uid:u.d.id,source,expires:Date.now()+15*60*1000,cart:c,destination:destination(d),quoteId:q.d.id,rates});
  return response({rates,ticket});
  }
  if(b.action==='place'){
  if(!uuid.test(b.requestId||'')||!['card','transfer','deposit'].includes(b.method))return response({message:'Pedido inválido.'},400);
- const q=await verify(b.ticket);if(q.uid!==u.d.id||JSON.stringify(q.cart)!==JSON.stringify(c)||JSON.stringify(q.destination)!==JSON.stringify(destination(d)))return response({message:'La compra cambió. Vuelve a cotizar.'},409);
+ const q=await verify(b.ticket);if(q.uid!==u.d.id||q.source!==source||JSON.stringify(q.cart)!==JSON.stringify(c)||JSON.stringify(q.destination)!==JSON.stringify(destination(d)))return response({message:'La compra cambió. Vuelve a cotizar.'},409);
  const r=q.rates.find((x:any)=>x.rateId===b.rateId);if(!r)return response({message:'Tarifa inválida.'},400);
- const order=await json(base+'/rest/v1/rpc/icmx_lab_shop_place_shipping',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.requestId,p_method:b.method,p_items:c.items,p_subtotal:c.subtotal,p_shipping_cost:r.cost,p_shipping:{quoteId:q.quoteId,rateId:r.rateId,carrier:r.carrier,service:r.service,days:r.days},p_delivery:d})});
+ const order=await json(base+'/rest/v1/rpc/'+(source==='album'?'icmx_lab_shop_buyer_place':'icmx_lab_shop_place_shipping'),{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,...(source==='album'?{request_id:b.requestId,p_method:b.method,p_items:c.items,expected_subtotal:c.subtotal}:{p_id:b.requestId,p_method:b.method,p_items:c.items,p_subtotal:c.subtotal}),p_shipping_cost:r.cost,p_shipping:{quoteId:q.quoteId,rateId:r.rateId,carrier:r.carrier,service:r.service,days:r.days},p_delivery:d})});
  if(!order.ok)return response({message:'No se pudo reservar el pedido. Revisa el inventario y vuelve a intentar.'},409);
  const o=order.d;delete o.delivery;return response(o);
  }
