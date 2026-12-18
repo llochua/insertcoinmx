@@ -3,7 +3,8 @@ on:
   pull_request:
     paths:
       - 'qa/tienda/**'
-      - 'supabase/sql/shop_lab.sql'
+      - 'supabase/sql/shop_lab*.sql'
+      - 'supabase/functions/shop-lab-card/**'
       - 'tests/shop-lab*'
       - '.github/workflows/qa-shop-lab.yml'
 permissions:
@@ -34,13 +35,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - run: node tests/shop-lab.cjs
+      - run: node tests/shop-lab-card-edge.cjs
       - name: Disposable Postgres authorization and reservation tests
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
           create role anon nologin;
           create role authenticated nologin;
+          create role service_role nologin;
           create schema auth;
           create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
           create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
@@ -48,6 +51,8 @@ jobs:
           SQL
           psql -v ON_ERROR_STOP=1 -f supabase/sql/shop_lab.sql
           psql -v ON_ERROR_STOP=1 -f tests/shop-lab-postgres.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/sql/shop_lab_card.sql
+          psql -v ON_ERROR_STOP=1 -f tests/shop-lab-card-postgres.sql
       - name: Browser QA on mobile
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
@@ -56,5 +61,6 @@ jobs:
           for i in {1..20}; do curl -fsS http://127.0.0.1:8765/qa/tienda/ > /dev/null && break; sleep 1; done
           node tests/shop-lab-browser.cjs
           node tests/shop-lab-remote-browser.cjs
+          node tests/shop-lab-card-browser.cjs
       - name: Read-only smoke test of isolated LAB API
         run: node tests/shop-lab-live-smoke.cjs
