@@ -16,7 +16,7 @@
  async function api(path,body,token){
   if(!configured)throw error('La conexión de LAB no está configurada.','CONFIG');
   let response;
-  try{response=await fetch(url+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body??{}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)})}
+  try{response=await fetch(url+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body??{}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(path.startsWith('/functions/')?60000:15000)})}
   catch{throw error('No se pudo conectar con LAB. Intenta nuevamente.','NETWORK')}
   let data=null;try{data=await response.json()}catch{}
   if(!response.ok){
@@ -57,6 +57,7 @@
   getCatalog:()=>rpc('catalog'),
   getAdmin:()=>rpc('admin',{},true),
   place:x=>mutate('place',{request_id:x.requestId,p_method:x.method,p_items:x.items,expected_subtotal:x.expectedSubtotal}),
+  card:async(args)=>{const r=await api('/functions/v1/shop-lab-card',args,await token());channel?.postMessage('change');emit();return r},
   saveProduct:x=>mutate('save',{p_id:x.id,p_price:x.price,p_active:x.active,p_on_hand:x.onHand,p_offer_price:x.offerPrice??null}),
   transition:(id,status)=>mutate('transition',{p_id:id,p_status:status}),
   subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)}
