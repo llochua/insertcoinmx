@@ -21,7 +21,7 @@ const mpHeaders=()=>({Authorization:'Bearer '+mp,'Content-Type':'application/jso
 const cents=(v:unknown)=>typeof v==='string'&&/^\d+\.\d{2}$/.test(v)?Math.round(Number(v)*100):null;
 function classify(o:Obj,order:Obj){
  const payment=o.transactions?.payments?.[0];
- if(o.external_reference!==order.id||o.country_code!=='MEX'||cents(o.total_amount)!==order.subtotal||!remoteId.test(o.id||'')||o.transactions?.payments?.length!==1||cents(payment?.amount)!==order.subtotal||!['credit_card','debit_card'].includes(payment?.payment_method?.type))return {outcome:'review',id:null};
+ if(o.external_reference!==order.id||o.country_code!=='MEX'||o.currency!=='MXN'||cents(o.total_amount)!==order.subtotal||!remoteId.test(o.id||'')||o.transactions?.payments?.length!==1||cents(payment?.amount)!==order.subtotal||!['credit_card','debit_card'].includes(payment?.payment_method?.type))return {outcome:'review',id:null};
  if(o.status==='processed'&&o.status_detail==='accredited'&&payment.status==='processed'&&payment.status_detail==='accredited'&&cents(o.total_paid_amount)===order.subtotal&&cents(payment.paid_amount)===order.subtotal)return {outcome:'approved',id:o.id};
  if(['failed','canceled','cancelled','expired'].includes(o.status)&&['failed','canceled','cancelled','expired'].includes(payment.status))return {outcome:'rejected',id:o.id};
  return {outcome:'review',id:o.id};
@@ -45,6 +45,9 @@ Deno.serve(async(req:Request)=>{
   if(b.action==='pay'&&!o.mpState){
    // Restrict LAB to card-only, single installment, test holder/card checks at SDK side.
    if(typeof b.token!=='string'||! /^[A-Za-z0-9_-]{10,200}$/.test(b.token)||typeof b.methodId!=='string'||! /^[a-z0-9_]{2,32}$/.test(b.methodId)||!['credit_card','debit_card'].includes(b.type)||b.installments!==1||typeof b.email!=='string'||b.email.length>254||!/^\S+@\S+\.\S+$/.test(b.email))return response({message:'Datos de tarjeta de prueba inválidos'},400);
+   // Refuse all payments if this LAB credential no longer belongs to a Mexican test account.
+   const account=await jsonFetch('https://api.mercadolibre.com/users/me',{headers:mpHeaders()});
+   if(!account.ok||account.data?.site_id!=='MLM'||!Array.isArray(account.data?.tags)||!account.data.tags.includes('test_user'))return response({message:'Mercado Pago no está configurado como cuenta de prueba mexicana. No se envió ningún pago.'},503);
    o=await rpc(uid,b.orderId,'start');
    if(o.canSubmit){
     const amount=(o.subtotal/100).toFixed(2);
