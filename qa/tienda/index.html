@@ -332,9 +332,9 @@ function renderRates(){
  const body='<div class="flow-panel"><h3>Elige tu envío</h3><p class="lead">CP '+safe(deliveryData.postalCode)+' · '+safe(deliveryData.city)+', '+safe(deliveryData.state)+'</p><section class="checkout-section" aria-label="Opciones de envío">'+shippingRates.map(r=>'<label class="payment"><input type="radio" name="shipRate" value="'+safe(r.rateId)+'" '+(chosenRate?.rateId===r.rateId?'checked':'')+'><span class="pay-label">'+safe(r.carrier)+'<small>'+safe(r.service)+(r.days?' · '+safe(r.days)+' días':'')+'</small></span><strong>'+money(r.cost)+'</strong></label>').join('')+'</section><p class="caption">Cotización de Sandbox · Sin cobro ni guía real.</p></div>';
  cartScreen('shipping','Elige tu envío',body,amountSummary(subtotal()+(chosenRate?.cost||0),chosenRate?'Total de prueba':'Subtotal')+'<button class="btn wide" id="confirmShipping" '+(!chosenRate?'disabled':'')+'>Continuar al pago</button>',true);
 }
-function renderCheckout(){
+async function renderCheckout(){
  if(!cartItems().length){renderCart();return}
- if(ShopStore.mode==='remote'&&!ShopStore.hasSession()){renderCheckoutLogin();return}
+ if(ShopStore.mode==='remote'&&!ShopStore.hasSession()){if(ShopStore.albumOrigin&&await ShopStore.ensureAlbumSession()){if(!$('cartDialog').open)return;}else{renderCheckoutLogin();return}}
  if(shippingEnabled){renderDelivery();return}
  renderPaymentSelection();
 }
@@ -350,6 +350,10 @@ function renderPaymentSelection(){
 }
 function renderCheckoutLogin(message=''){
  unmountCard();
+ if(ShopStore.albumOrigin){
+  const albumHref=location.hostname==='llochua.github.io'?'/insertcoinmx/':'/';
+  cartScreen('login','Tu cuenta del álbum','<div class="flow-panel"><h3>Inicia sesión en el álbum</h3><p class="lead">Utiliza tu cuenta registrada. No necesitas cartas ni abrir una cuenta de tienda. Conservaremos tu carrito.</p><a class="btn wide" href="'+albumHref+'">Volver al álbum</a></div>','',!resumePayment);return;
+ }
  const body='<div class="flow-panel"><h3>Inicia sesión</h3><p class="lead">Accede con tu cuenta de tienda LAB para continuar.</p><form id="checkoutLogin"><label class="field">Correo electrónico<input name="email" type="email" autocomplete="username" value="'+safe(lastLoginEmail)+'" required></label><label class="field">Contraseña<input name="password" type="password" autocomplete="current-password" required></label><button class="text-link" type="button" id="forgotPassword">Olvidé mi contraseña</button><div class="form-actions"><button type="submit" class="btn wide" id="loginSubmit">Iniciar sesión</button><p id="loginMessage" class="form-message" role="status"></p></div></form></div>';
  cartScreen('login','Acceso a tu cuenta',body,'',!resumePayment);
  $('loginMessage').textContent=message;if(message.startsWith('Contraseña actualizada'))$('loginMessage').classList.add('is-success');
@@ -427,10 +431,10 @@ if(btn.id==='cardFinish'){activeCardOrder=null;rememberCard(null);renderCart();$
 
 });
 let cardController=null,cardBusy=false,cardGeneration=0,activeCardOrder=null,sdkPromise=null;
-const pendingKey='icmx.shop.lab.pendingCard';
+const pendingKey=()=>{const identity=ShopStore.checkoutIdentityKey?.()||'lab';return 'icmx.shop.lab.pendingCard'+(identity.startsWith('album:')?':'+identity:'')};
 const labPayerEmail='test_payer@example.com';
-try{activeCardOrder=JSON.parse(sessionStorage.getItem(pendingKey)||'null')}catch{}
-function rememberCard(o){try{if(o)sessionStorage.setItem(pendingKey,JSON.stringify({id:o.id,method:o.method,status:o.status,subtotal:o.subtotal,shippingCost:o.shippingCost,total:o.total,mpState:o.mpState,mpOrderId:o.mpOrderId,expiresAt:o.expiresAt}));else sessionStorage.removeItem(pendingKey)}catch{}}
+try{activeCardOrder=JSON.parse(sessionStorage.getItem(pendingKey())||'null')}catch{}
+function rememberCard(o){try{if(o)sessionStorage.setItem(pendingKey(),JSON.stringify({id:o.id,method:o.method,status:o.status,subtotal:o.subtotal,shippingCost:o.shippingCost,total:o.total,mpState:o.mpState,mpOrderId:o.mpOrderId,expiresAt:o.expiresAt}));else sessionStorage.removeItem(pendingKey())}catch{}}
 function unmountCard(){cardGeneration++;if(cardController){try{cardController.unmount()}catch{}cardController=null}}
 $('cartDialog').addEventListener('close',()=>{unmountCard();recoveryHandle?.dispose();recoveryHandle=null;if(cartStep==='login')$('checkoutLogin')?.reset()});
 $('cartDialog').addEventListener('cancel',e=>{if(cardBusy||placing||loginBusy||quoteBusy||recoveryHandle?.busy())e.preventDefault()});
