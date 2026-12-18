@@ -5,6 +5,34 @@
  const configured=cfg?.mode==='remote'&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfg.url)&&typeof cfg.publishableKey==='string'&&cfg.publishableKey.startsWith('sb_publishable_');
  const url=cfg?.url||'', key=cfg?.publishableKey||'';
  const storageKey='icmx.shop.lab.auth:'+url;
+ // The album already stores its Supabase session on the same first-party origin.
+ // Never copy its token across origins or into the LAB admin session.
+ const albumOrigin=cfg?.albumEnabled===true&&(location.protocol==='https:'&&(['insertcoinmx.com','www.insertcoinmx.com'].includes(location.hostname)||(location.hostname==='llochua.github.io'&&location.pathname.startsWith('/insertcoinmx/'))));
+ const albumStorage='icmx-auth-qa-nov2026';
+ function albumSession(allowExpired=false){
+  if(!albumOrigin)return null;
+  try{const raw=JSON.parse(localStorage.getItem(albumStorage)||'null'),u=raw?.user;
+   if(typeof raw?.access_token!=='string'||!u?.id||u.is_anonymous===true||!u.email_confirmed_at||(u.user_metadata?.icmx_guest_upgrade===true&&u.user_metadata?.icmx_guest_password_set!==true))return null;
+   if(!allowExpired&&(!Number.isFinite(raw.expires_at)||raw.expires_at*1000<=Date.now()+30000))return null;
+   return raw;
+  }catch{return null}
+ }
+ let albumRefresh=null;
+ async function ensureAlbumSession(){
+  if(albumSession())return true;if(!albumSession(true))return false;
+  if(!albumRefresh)albumRefresh=(async()=>{try{
+   const sdk=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm');
+   const client=sdk.createClient(cfg.albumUrl,cfg.albumKey,{auth:{storageKey:albumStorage,persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
+   const {data,error}=await client.auth.getSession();return !error&&!!data.session&&!!albumSession();
+  }catch{return false}finally{albumRefresh=null}})();
+  return albumRefresh;
+ }
+ async function checkoutAuth(){
+  if(session)return {token:await token(),source:'lab'};
+  if(await ensureAlbumSession())return {token:albumSession().access_token,source:'album'};
+  throw error('Inicia sesión en el álbum para continuar.','AUTH_REQUIRED');
+ }
+
  const error=(message,code='')=>Object.assign(new Error(message),{code});
  let session=null, renewing=null, revision=0;
  try{const raw=JSON.parse(sessionStorage.getItem(storageKey)||'null');if(typeof raw?.access_token==='string'&&typeof raw?.refresh_token==='string'&&Number.isFinite(raw.expiresAt))session=raw}catch{}
@@ -13,10 +41,10 @@
  if(channel)channel.onmessage=emit;
  function persist(value){session=value;try{if(value)sessionStorage.setItem(storageKey,JSON.stringify(value));else sessionStorage.removeItem(storageKey)}catch{}}
  function clear(){revision++;persist(null)}
- async function api(path,body,token,method='POST'){
+ async function api(path,body,token,method='POST',source='lab'){
   if(!configured)throw error('La conexión de LAB no está configurada.','CONFIG');
   let response;
-  try{response=await fetch(url+path,{method,headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(method==='GET'?{}:{body:JSON.stringify(body??{})}),cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(path.startsWith('/functions/')?60000:15000)})}
+  try{response=await fetch(url+path,{method,headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(source==='album'?{'x-icmx-identity':'album'}:{})},...(method==='GET'?{}:{body:JSON.stringify(body??{})}),cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(path.startsWith('/functions/')?60000:15000)})}
   catch{throw error('No se pudo conectar con LAB. Intenta nuevamente.','NETWORK')}
   let data=null;try{data=await response.json()}catch{}
   if(!response.ok){
@@ -26,7 +54,7 @@
    if(path==='/auth/v1/recover')throw error('No se pudo solicitar el correo de recuperación. Intenta nuevamente.','RECOVERY_EMAIL');
    if(path==='/auth/v1/user'&&method==='PUT')throw error('No fue posible actualizar la contraseña. Usa una contraseña diferente, de al menos 12 caracteres.','RECOVERY_PASSWORD');
    if(response.status===401)throw error('Sesión inválida o vencida. Inicia sesión.','AUTH_REQUIRED');
-   if(response.status===403||code==='42501')throw error('Esta cuenta no tiene acceso al administrador de LAB.','DENIED');
+   if(response.status===403||code==='42501')throw error(source==='album'?'Tu cuenta no tiene acceso a ese pedido.':'Esta cuenta no tiene acceso al administrador de LAB.','DENIED');
    throw error(path.startsWith('/auth/')?'No se pudo iniciar sesión con esas credenciales.':(typeof data?.message==='string'?data.message.slice(0,220):'No se pudo completar la operación.'),code);
   }
   return data;
@@ -94,14 +122,15 @@
  setInterval(()=>{if(!document.hidden)emit()},30000);
  g.ShopStore={
   mode:'remote',configured,
-  hasSession:()=>!!session,
+  hasSession:()=>!!session||!!albumSession(),
+  albumOrigin,ensureAlbumSession,checkoutIdentityKey:()=>session?'lab':albumSession()?.user?.id?'album:'+albumSession().user.id:'none',
   signIn,signOut,beginRecovery,
   getCatalog:()=>rpc('catalog'),
   getAdmin:()=>rpc('admin',{},true),
-  quoteShipping:async(x)=>api('/functions/v1/shop-lab-shipping',{...x,action:'quote'},await token()),
-  placeShipping:async(x)=>{const r=await api('/functions/v1/shop-lab-shipping',{...x,action:'place'},await token());channel?.postMessage('change');emit();return r},
+  quoteShipping:async(x)=>{const a=await checkoutAuth();return api('/functions/v1/shop-lab-shipping',{...x,action:'quote'},a.token,'POST',a.source)},
+  placeShipping:async(x)=>{const a=await checkoutAuth();const r=await api('/functions/v1/shop-lab-shipping',{...x,action:'place'},a.token,'POST',a.source);channel?.postMessage('change');emit();return r},
   place:x=>mutate('place',{request_id:x.requestId,p_method:x.method,p_items:x.items,expected_subtotal:x.expectedSubtotal}),
-  card:async(args)=>{const r=await api('/functions/v1/shop-lab-card',args,await token());channel?.postMessage('change');emit();return r},
+  card:async(args)=>{const a=await checkoutAuth();const r=await api('/functions/v1/shop-lab-card',args,a.token,'POST',a.source);channel?.postMessage('change');emit();return r},
   saveProduct:x=>mutate('save',{p_id:x.id,p_price:x.price,p_active:x.active,p_on_hand:x.onHand,p_offer_price:x.offerPrice??null}),
   transition:(id,status)=>mutate('transition',{p_id:id,p_status:status}),
   subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)}
