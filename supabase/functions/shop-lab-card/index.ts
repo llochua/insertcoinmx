@@ -20,9 +20,9 @@ async function rpc(uid:string,id:string,action:string,outcome:string|null=null,r
 const mpHeaders=()=>({Authorization:'Bearer '+mp,'Content-Type':'application/json'});
 const cents=(v:unknown)=>typeof v==='string'&&/^\d+\.\d{2}$/.test(v)?Math.round(Number(v)*100):null;
 function classify(o:Obj,order:Obj){
- const payment=o.transactions?.payments?.[0];
- if(o.external_reference!==order.id||o.country_code!=='MEX'||o.currency!=='MXN'||cents(o.total_amount)!==order.subtotal||!remoteId.test(o.id||'')||o.transactions?.payments?.length!==1||cents(payment?.amount)!==order.subtotal||!['credit_card','debit_card'].includes(payment?.payment_method?.type))return {outcome:'review',id:null};
- if(o.status==='processed'&&o.status_detail==='accredited'&&payment.status==='processed'&&payment.status_detail==='accredited'&&cents(o.total_paid_amount)===order.subtotal&&cents(payment.paid_amount)===order.subtotal)return {outcome:'approved',id:o.id};
+ const payment=o.transactions?.payments?.[0], expected=order.total??order.subtotal;
+ if(o.external_reference!==order.id||o.country_code!=='MEX'||o.currency!=='MXN'||cents(o.total_amount)!==expected||!remoteId.test(o.id||'')||o.transactions?.payments?.length!==1||cents(payment?.amount)!==expected||!['credit_card','debit_card'].includes(payment?.payment_method?.type))return {outcome:'review',id:null};
+ if(o.status==='processed'&&o.status_detail==='accredited'&&payment.status==='processed'&&payment.status_detail==='accredited'&&cents(o.total_paid_amount)===expected&&cents(payment.paid_amount)===expected)return {outcome:'approved',id:o.id};
  if(['failed','canceled','cancelled','expired'].includes(o.status)&&['failed','canceled','cancelled','expired'].includes(payment.status))return {outcome:'rejected',id:o.id};
  return {outcome:'review',id:o.id};
 }
@@ -40,7 +40,7 @@ Deno.serve(async(req:Request)=>{
   let b:Obj;try{b=JSON.parse(raw)}catch{return response({message:'Solicitud inválida'},400)}
   if(!b||!uuid.test(b.orderId||'')||!['pay','status'].includes(b.action))return response({message:'Solicitud inválida'},400);
   let o:Obj;try{o=await rpc(uid,b.orderId,'status')}catch{return response({message:'Pedido de tarjeta de LAB no disponible'},403)}
-  const publicOrder=(order:Obj)=>({id:order.id,status:order.status,mpState:order.mpState,mpOrderId:order.mpOrderId,subtotal:order.subtotal});
+  const publicOrder=(order:Obj)=>({id:order.id,status:order.status,mpState:order.mpState,mpOrderId:order.mpOrderId,subtotal:order.subtotal,shippingCost:order.shippingCost??0,total:order.total??order.subtotal});
   if(o.status!=='pending')return response(publicOrder(o));
   if(b.action==='pay'&&!o.mpState){
    // Restrict LAB to card-only, single installment, test holder/card checks at SDK side.
@@ -50,7 +50,7 @@ Deno.serve(async(req:Request)=>{
    if(!account.ok||account.data?.site_id!=='MLM'||!Array.isArray(account.data?.tags)||!account.data.tags.includes('test_user'))return response({message:'Mercado Pago no está configurado como cuenta de prueba mexicana. No se envió ningún pago.'},503);
    o=await rpc(uid,b.orderId,'start');
    if(o.canSubmit){
-    const amount=(o.subtotal/100).toFixed(2);
+    const amount=((o.total??o.subtotal)/100).toFixed(2);
     try{
      const result=await jsonFetch('https://api.mercadopago.com/v1/orders',{method:'POST',headers:{...mpHeaders(),'X-Idempotency-Key':o.id},body:JSON.stringify({type:'online',processing_mode:'automatic',external_reference:o.id,total_amount:amount,payer:{email:b.email},transactions:{payments:[{amount,payment_method:{id:b.methodId,type:b.type,token:b.token,installments:1}}]}})});
      if(result.ok&&result.data){const c=classify(result.data,o);o=await rpc(uid,o.id,'result',c.outcome,c.id)}
