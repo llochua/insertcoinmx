@@ -5,6 +5,7 @@ on:
       - 'qa/tienda/**'
       - 'supabase/sql/shop_lab*.sql'
       - 'supabase/functions/shop-lab-card/**'
+      - 'supabase/functions/shop-lab-shipping/**'
       - 'tests/shop-lab*'
       - '.github/workflows/qa-shop-lab.yml'
 permissions:
@@ -38,6 +39,7 @@ jobs:
           node-version: 24
       - run: node tests/shop-lab.cjs
       - run: node tests/shop-lab-card-edge.cjs
+      - run: node tests/shop-lab-shipping-edge.cjs
       - name: Disposable Postgres authorization and reservation tests
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
@@ -53,6 +55,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/shop-lab-postgres.sql
           psql -v ON_ERROR_STOP=1 -f supabase/sql/shop_lab_card.sql
           psql -v ON_ERROR_STOP=1 -f tests/shop-lab-card-postgres.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/sql/shop_lab_shipping.sql
+          psql -v ON_ERROR_STOP=1 -f tests/shop-lab-shipping-postgres.sql
       - name: Browser QA on mobile
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
@@ -62,6 +66,7 @@ jobs:
           node tests/shop-lab-browser.cjs
           node tests/shop-lab-remote-browser.cjs
           node tests/shop-lab-card-browser.cjs
+          node tests/shop-lab-shipping-browser.cjs
       - name: Live SDK through actual shop (test card; mock backend, no charge)
         run: LIVE_SDK=1 node tests/shop-lab-card-browser.cjs
       - name: Read-only smoke test of isolated LAB API
