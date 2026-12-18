@@ -62,8 +62,7 @@ jobs:
           node tests/shop-lab-browser.cjs
           node tests/shop-lab-remote-browser.cjs
           node tests/shop-lab-card-browser.cjs
-      - name: Live SDK tokenization probe (no payment, test card only)
-        continue-on-error: true
-        run: node tests/shop-lab-sdk-probe.cjs
+      - name: Live SDK through actual shop (test card; mock backend, no charge)
+        run: LIVE_SDK=1 node tests/shop-lab-card-browser.cjs
       - name: Read-only smoke test of isolated LAB API
         run: node tests/shop-lab-live-smoke.cjs
