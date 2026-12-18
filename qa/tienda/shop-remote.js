@@ -98,6 +98,8 @@
   signIn,signOut,beginRecovery,
   getCatalog:()=>rpc('catalog'),
   getAdmin:()=>rpc('admin',{},true),
+  quoteShipping:async(x)=>api('/functions/v1/shop-lab-shipping',{...x,action:'quote'},await token()),
+  placeShipping:async(x)=>{const r=await api('/functions/v1/shop-lab-shipping',{...x,action:'place'},await token());channel?.postMessage('change');emit();return r},
   place:x=>mutate('place',{request_id:x.requestId,p_method:x.method,p_items:x.items,expected_subtotal:x.expectedSubtotal}),
   card:async(args)=>{const r=await api('/functions/v1/shop-lab-card',args,await token());channel?.postMessage('change');emit();return r},
   saveProduct:x=>mutate('save',{p_id:x.id,p_price:x.price,p_active:x.active,p_on_hand:x.onHand,p_offer_price:x.offerPrice??null}),
