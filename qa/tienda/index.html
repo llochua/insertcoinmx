@@ -288,7 +288,7 @@ function cartScreen(step,title,body,foot='',back=false){
 const amountSummary=(amount,label='Subtotal')=>'<div class="subtotal"><span>'+label+'</span><strong>'+money(amount)+' MXN</strong></div>';
 function cartError(message){
  const div=document.createElement('div');div.className='cart-error';div.setAttribute('role','alert');div.textContent=message;
- $('cartBody').querySelector('.cart-error')?.remove();$('cartBody').prepend(div);$('cartBody').scrollTop=0;
+ $('cartBody').querySelector('.cart-error:not(#mpLoading)')?.remove();$('cartBody').prepend(div);$('cartBody').scrollTop=0;
 }
 function renderCart(){
  unmountCard();const items=cartItems();
@@ -387,6 +387,7 @@ if(btn.id==='cardFinish'){activeCardOrder=null;rememberCard(null);renderCart();$
 });
 let cardController=null,cardBusy=false,cardGeneration=0,activeCardOrder=null,sdkPromise=null;
 const pendingKey='icmx.shop.lab.pendingCard';
+const labPayerEmail='test_payer@example.com';
 try{activeCardOrder=JSON.parse(sessionStorage.getItem(pendingKey)||'null')}catch{}
 function rememberCard(o){try{if(o)sessionStorage.setItem(pendingKey,JSON.stringify(o));else sessionStorage.removeItem(pendingKey)}catch{}}
 function unmountCard(){cardGeneration++;if(cardController){try{cardController.unmount()}catch{}cardController=null}}
@@ -409,7 +410,7 @@ function cardResult(o){
 }
 async function checkCardResult(o){
  if(cardBusy)return;cardBusy=true;const b=$('cardCheck')||$('cardRetry');if(b)b.disabled=true;
- try{const r=await ShopStore.card({action:'status',orderId:o.id});if(r.status==='pending'&&!r.mpState){activeCardOrder={...o,...r};await renderCardPayment(activeCardOrder,true)}else cardResult(r)}
+ try{const r=await ShopStore.card({action:'status',orderId:o.id});if(r.status==='pending'&&!r.mpState){activeCardOrder={...o,...r};cardBusy=false;await renderCardPayment(activeCardOrder,true)}else cardResult(r)}
  catch(e){cartError(e.message)}finally{cardBusy=false;if(b)b.disabled=false}
 }
 // Report only documented error codes: never log card data or token.
@@ -438,7 +439,7 @@ function brickProblem(code,generation,fatal=false){
 async function renderCardPayment(o,known=false){
  unmountCard();activeCardOrder=o;rememberCard(o);
  const generation=cardGeneration;let ready=false;
- cartScreen('card','Pago con tarjeta','<div class="flow-panel"><div class="card-total"><span>Total de prueba</span><strong>'+money(o.subtotal)+' MXN</strong></div><p class="card-note">Sin envío. Usa únicamente una tarjeta de prueba de Mercado Pago.</p><p class="loading-line" id="mpLoading" role="status">Cargando formulario seguro…</p><div class="card-wrap" id="cardPaymentBrick_container"></div></div>');
+ cartScreen('card','Pago con tarjeta','<div class="flow-panel"><div class="card-total"><span>Total de prueba</span><strong>'+money(o.subtotal)+' MXN</strong></div><p class="card-note">Sin envío. Usa la Mastercard oficial de prueba (terminación 0366 o 2647), vencimiento 11/30, código 123 y titular APRO. No uses una tarjeta real.</p><p class="loading-line" id="mpLoading" role="status">Cargando formulario seguro…</p><div class="card-wrap" id="cardPaymentBrick_container"></div></div>');
  if(!known){
    try{const state=await ShopStore.card({action:'status',orderId:o.id});if(generation!==cardGeneration)return;if(state.mpState||state.status!=='pending'){cardResult(state);return}}
    catch(e){if(generation!==cardGeneration)return;cartScreen('result','Pago por verificar',resultMarkup(o,'Consulta tu reserva','No pudimos verificar el estado. Consulta el pedido antes de intentar pagar.'),'<button class="btn wide" id="cardCheck">Consultar estado</button>');return}
@@ -447,8 +448,8 @@ async function renderCardPayment(o,known=false){
   await loadMP();if(generation!==cardGeneration)return;
   const mercadopago=new window.MercadoPago(ShopConfig.mpPublicKey,{locale:'es-MX'});
   const controller=await mercadopago.bricks().create('cardPayment','cardPaymentBrick_container',{
-   initialization:{amount:o.subtotal/100},
-   customization:{paymentMethods:{maxInstallments:1}},
+   initialization:{amount:o.subtotal/100,payer:{email:labPayerEmail}},
+   customization:{paymentMethods:{types:{excluded:['prepaid_card']},minInstallments:1,maxInstallments:1}},
    callbacks:{
     onReady:()=>{if(generation!==cardGeneration)return;ready=true;if($('mpLoading'))$('mpLoading').hidden=true},
     onError:(e)=>{if(cardBusy)return;const code=typeof e?.cause==='string'?e.cause:'';brickProblem(code,generation,e?.type==='critical'||code==='fields_setup_failed'||(!ready&&code==='incorrect_initialization'))},
@@ -459,13 +460,14 @@ async function renderCardPayment(o,known=false){
      const expectedType={'547492|0366':'credit_card','557905|2647':'debit_card'}[prefix+'|'+last];
      if(!expectedType){cartError('Usa la Mastercard de prueba del panel de Mercado Pago.');throw new Error('Solo tarjetas de prueba')}
      const paymentType=extra?.paymentTypeId||expectedType;
-     if(paymentType!==expectedType||!form?.token||!form?.payment_method_id||Number(form.installments)!==1||!form.payer?.email){
+     const installments=Number(form?.installments??(expectedType==='debit_card'?1:NaN));
+     if(paymentType!==expectedType||!form?.token||form?.payment_method_id!=='master'||installments!==1){
       cartError('El formulario no entregó los datos de pago completos. No se envió ningún pago.');throw new Error('Formulario incompleto')
      }
      const loading=$('mpLoading');if(loading){loading.hidden=false;loading.classList.remove('cart-error');loading.setAttribute('role','status');loading.textContent='Procesando pago de prueba…'}
      cardBusy=true;
      try{
-      const result=await ShopStore.card({action:'pay',orderId:o.id,token:form.token,methodId:form.payment_method_id,type:paymentType,installments:Number(form.installments),email:form.payer?.email});
+      const result=await ShopStore.card({action:'pay',orderId:o.id,token:form.token,methodId:form.payment_method_id,type:paymentType,installments,email:labPayerEmail});
       cardResult(result);
      }catch(e){
       unmountCard();cartScreen('result','Pago por verificar',resultMarkup(o,'Consulta el estado','No pudimos confirmar el resultado. No vuelvas a pagar hasta verificarlo.'),'<button class="btn wide" id="cardCheck">Consultar estado</button>');cartError(e.message);
