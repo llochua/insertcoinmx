@@ -15,7 +15,7 @@ create function public.icmx_lab_shop_place_shipping(p_user uuid,p_id uuid,p_meth
 declare o shop_lab.orders; old_claim text; j jsonb;
 begin
  if p_user is null or not exists(select 1 from shop_lab.admins where user_id=p_user) then raise exception 'Acceso LAB requerido' using errcode='42501';end if;
- if p_shipping_cost is null or p_shipping_cost<=0 or p_shipping_cost>10000000 or jsonb_typeof(p_shipping)<>'object' or jsonb_typeof(p_delivery)<>'object' or p_shipping->>'rateId' is null or p_shipping->>'quoteId' is null or p_delivery->>'postalCode' !~ '^[0-9]{5}$' then raise exception 'Cotización inválida';end if;
+ if p_shipping_cost is null or p_shipping_cost<=0 or p_shipping_cost>10000000 or jsonb_typeof(p_shipping) is distinct from 'object' or jsonb_typeof(p_delivery) is distinct from 'object' or p_shipping->>'rateId' is null or p_shipping->>'quoteId' is null or coalesce(p_delivery->>'postalCode','') !~ '^[0-9]{5}$' then raise exception 'Cotización inválida';end if;
  perform shop_lab.lock_inventory();
  select * into o from shop_lab.orders where id=p_id;
  if found then
