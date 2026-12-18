@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17
@@ -53,4 +53,5 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
           python3 -m http.server 8765 > /tmp/shoplab-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/qa/tienda/ > /dev/null && break; sleep 1; done
           node tests/shop-lab-browser.cjs
