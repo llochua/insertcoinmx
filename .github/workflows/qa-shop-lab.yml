@@ -40,6 +40,7 @@ jobs:
       - run: node tests/shop-lab.cjs
       - run: node tests/shop-lab-card-edge.cjs
       - run: node tests/shop-lab-shipping-edge.cjs
+      - run: node tests/shop-lab-guide-edge.cjs
       - name: Disposable Postgres authorization and reservation tests
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
@@ -59,6 +60,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/shop-lab-shipping-postgres.sql
           psql -v ON_ERROR_STOP=1 -f supabase/sql/shop_lab_buyers.sql
           psql -v ON_ERROR_STOP=1 -f tests/shop-lab-buyers-postgres.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/sql/shop_lab_guide.sql
+          psql -v ON_ERROR_STOP=1 -f tests/shop-lab-guide-postgres.sql
       - name: Browser QA on mobile
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1

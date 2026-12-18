@@ -14,10 +14,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   let data=null,status=200;
   if(path.endsWith('/token'))data={access_token:'owner-token',refresh_token:'refresh-token',expires_in:3600};
   else if(path.endsWith('_claim_admin'))data=true;
-  else if(path.endsWith('_admin'))data={products:[product],orders:[]};
+  else if(path.endsWith('_admin'))data={products:[product],orders:order?[order]:[]};
   else if(path.endsWith('_catalog'))data=[product];
-  else if(path.endsWith('/shop-lab-shipping')){const b=req.postDataJSON();assert.equal(req.headers().authorization,album?'Bearer album-token':'Bearer owner-token');if(album)assert.equal(req.headers()['x-icmx-identity'],'album');assert.equal(b.expectedSubtotal,19900);assert.equal(b.delivery.postalCode,'64000');assert.equal(b.delivery.name,'QA sintético');if(b.action==='quote'){quoted++;data={ticket:'SIGNED_QUOTE',rates:[{rateId:'stf',carrier:'Estafeta',service:'Express',cost:16588,days:'2'},{rateId:'dhl',carrier:'DHL',service:'Express',cost:24036,days:'1'}]}}else{assert.equal(b.rateId,'stf');assert.equal(b.ticket,'SIGNED_QUOTE');assert.equal(b.method,'card');assert.equal(b.shippingCost,undefined);order={id:b.requestId,method:'card',status:'pending',subtotal:19900,shippingCost:16588,total:36488,mpState:null,expiresAt:Date.now()+900000};data=order}}
+  else if(path.endsWith('/shop-lab-shipping')){const b=req.postDataJSON();assert.equal(req.headers().authorization,album?'Bearer album-token':'Bearer owner-token');if(album)assert.equal(req.headers()['x-icmx-identity'],'album');assert.equal(b.expectedSubtotal,19900);assert.equal(b.delivery.postalCode,'64000');assert.equal(b.delivery.name,'QA sintético');if(b.action==='quote'){quoted++;data={ticket:'SIGNED_QUOTE',rates:[{rateId:'stf',carrier:'Estafeta',service:'Express',cost:16588,days:'2'},{rateId:'dhl',carrier:'DHL',service:'Express',cost:24036,days:'1'}]}}else{assert.equal(b.rateId,'stf');assert.equal(b.ticket,'SIGNED_QUOTE');assert.equal(b.method,'card');assert.equal(b.shippingCost,undefined);order={id:b.requestId,method:'card',status:'pending',subtotal:19900,shippingCost:16588,total:36488,mpState:null,expiresAt:Date.now()+900000,createdAt:Date.now(),items:[{name:'Bust Fiction',size:'S',qty:1,unitPrice:19900}],shipping:{carrier:'Estafeta',service:'Express'},delivery:b.delivery};data=order}}
   else if(path.endsWith('/shop-lab-card')){const b=req.postDataJSON();assert.equal(b.orderId,order.id);if(b.action==='pay'){pay++;assert.equal(b.amount,undefined);order={...order,status:'confirmed',mpState:'approved',mpOrderId:'ORDTEST123'}}data=order}
+  else if(path.endsWith('/shop-lab-guide')){const b=req.postDataJSON();assert.equal(req.headers().authorization,'Bearer owner-token');assert.equal(b.orderId,order.id);if(b.action==='create'){assert.equal(b.origin.name,'QA Remitente');assert.equal(order.guide,undefined);order.guide={state:'processing',shipment_id:'guide-test'}}else{assert.equal(b.action,'status');order.guide={state:'ready',shipment_id:'guide-test',tracking:'QA123',label_url:'https://example.test/guide.pdf'}}data={guide:order.guide}}
   else{status=404;data={}}
   return route.fulfill({status,headers:cors,contentType:'application/json',body:JSON.stringify(data)});
  });
@@ -36,5 +37,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await fit(),true);await page.setViewportSize({width:320,height:568});assert.equal(await fit(),true);
  await page.locator('#placeTestOrder').click();await page.locator('#mockPay').waitFor();assert.equal(await page.evaluate(()=>window.brickSettings.initialization.amount),364.88);
  await page.locator('#mockPay').click();await page.getByText('Pago de prueba aprobado',{exact:true}).waitFor();assert.equal(pay,1);assert.match(await page.locator('#cartBody').textContent(),/364\.88/);assert.deepEqual(errors,[]);
+ if(!album){
+  await page.goto('http://127.0.0.1:8765/qa/tienda/admin.html');await page.locator('#tabOrders').click();
+  await page.locator('[data-guide-create]').click();await page.locator('#guideDialog').waitFor({state:'visible'});
+  for(const [k,v] of Object.entries({name:'QA Remitente',phone:'4441234567',email:'qa@example.test',street:'Prueba 1',reference:'Prueba'}))await page.locator('#guideForm [name='+k+']').fill(v);
+  await page.locator('#guideSubmit').click();await page.locator('[data-guide-check]').waitFor();assert.equal(await page.locator('[data-guide-create]').count(),0);
+  await page.locator('[data-guide-check]').click();await page.getByText('Rastreo: QA123').waitFor();assert.equal(await page.getByText('Abrir guía PDF').getAttribute('href'),'https://example.test/guide.pdf');assert.equal(await page.locator('[data-guide-create]').count(),0);assert.deepEqual(errors,[]);
+  console.log('PASS: admin guide UI, duplicate blocked, status and PDF, 320px viewport');
+ }
  console.log('PASS: '+(album?'existing album session without second login; ':'')+'mobile delivery form, selection of server rate, complete price summary, card amount, confirmed order (mock backend).');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

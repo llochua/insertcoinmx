@@ -1,0 +1,62 @@
+// LAB only. Paid orders, one creation attempt, only sandbox credentials.
+const base=Deno.env.get('SUPABASE_URL')||'',service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'',sky='https://sb-pro.skydropx.com';
+const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
+const response=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json'}});
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function json(url:string,opt:RequestInit){const r=await fetch(url,{...opt,redirect:'error',signal:AbortSignal.timeout(22000)});let d:any=null;try{d=await r.json()}catch{}return {ok:r.ok,status:r.status,d}}
+const serviceHeaders={apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'};
+async function rpc(user:string,id:string,action:string,data?:any){const r=await json(base+'/rest/v1/rpc/icmx_lab_shop_guide',{method:'POST',headers:serviceHeaders,body:JSON.stringify({p_user:user,p_id:id,p_action:action,p_data:data??null})});if(!r.ok||!r.d)throw Error('Pedido no elegible o acceso no autorizado.');return r.d}
+async function skyHeaders(){const client_id=Deno.env.get('SKYDROPX_CLIENT_ID'),client_secret=Deno.env.get('SKYDROPX_CLIENT_SECRET');if(!client_id||!client_secret)throw Error('Credenciales Skydropx no configuradas.');const t=await json(sky+'/api/v1/oauth/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'client_credentials',client_id,client_secret})});if(!t.ok||typeof t.d?.access_token!=='string')throw Error('Skydropx no autorizó la conexión.');return {Authorization:'Bearer '+t.d.access_token,'Content-Type':'application/json'}}
+const text=(s:any,max:number)=>typeof s==='string'?s.trim().slice(0,max):'';
+function address(x:any,origin:boolean){
+ const name=text(x?.name,100),email=text(x?.email,254),phone=text(x?.phone,30).replace(/[^0-9]/g,'').replace(/^52(?=\d{10}$)/,''),street1=origin?text(x?.street,150):[text(x?.street,100),text(x?.number,30),x?.interior?'Int. '+text(x.interior,30):''].filter(Boolean).join(' '),reference=text(x?.reference,origin?30:40);
+ if(!name||name.length>30||!/^\S+@\S+\.\S+$/.test(email)||!/^\d{10}$/.test(phone)||!street1||(origin&&!reference))throw Error(origin?'Completa los datos del remitente (nombre máximo 30 caracteres y teléfono a 10 dígitos).':'Los datos del destinatario requieren revisión (nombre máximo 30 caracteres y teléfono a 10 dígitos).');
+ return {name,company:origin?'Insert Coin MX':name,email,phone,street1,reference};
+}
+const cents=(v:any)=>typeof v==='string'&&/^\d+(?:\.\d{1,2})?$/.test(v)?Math.round(Number(v)*100):null;
+function labelInfo(d:any,expected:string|null=null){
+ const item=d?.data;if(!uuid.test(item?.id||'')||(expected&&item.id!==expected))return null;
+ const a=item.attributes??{},ids=new Set((item.relationships?.packages?.data??[]).map((x:any)=>x.id));
+ const pkg=(Array.isArray(d.included)?d.included:[]).filter((x:any)=>ids.has(x.id)).map((x:any)=>x.attributes??{}).find((x:any)=>x.label_url||x.tracking_number)??{};
+ let label_url:string|null=null;
+ try{const url=new URL(pkg.label_url||a.label_url||'');if(url.protocol==='https:'&&!url.username&&!url.password&&url.href.length<=4096)label_url=url.href}catch{}
+ const tracking=text(pkg.tracking_number||a.master_tracking_number||a.tracking_number,120)||null;
+ return {state:label_url&&tracking?'ready':'processing',shipment_id:item.id,tracking,label_url,provider_status:text(a.workflow_status||a.status||'processing',100)};
+}
+const safeError=(e:any)=>e instanceof Error&&/^(Completa los datos|Los datos del destinatario|Credenciales Skydropx|Skydropx no autorizó|Pedido no elegible|Cotización vencida o modificada|No encontramos el empaque)/.test(e.message)?e.message:'No fue posible consultar o crear la guía.';
+Deno.serve(async(req:Request)=>{
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+ if(req.method!=='POST'||base!=='https://ncsloozpsjhflujpwqoi.supabase.co'||!service)return response({message:'Función LAB no disponible.'},403);
+ const auth=req.headers.get('Authorization')||'';if(!/^Bearer [\w.-]+$/.test(auth))return response({message:'Inicia sesión en el administrador.'},401);
+ let uid='',id='',claimed=false;
+ try{
+  const u=await json(base+'/auth/v1/user',{headers:{apikey:service,Authorization:auth}});if(!u.ok||!uuid.test(u.d?.id||'')||!u.d?.email_confirmed_at||u.d?.is_anonymous===true)return response({message:'Sesión inválida.'},401);
+  uid=u.d.id;const a=await json(base+'/rest/v1/rpc/icmx_lab_shop_admin',{method:'POST',headers:{apikey:service,Authorization:auth,'Content-Type':'application/json'},body:'{}'});if(!a.ok)return response({message:'Acceso de administrador requerido.'},403);
+  const raw=await req.text();if(raw.length>5000)return response({message:'Solicitud inválida.'},400);const b=JSON.parse(raw);id=b.orderId;
+  if(!uuid.test(id||'')||!['create','status'].includes(b.action))return response({message:'Solicitud inválida.'},400);
+  const row=await rpc(uid,id,'read'),o=row.order,g=row.guide;
+  if(b.action==='status'){
+   if(!g?.shipment_id||g.state==='ready')return response({guide:g});
+   const h=await skyHeaders(),r=await json(sky+'/api/v1/shipments/'+g.shipment_id,{headers:h});if(!r.ok)return response({message:'Skydropx no pudo consultar el envío.'},502);
+   const info=labelInfo(r.d,g.shipment_id);if(!info)return response({message:'No se pudo identificar el envío.'},502);
+   return response({guide:(await rpc(uid,id,'finish',info)).guide});
+  }
+  if(g||o.status!=='confirmed')return response({guide:g,message:'Ya existe un intento para este pedido.'},409);
+  const from=address(b.origin,true),to=address(o.delivery,false);const rateId=o.shipping?.rateId,quoteId=o.shipping?.quoteId;
+  if(!uuid.test(rateId||'')||!uuid.test(quoteId||''))return response({message:'Cotización inválida.'},409);
+  const h=await skyHeaders(),q=await json(sky+'/api/v1/quotations/'+quoteId,{headers:h});
+  if(!q.ok||q.d?.id!==quoteId||!q.d?.rates?.some((r:any)=>r.id===rateId&&r.success===true&&r.currency_code==='MXN'&&cents(r.total)===o.shippingCost))throw Error('Cotización vencida o modificada. Comprueba la tarifa en Skydropx antes de generar la guía.');
+  // Use the provider's actual packaging code, not a guessed fiscal code.
+  const pk=await json(sky+'/api/v1/shipments/packagings?per_page=20',{headers:h});
+  const envelope=(Array.isArray(pk.d?.data)?pk.d.data:[]).find((x:any)=>typeof x.code==='string'&&/^(sobre|envelope)(\b|$)/i.test(String(x.name||'')));
+  if(!pk.ok||!envelope)throw Error('No encontramos el empaque sobre en el catálogo de Skydropx. Revisa el tipo de paquete antes de generar.');
+  const r=await rpc(uid,id,'begin');if(!r.canCreate)return response({guide:r.guide,message:'Ya existe un intento.'},409);
+  claimed=true;
+  // Shipment uses the saved rate exclusively; door-to-door, one quoted package.
+  const payload={shipment:{rate_id:rateId,unique_shipment:true,printing_format:'standard',address_from:from,address_to:to,packages:[{package_number:'1',package_protected:false,consignment_note:'53103000',package_type:envelope.code}]}};
+  const result=await json(sky+'/api/v1/shipments/',{method:'POST',headers:h,body:JSON.stringify(payload)});
+  const info=result.ok?labelInfo(result.d):null;
+  if(!info){const saved=await rpc(uid,id,'finish',{state:'review',provider_status:'http_'+result.status});return response({guide:saved.guide,message:'Skydropx no confirmó la guía. Revisa el envío en su panel; no se volverá a enviar la solicitud automáticamente.'});}
+  const saved=await rpc(uid,id,'finish',info);return response({guide:saved.guide});
+ }catch(e){if(claimed){try{await rpc(uid,id,'finish',{state:'review',provider_status:'unconfirmed'})}catch{}return response({message:'Envío sin confirmar. Revisa Skydropx antes de volver a actuar.'},502)}return response({message:safeError(e)},400)}
+});

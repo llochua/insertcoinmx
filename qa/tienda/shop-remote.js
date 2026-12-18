@@ -130,6 +130,7 @@
   quoteShipping:async(x)=>{const a=await checkoutAuth();return api('/functions/v1/shop-lab-shipping',{...x,action:'quote'},a.token,'POST',a.source)},
   placeShipping:async(x)=>{const a=await checkoutAuth();const r=await api('/functions/v1/shop-lab-shipping',{...x,action:'place'},a.token,'POST',a.source);channel?.postMessage('change');emit();return r},
   place:x=>mutate('place',{request_id:x.requestId,p_method:x.method,p_items:x.items,expected_subtotal:x.expectedSubtotal}),
+  guide:async(args)=>{const t=await token();return api('/functions/v1/shop-lab-guide',args,t)},
   card:async(args)=>{const a=await checkoutAuth();const r=await api('/functions/v1/shop-lab-card',args,a.token,'POST',a.source);channel?.postMessage('change');emit();return r},
   saveProduct:x=>mutate('save',{p_id:x.id,p_price:x.price,p_active:x.active,p_on_hand:x.onHand,p_offer_price:x.offerPrice??null}),
   transition:(id,status)=>mutate('transition',{p_id:id,p_status:status}),
