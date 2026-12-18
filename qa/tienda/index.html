@@ -206,8 +206,8 @@ function renderDetail(){if(!detail)return;const p=detail;const max=selected?stoc
 function showToast(s){clearTimeout(toastTimer);$('toast').textContent=s;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,2500)}
 function addCart(){if(!detail||!selected||qty>stockLeft(detail,selected))return;const key=detail.id+'|'+selected;cart[key]=(cart[key]||0)+qty;updateCart();$('detailDialog').close();showToast(detail.name+' agregada al carrito')}
 function emptyCart(){return '<div class="cart-empty"><svg class="ico" viewBox="0 0 24 24"><path d="M3 3h2l2.3 12h11.8L22 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/></svg><h3>Tu carrito está vacío</h3><p>Encuentra una playera que te guste.</p></div>'}
-function renderCart(){checkout=false;$('cartTitle').textContent='Tu carrito';const items=cartItems();$('cartBody').innerHTML=items.length?items.map(({p,size,n,key})=>'<div class="cart-row">'+photo(p,true)+'<div><h3>'+safe(p.name)+'</h3><div class="meta">Talla '+size+' · '+money(salePrice(p))+' por pieza</div><strong>'+money(n*salePrice(p))+'</strong><div class="cart-actions"><div class="counter"><button data-cart-act="minus" data-key="'+key+'" aria-label="Disminuir '+safe(p.name)+'" '+(n<=1?'disabled':'')+'>−</button><span>'+n+'</span><button data-cart-act="plus" data-key="'+key+'" aria-label="Aumentar '+safe(p.name)+'" '+(n>=p.stock[size]?'disabled':'')+'>+</button></div><button class="remove" data-cart-act="remove" data-key="'+key+'">Quitar</button></div></div></div>').join(''):emptyCart();$('cartFoot').innerHTML=items.length?'<div class="subtotal"><span>Subtotal</span><strong>'+money(subtotal())+' MXN</strong></div><p class="caption">El envío se calculará antes de confirmar el pedido.</p><button class="btn wide" id="continueCheckout">Continuar</button><button class="btn outline wide" data-close="cartDialog">Seguir comprando</button>':'<button class="btn wide" data-close="cartDialog">Ver playeras</button>'}
-function renderCheckout(){checkout=true;$('cartTitle').textContent='Continuar compra';$('cartBody').innerHTML='<div class="checkout"><button class="btn outline" id="backCart">← Tu carrito</button><h3 style="margin-top:20px">Envío</h3><p class="caption">Cotización de Skydropx pendiente de integrar.</p><label class="field">Código postal de prueba<input inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="00000" aria-label="Código postal de prueba" id="zip"></label><div class="notice">Este es un flujo de prueba. No capturamos datos personales ni calculamos una tarifa de paquetería real.</div><h3 style="margin-top:24px">Método de pago</h3><label class="payment"><input type="radio" name="pay" value="card" checked><span>Tarjeta de crédito o débito<small>Mercado Pago</small></span></label><label class="payment"><input type="radio" name="pay" value="transfer"><span>Transferencia bancaria<small>Validación manual del pago</small></span></label><label class="payment"><input type="radio" name="pay" value="deposit"><span>Depósito bancario<small>Validación manual del pago</small></span></label></div>';$('cartFoot').innerHTML='<div class="subtotal"><span>Subtotal de playeras</span><strong>'+money(subtotal())+' MXN</strong></div><p class="caption">Envío por determinar. Precio provisional.</p><button class="btn wide" id="placeTestOrder">Crear pedido de prueba</button><div class="notice" id="checkoutStatus"><strong>LAB</strong> · No se realiza ningún cobro ni se genera una guía.</div>'}
+function renderCart(){unmountCard();checkout=false;$('cartTitle').textContent='Tu carrito';const items=cartItems();$('cartBody').innerHTML=items.length?items.map(({p,size,n,key})=>'<div class="cart-row">'+photo(p,true)+'<div><h3>'+safe(p.name)+'</h3><div class="meta">Talla '+size+' · '+money(salePrice(p))+' por pieza</div><strong>'+money(n*salePrice(p))+'</strong><div class="cart-actions"><div class="counter"><button data-cart-act="minus" data-key="'+key+'" aria-label="Disminuir '+safe(p.name)+'" '+(n<=1?'disabled':'')+'>−</button><span>'+n+'</span><button data-cart-act="plus" data-key="'+key+'" aria-label="Aumentar '+safe(p.name)+'" '+(n>=p.stock[size]?'disabled':'')+'>+</button></div><button class="remove" data-cart-act="remove" data-key="'+key+'">Quitar</button></div></div></div>').join(''):emptyCart();$('cartFoot').innerHTML=items.length?'<div class="subtotal"><span>Subtotal</span><strong>'+money(subtotal())+' MXN</strong></div><p class="caption">El envío se calculará antes de confirmar el pedido.</p><button class="btn wide" id="continueCheckout">Continuar</button><button class="btn outline wide" data-close="cartDialog">Seguir comprando</button>':'<button class="btn wide" data-close="cartDialog">Ver playeras</button>'}
+function renderCheckout(){unmountCard();checkout=true;$('cartTitle').textContent='Continuar compra';$('cartBody').innerHTML='<div class="checkout"><button class="btn outline" id="backCart">← Tu carrito</button><h3 style="margin-top:20px">Envío</h3><p class="caption">Cotización de Skydropx pendiente de integrar.</p><label class="field">Código postal de prueba<input inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="00000" aria-label="Código postal de prueba" id="zip"></label><div class="notice">Este es un flujo de prueba. No capturamos datos personales ni calculamos una tarifa de paquetería real.</div><h3 style="margin-top:24px">Método de pago</h3><label class="payment"><input type="radio" name="pay" value="card" checked><span>Tarjeta de crédito o débito<small>Mercado Pago</small></span></label><label class="payment"><input type="radio" name="pay" value="transfer"><span>Transferencia bancaria<small>Validación manual del pago</small></span></label><label class="payment"><input type="radio" name="pay" value="deposit"><span>Depósito bancario<small>Validación manual del pago</small></span></label></div>';$('cartFoot').innerHTML='<div class="subtotal"><span>Subtotal de playeras</span><strong>'+money(subtotal())+' MXN</strong></div><p class="caption">Envío por determinar. Precio provisional.</p><button class="btn wide" id="placeTestOrder">Continuar con el pedido</button><div class="notice" id="checkoutStatus"><strong>LAB</strong> · No se realiza ningún cobro ni se genera una guía.</div>'}
 let placing=false,requestId=null,requestSignature='';
 async function refreshCatalog(){
   const before=JSON.stringify(cartItems().map(x=>[x.key,x.n,salePrice(x.p)]));
@@ -228,26 +228,27 @@ async function refreshCatalog(){
 async function placeTestOrder(){
   if(placing||!cartItems().length)return;
   const method=document.querySelector('input[name="pay"]:checked')?.value;
-  if(ShopStore.mode==='remote'&&!ShopStore.hasSession()){showToast('Para probar pedidos, inicia sesión en Administrador.');return}
+  if(ShopStore.mode==='remote'&&!ShopStore.hasSession()){renderCheckoutLogin();return}
   const input={method,items:cartItems().map(x=>({id:x.p.id,size:x.size,qty:x.n})),expectedSubtotal:subtotal()};
   const signature=JSON.stringify(input);
   if(signature!==requestSignature){requestSignature=signature;requestId=crypto.randomUUID()}
   const btn=$('placeTestOrder');placing=true;btn.disabled=true;btn.textContent='Guardando…';
   try{
     const o=await ShopStore.place({...input,requestId});
-    cart={};requestId=null;requestSignature='';placing=false;await refreshCatalog();
+    cart={};requestId=null;requestSignature='';placing=false;updateCart();await refreshCatalog().catch(()=>{});
+    if(method==='card'&&ShopStore.mode==='remote'&&ShopConfig.mpPublicKey){await renderCardPayment(o);return}
     checkout=true;$('cartTitle').textContent='Pedido de prueba creado';
     $('cartBody').innerHTML='<div class="checkout"><h3>Pedido '+safe(o.id.slice(0,8).toUpperCase())+'</h3><p>Las piezas quedaron reservadas en el inventario de LAB.</p><div class="notice">Sin cobro ni envío real. Puedes confirmar o cancelar la reserva desde el administrador.</div><p class="caption">Reserva hasta: '+safe(new Date(o.expiresAt).toLocaleString('es-MX'))+'</p></div>';
     $('cartFoot').innerHTML='<div class="subtotal"><span>Subtotal de prueba</span><strong>'+money(o.subtotal)+' MXN</strong></div><button class="btn wide" data-close="cartDialog">Seguir comprando</button>';
   }catch(e){placing=false;await refreshCatalog().catch(()=>{});renderCart();showToast(e.message||'No fue posible guardar el pedido.')}
 }
-function openCart(){renderCart();$('cartDialog').showModal()}
+function openCart(){if(activeCardOrder&&ShopStore.hasSession()){renderCardPayment(activeCardOrder);$('cartDialog').showModal();return}renderCart();$('cartDialog').showModal()}
 document.addEventListener('click',e=>{
 const btn=e.target.closest('button');if(!btn)return;
 if(btn.dataset.filter){filter=btn.dataset.filter;document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));renderProducts();return}
 if(btn.id==='clearFilters'){filter='all';query='';$('search').value='';document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));renderProducts();return}
 if(btn.dataset.product){openDetail(btn.dataset.product);return}
-if(btn.dataset.close){$(btn.dataset.close).close();return}
+if(btn.dataset.close){if(cardBusy&&btn.dataset.close==='cartDialog')return;$(btn.dataset.close).close();return}
 if(btn.dataset.size){selected=btn.dataset.size;qty=1;renderDetail();return}
 if(btn.dataset.detailAct){qty+=btn.dataset.detailAct==='plus'?1:-1;renderDetail();return}
 if(btn.id==='addCart'||btn.id==='addCartMobile'){addCart();return}
@@ -256,7 +257,77 @@ if(btn.dataset.cartAct){const key=btn.dataset.key;const [id,s]=key.split('|');co
 if(btn.id==='continueCheckout')renderCheckout();
 if(btn.id==='backCart')renderCart();
 if(btn.id==='placeTestOrder')placeTestOrder();
+if(btn.id==='cardCheck'&&activeCardOrder)checkCardResult(activeCardOrder);
+if(btn.id==='cardFinish'){activeCardOrder=null;rememberCard(null);renderCart();$('cartDialog').close()}
+if(btn.id==='cardLater')$('cartDialog').close();
 });
+let cardController=null,cardBusy=false,cardGeneration=0,activeCardOrder=null,sdkPromise=null;
+const pendingKey='icmx.shop.lab.pendingCard';
+try{activeCardOrder=JSON.parse(sessionStorage.getItem(pendingKey)||'null')}catch{}
+function rememberCard(o){try{if(o)sessionStorage.setItem(pendingKey,JSON.stringify(o));else sessionStorage.removeItem(pendingKey)}catch{}}
+function unmountCard(){cardGeneration++;if(cardController){try{cardController.unmount()}catch{}cardController=null}}
+$('cartDialog').addEventListener('close',unmountCard);
+$('cartDialog').addEventListener('cancel',e=>{if(cardBusy)e.preventDefault()});
+function renderCheckoutLogin(){
+ $('checkoutStatus').innerHTML='<form id="checkoutLogin"><strong>Acceso de prueba</strong><p class="caption">Inicia sesión con tu cuenta de administrador para probar el pedido.</p><label class="field">Correo<input name="email" type="email" autocomplete="username" required></label><label class="field">Contraseña<input name="password" type="password" autocomplete="current-password" required></label><button class="btn wide" type="submit">Iniciar sesión</button><p id="loginMessage" class="caption" role="status"></p></form>';
+ $('checkoutLogin').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;try{await ShopStore.signIn(f.email.value,f.password.value);f.password.value='';await placeTestOrder()}catch(err){$('loginMessage').textContent=err.message;b.disabled=false}});
+}
+function loadMP(){
+ if(window.MercadoPago)return Promise.resolve();
+ if(!sdkPromise)sdkPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://sdk.mercadopago.com/js/v2';s.onload=resolve;s.onerror=()=>{sdkPromise=null;s.remove();reject(new Error('No se pudo cargar Mercado Pago.'))};document.head.appendChild(s);});
+ return sdkPromise;
+}
+function cardResult(o){
+ unmountCard();activeCardOrder={...activeCardOrder,...o};rememberCard(activeCardOrder);
+ const approved=o.mpState==='approved'&&['confirmed','shipped'].includes(o.status),rejected=o.mpState==='rejected',done=approved||rejected||['expired','cancelled'].includes(o.status);
+ $('cartTitle').textContent=approved?'Pago de prueba aprobado':rejected?'Pago de prueba rechazado':done?'Reserva terminada':'Pago por verificar';
+ $('cartBody').innerHTML='<div class="checkout"><h3>Pedido '+safe(o.id.slice(0,8).toUpperCase())+'</h3><p>'+ (approved?'Mercado Pago confirmó la aprobación. El inventario de LAB se actualizó.':rejected?'Mercado Pago rechazó la prueba. Se liberó la reserva.':done?'La reserva ya no está activa.':'El resultado aún no está confirmado. Conservamos la reserva para evitar duplicados.')+'</p><p class="caption">Sin cobro real · '+money(o.subtotal)+' MXN</p>'+(o.mpOrderId?'<p class="caption">Referencia: '+safe(o.mpOrderId)+'</p>':'')+'</div>';
+ $('cartFoot').innerHTML=done?'<button class="btn wide" id="cardFinish">Seguir comprando</button>':'<button class="btn wide" id="cardCheck">Consultar estado</button><button class="btn outline wide" id="cardLater">Cerrar por ahora</button>';
+ if(done){activeCardOrder=null;rememberCard(null)}
+ refreshCatalog().catch(()=>{});
+}
+async function checkCardResult(o){
+ if(cardBusy)return;cardBusy=true;const b=$('cardCheck');if(b)b.disabled=true;
+ try{const r=await ShopStore.card({action:'status',orderId:o.id});if(r.status==='pending'&&!r.mpState){activeCardOrder={...o,...r};await renderCardPayment(activeCardOrder,true)}else cardResult(r)}
+ catch(e){showToast(e.message)}finally{cardBusy=false;if(b)b.disabled=false}
+}
+async function renderCardPayment(o,known=false){
+ unmountCard();activeCardOrder=o;rememberCard(o);checkout=true;
+ if(!known){
+   try{const state=await ShopStore.card({action:'status',orderId:o.id});if(state.mpState||state.status!=='pending'){cardResult(state);return}}catch(e){$('cartTitle').textContent='Pago de prueba';$('cartBody').innerHTML='<p>No pudimos verificar la reserva. Consulta el estado antes de pagar.</p>';$('cartFoot').innerHTML='<button class="btn wide" id="cardCheck">Consultar estado</button>';return}
+ }
+ const generation=cardGeneration;
+ $('cartTitle').textContent='Tarjeta de prueba';
+ $('cartBody').innerHTML='<div class="checkout"><div class="notice"><strong>LAB · No uses tarjetas reales.</strong><p>Usa los datos de prueba que muestra tu panel de Mercado Pago.</p></div><p class="caption" id="mpLoading" role="status">Cargando formulario seguro…</p><div id="cardPaymentBrick_container"></div></div>';
+ $('cartFoot').innerHTML='<div class="subtotal"><span>Total de prueba (sin envío)</span><strong>'+money(o.subtotal)+' MXN</strong></div><button class="btn outline wide" id="cardLater">Cerrar por ahora</button>';
+ try{
+  await loadMP();if(generation!==cardGeneration)return;
+  const mercadopago=new window.MercadoPago(ShopConfig.mpPublicKey,{locale:'es-MX'});
+  const controller=await mercadopago.bricks().create('cardPayment','cardPaymentBrick_container',{
+   initialization:{amount:o.subtotal/100},
+   customization:{paymentMethods:{maxInstallments:1}},
+   callbacks:{
+    onReady:()=>{if($('mpLoading'))$('mpLoading').hidden=true},
+    onError:()=>{if($('mpLoading')){$('mpLoading').hidden=false;$('mpLoading').textContent='No se pudo cargar el formulario. Revisa tu conexión o vuelve a abrir el carrito.'}},
+    onSubmit:async(form,extra)=>{
+     if(cardBusy)return Promise.reject(new Error('Pago en curso'));
+     // Only the official demo card BIN/last-four pairs in this LAB.
+     const prefix=String(extra?.bin||'').slice(0,6),last=String(extra?.lastFourDigits||'');
+     if(!['547492|0366','557905|2647'].includes(prefix+'|'+last)){showToast('Usa la Mastercard de prueba del panel de Mercado Pago.');throw new Error('Solo tarjetas de prueba')}
+     cardBusy=true;const later=$('cardLater');if(later)later.disabled=true;
+     try{
+      const result=await ShopStore.card({action:'pay',orderId:o.id,token:form.token,methodId:form.payment_method_id,type:extra.paymentTypeId,installments:Number(form.installments),email:form.payer?.email});
+      cardResult(result);
+     }catch(e){
+      unmountCard();$('cartBody').innerHTML='<p>No pudimos confirmar el resultado. No vuelvas a pagar hasta consultar el estado.</p>';
+      $('cartFoot').innerHTML='<button class="btn wide" id="cardCheck">Consultar estado</button>';showToast(e.message);
+     }finally{cardBusy=false}
+    }
+   }
+  });
+  if(generation!==cardGeneration)controller.unmount();else cardController=controller;
+ }catch(e){if($('mpLoading')){$('mpLoading').hidden=false;$('mpLoading').textContent='No se pudo iniciar Mercado Pago. Cierra y vuelve a abrir el carrito.'}}
+}
 $('search').addEventListener('input',e=>{query=e.target.value;renderProducts()});
 $('brand').src=asset('brand.webp');
 ShopStore.subscribe(()=>refreshCatalog().catch(e=>showToast(e.message)));
