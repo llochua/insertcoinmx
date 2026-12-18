@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  for(const [k,v] of Object.entries(address))await page.locator('#deliveryForm [name='+k+']').fill(v);
  await page.locator('#quoteShipping').click();await page.locator('[name=shipRate]').first().waitFor();assert.equal(quoted,1);assert.equal(await page.locator('#confirmShipping').isEnabled(),false);
  await page.locator('[name=shipRate][value=stf]').check();await page.locator('#confirmShipping').click();await page.locator('#placeTestOrder').waitFor();
- const text=await page.locator('#cartFoot').textContent();assert.match(text,/199\.00/);assert.match(text,/165\.88/);assert.match(text,/364\.88/);
+ const text=await page.locator('#cartFoot').textContent();assert.match(text,/199(?:\.00)? MXN/);assert.match(text,/165\.88/);assert.match(text,/364\.88/);
  const fit=()=>page.evaluate(()=>{const d=document.querySelector('#cartDialog'),b=d.querySelector('#cartBody').getBoundingClientRect(),f=d.querySelector('#cartFoot').getBoundingClientRect();return b.bottom<=f.top+1&&d.scrollWidth<=d.clientWidth+1});
  assert.equal(await fit(),true);await page.setViewportSize({width:320,height:568});assert.equal(await fit(),true);
  await page.locator('#placeTestOrder').click();await page.locator('#mockPay').waitFor();assert.equal(await page.evaluate(()=>window.brickSettings.initialization.amount),364.88);
