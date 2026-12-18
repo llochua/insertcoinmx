@@ -1,5 +1,6 @@
+const albumBase='https://ynugqxbtszhsupadqdkz.supabase.co', albumKey='sb_publishable_3wyMm9dwLqSb9GiYTh245Q_9TukyCLK';
 // Dedicated LAB only. Card data is tokenized by Mercado Pago.js; never log request or provider payload.
-const cors = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
+const cors = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-icmx-identity','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
 const response = (body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
 const base=Deno.env.get('SUPABASE_URL')||'';
 const service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
@@ -12,8 +13,8 @@ async function jsonFetch(url:string,options:RequestInit){
  let data:Obj|null=null;try{data=await r.json()}catch{}
  return {ok:r.ok,status:r.status,data};
 }
-async function rpc(uid:string,id:string,action:string,outcome:string|null=null,remote:string|null=null){
- const r=await jsonFetch(base+'/rest/v1/rpc/icmx_lab_shop_mp',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_user:uid,p_id:id,p_action:action,p_outcome:outcome,p_remote_id:remote})});
+async function rpc(uid:string,id:string,action:string,outcome:string|null=null,remote:string|null=null,source='lab'){
+ const r=await jsonFetch(base+'/rest/v1/rpc/'+(source==='album'?'icmx_lab_shop_buyer_mp':'icmx_lab_shop_mp'),{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_user:uid,p_id:id,p_action:action,p_outcome:outcome,p_remote_id:remote})});
  if(!r.ok||!r.data)throw new Error('RPC');
  return r.data;
 }
@@ -33,13 +34,14 @@ Deno.serve(async(req:Request)=>{
  const auth=req.headers.get('Authorization')||'';
  if(!/^Bearer [\w.-]+$/.test(auth))return response({message:'Inicia sesión en LAB'},401);
  try{
-  const user=await jsonFetch(base+'/auth/v1/user',{headers:{apikey:service,Authorization:auth}});
-  if(!user.ok||!user.data?.id||!uuid.test(user.data.id)||!user.data.email_confirmed_at)return response({message:'Sesión inválida'},401);
+  const source=req.headers.get('x-icmx-identity')==='album'?'album':'lab';
+  const user=await jsonFetch((source==='album'?albumBase:base)+'/auth/v1/user',{headers:{apikey:source==='album'?albumKey:service,Authorization:auth}});
+  if(!user.ok||!user.data?.id||!uuid.test(user.data.id)||!user.data.email_confirmed_at||user.data.is_anonymous===true||(source==='album'&&user.data.user_metadata?.icmx_guest_upgrade===true&&user.data.user_metadata?.icmx_guest_password_set!==true))return response({message:'Sesión inválida'},401);
   const uid=user.data.id;
   const raw=await req.text();if(raw.length>6000)return response({message:'Solicitud inválida'},400);
   let b:Obj;try{b=JSON.parse(raw)}catch{return response({message:'Solicitud inválida'},400)}
   if(!b||!uuid.test(b.orderId||'')||!['pay','status'].includes(b.action))return response({message:'Solicitud inválida'},400);
-  let o:Obj;try{o=await rpc(uid,b.orderId,'status')}catch{return response({message:'Pedido de tarjeta de LAB no disponible'},403)}
+  let o:Obj;try{o=await rpc(uid,b.orderId,'status',null,null,source)}catch{return response({message:'Pedido de tarjeta de LAB no disponible'},403)}
   const publicOrder=(order:Obj)=>({id:order.id,status:order.status,mpState:order.mpState,mpOrderId:order.mpOrderId,subtotal:order.subtotal,shippingCost:order.shippingCost??0,total:order.total??order.subtotal});
   if(o.status!=='pending')return response(publicOrder(o));
   if(b.action==='pay'&&!o.mpState){
@@ -48,14 +50,14 @@ Deno.serve(async(req:Request)=>{
    // Refuse all payments if this LAB credential no longer belongs to a Mexican test account.
    const account=await jsonFetch('https://api.mercadolibre.com/users/me',{headers:mpHeaders()});
    if(!account.ok||account.data?.site_id!=='MLM'||!Array.isArray(account.data?.tags)||!account.data.tags.includes('test_user'))return response({message:'Mercado Pago no está configurado como cuenta de prueba mexicana. No se envió ningún pago.'},503);
-   o=await rpc(uid,b.orderId,'start');
+   o=await rpc(uid,b.orderId,'start',null,null,source);
    if(o.canSubmit){
     const amount=((o.total??o.subtotal)/100).toFixed(2);
     try{
      const result=await jsonFetch('https://api.mercadopago.com/v1/orders',{method:'POST',headers:{...mpHeaders(),'X-Idempotency-Key':o.id},body:JSON.stringify({type:'online',processing_mode:'automatic',external_reference:o.id,total_amount:amount,payer:{email:b.email},transactions:{payments:[{amount,payment_method:{id:b.methodId,type:b.type,token:b.token,installments:1}}]}})});
-     if(result.ok&&result.data){const c=classify(result.data,o);o=await rpc(uid,o.id,'result',c.outcome,c.id)}
-     else{o=await rpc(uid,o.id,'result','review')}
-    }catch{try{o=await rpc(uid,o.id,'result','review')}catch{}}
+     if(result.ok&&result.data){const c=classify(result.data,o);o=await rpc(uid,o.id,'result',c.outcome,c.id,source)}
+     else{o=await rpc(uid,o.id,'result','review',null,source)}
+    }catch{try{o=await rpc(uid,o.id,'result','review',null,source)}catch{}}
     return response(publicOrder(o));
    }
   }
@@ -75,7 +77,7 @@ Deno.serve(async(req:Request)=>{
     }
     if(id&&remoteId.test(id)){
      const found=await jsonFetch('https://api.mercadopago.com/v1/orders/'+encodeURIComponent(id),{headers:mpHeaders()});
-     if(found.ok&&found.data){const c=classify(found.data,o);o=await rpc(uid,o.id,'result',c.outcome,c.id)}
+     if(found.ok&&found.data){const c=classify(found.data,o);o=await rpc(uid,o.id,'result',c.outcome,c.id,source)}
     }
    }catch{/* Keep reservation and show unresolved state. */}
   }
