@@ -421,6 +421,7 @@ const mpErrorLabels={
  get_card_bin_payment_methods_failed:'No se pudo identificar la tarjeta.',
  get_card_issuers_failed:'No se pudieron consultar los bancos emisores.',
  get_payment_installments_failed:'No se pudo consultar el pago en una exhibición.',
+ missing_payment_information:'Mercado Pago no pudo determinar el banco o el pago en una exhibición.',
  get_identification_types_failed:'No se pudieron consultar los datos requeridos.',
  incorrect_initialization:'No se pudo iniciar el formulario de pago.'
 };
@@ -452,7 +453,7 @@ async function renderCardPayment(o,known=false){
    customization:{paymentMethods:{types:{excluded:['prepaid_card']},minInstallments:1,maxInstallments:1}},
    callbacks:{
     onReady:()=>{if(generation!==cardGeneration)return;ready=true;if($('mpLoading'))$('mpLoading').hidden=true},
-    onError:(e)=>{if(cardBusy)return;const code=typeof e?.cause==='string'?e.cause:'';brickProblem(code,generation,e?.type==='critical'||code==='fields_setup_failed'||(!ready&&code==='incorrect_initialization'))},
+    onError:(e)=>{if(cardBusy)return;const code=[e?.cause,e?.cause?.code,e?.code].find(x=>typeof x==='string'&&Object.hasOwn(mpErrorLabels,x))||'';brickProblem(code,generation,e?.type==='critical'||code==='fields_setup_failed'||(!ready&&code==='incorrect_initialization'))},
     onSubmit:async(form,extra)=>{
      if(cardBusy||generation!==cardGeneration||!$('cartDialog').open)return Promise.reject(new Error('Pago no disponible'));
      // Only the official demo card BIN/last-four pairs in this LAB.
