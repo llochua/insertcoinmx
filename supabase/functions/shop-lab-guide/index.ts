@@ -23,7 +23,7 @@ function labelInfo(d:any,expected:string|null=null){
  const tracking=text(pkg.tracking_number||a.master_tracking_number||a.tracking_number,120)||null;
  return {state:label_url&&tracking?'ready':'processing',shipment_id:item.id,tracking,label_url,provider_status:text(a.workflow_status||a.status||'processing',100)};
 }
-const safeError=(e:any)=>e instanceof Error&&/^(Completa los datos|Los datos del destinatario|Credenciales Skydropx|Skydropx no autorizó|Pedido no elegible|Cotización vencida o modificada|No encontramos el empaque)/.test(e.message)?e.message:'No fue posible consultar o crear la guía.';
+const safeError=(e:any)=>e instanceof Error&&/^(Completa los datos|Los datos del destinatario|Credenciales Skydropx|Skydropx no autorizó|Pedido no elegible|Cotización vencida o modificada|Skydropx no devolvió el código)/.test(e.message)?e.message:'No fue posible consultar o crear la guía.';
 Deno.serve(async(req:Request)=>{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  if(req.method!=='POST'||base!=='https://ncsloozpsjhflujpwqoi.supabase.co'||!service)return response({message:'Función LAB no disponible.'},403);
@@ -46,14 +46,17 @@ Deno.serve(async(req:Request)=>{
   if(!uuid.test(rateId||'')||!uuid.test(quoteId||''))return response({message:'Cotización inválida.'},409);
   const h=await skyHeaders(),q=await json(sky+'/api/v1/quotations/'+quoteId,{headers:h});
   if(!q.ok||q.d?.id!==quoteId||!q.d?.rates?.some((r:any)=>r.id===rateId&&r.success===true&&r.currency_code==='MXN'&&cents(r.total)===o.shippingCost))throw Error('Cotización vencida o modificada. Comprueba la tarifa en Skydropx antes de generar la guía.');
-  // Use the provider's actual packaging code, not a guessed fiscal code.
+  // Sandbox: catalog code 5H4 (film plastic bag), validated in the real provider catalog.
+  // Confirm the actual mailer material before enabling production.
+  await new Promise(r=>setTimeout(r,600));
   const pk=await json(sky+'/api/v1/shipments/packagings?per_page=20',{headers:h});
-  const envelope=(Array.isArray(pk.d?.data)?pk.d.data:[]).find((x:any)=>typeof x.code==='string'&&/^(sobre|envelope)(\b|$)/i.test(String(x.name||'')));
-  if(!pk.ok||!envelope)throw Error('No encontramos el empaque sobre en el catálogo de Skydropx. Revisa el tipo de paquete antes de generar.');
+  const envelope=(Array.isArray(pk.d?.data)?pk.d.data:[]).find((x:any)=>x?.code==='5H4');
+  if(!pk.ok||!envelope)throw Error('Skydropx no devolvió el código de embalaje 5H4. Revisa la disponibilidad antes de generar.');
   const r=await rpc(uid,id,'begin');if(!r.canCreate)return response({guide:r.guide,message:'Ya existe un intento.'},409);
   claimed=true;
   // Shipment uses the saved rate exclusively; door-to-door, one quoted package.
   const payload={shipment:{rate_id:rateId,unique_shipment:true,printing_format:'standard',address_from:from,address_to:to,packages:[{package_number:'1',package_protected:false,consignment_note:'53103000',package_type:envelope.code}]}};
+  await new Promise(r=>setTimeout(r,600));
   const result=await json(sky+'/api/v1/shipments/',{method:'POST',headers:h,body:JSON.stringify(payload)});
   const info=result.ok?labelInfo(result.d):null;
   if(!info){const saved=await rpc(uid,id,'finish',{state:'review',provider_status:'http_'+result.status});return response({guide:saved.guide,message:'Skydropx no confirmó la guía. Revisa el envío en su panel; no se volverá a enviar la solicitud automáticamente.'});}

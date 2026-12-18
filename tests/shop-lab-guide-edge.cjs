@@ -10,12 +10,12 @@ const fetchMock=async(url,opt)=>{
  if(url.endsWith('/icmx_lab_shop_guide')){const b=JSON.parse(opt.body);assert.equal(b.p_user,uid);assert.equal(b.p_id,orderId);assert.equal(opt.headers.Authorization,'Bearer service');if(!eligible)return j({},403);if(b.p_action==='begin'){if(guide)return j({order,guide,canCreate:false});guide={state:'sending'};return j({order,guide,canCreate:true})}if(b.p_action==='finish')guide={...guide,...b.p_data};return j({order,guide})}
  if(url.endsWith('/oauth/token'))return j({access_token:'sky-token'});
  if(url.endsWith('/quotations/'+qid))return j({id:qid,rates:[{success:true,currency_code:'MXN',total:amount,id:rid}]});
- if(url.includes('/packagings?'))return j({data:[{code:'QA_EN',name:'Sobre'}]});
- if(url.endsWith('/shipments/')){creates++;const s=JSON.parse(opt.body).shipment;assert.equal(s.rate_id,rid);assert.equal(s.unique_shipment,true);assert.equal(s.address_to.street1,'Prueba 1 Int. 2');assert.equal(s.packages[0].package_type,'QA_EN');assert.equal(s.packages[0].package_number,'1');if(fail)throw Error('timeout');return j({data:{id:sid,attributes:{workflow_status:'creating'}}},202)}
+ if(url.includes('/packagings?'))return j({data:[{code:'5H4',name:'Saco (bolsa) de película de plástico'}]});
+ if(url.endsWith('/shipments/')){creates++;const s=JSON.parse(opt.body).shipment;assert.equal(s.rate_id,rid);assert.equal(s.unique_shipment,true);assert.equal(s.address_to.street1,'Prueba 1 Int. 2');assert.equal(s.packages[0].package_type,'5H4');assert.equal(s.packages[0].package_number,'1');if(fail)throw Error('timeout');return j({data:{id:sid,attributes:{workflow_status:'creating'}}},202)}
  if(url.endsWith('/shipments/'+sid))return j({data:{id:sid,attributes:{workflow_status:'created'},relationships:{packages:{data:[{id:'package-1'}]}}},included:[{id:'unrelated',attributes:{label_url:'https://invalid.example/other.pdf',tracking_number:'other'}},{id:'package-1',attributes:{label_url:'https://sandbox.example/test.pdf',tracking_number:'QA123'}}]});
  throw Error('Unexpected URL '+url);
 };
-vm.runInNewContext(stripTypeScriptTypes(src),{Deno:{env:{get:k=>({SUPABASE_URL:'https://ncsloozpsjhflujpwqoi.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'service',SKYDROPX_CLIENT_ID:'test',SKYDROPX_CLIENT_SECRET:'secret'})[k]},serve:f=>handler=f},fetch:fetchMock,Response,Request,URL,URLSearchParams,AbortSignal,console});
+vm.runInNewContext(stripTypeScriptTypes(src),{Deno:{env:{get:k=>({SUPABASE_URL:'https://ncsloozpsjhflujpwqoi.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'service',SKYDROPX_CLIENT_ID:'test',SKYDROPX_CLIENT_SECRET:'secret'})[k]},serve:f=>handler=f},fetch:fetchMock,Response,Request,URL,URLSearchParams,AbortSignal,console,setTimeout});
 const origin={name:'QA Remitente',email:'qa@example.test',phone:'4441234567',street:'Prueba 1',reference:'Prueba'};
 const send=(action='create',auth='owner',extra={})=>handler(new Request('https://example.test',{method:'POST',headers:{Authorization:'Bearer '+auth},body:JSON.stringify({action,orderId,origin,...extra})}));
 (async()=>{
