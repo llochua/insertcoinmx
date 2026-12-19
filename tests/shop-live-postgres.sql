@@ -1,0 +1,32 @@
+begin;
+do $qa$
+declare a uuid; u uuid:=gen_random_uuid(); other uuid:=gen_random_uuid(); p record; order_id uuid:=gen_random_uuid(); o jsonb; n integer; r integer; shipping jsonb:='{"quoteId":"fake-qa-quote","rateId":"fake-qa-rate","carrier":"Estafeta","service":"Express"}'; d jsonb:='{"postalCode":"64000","name":"QA sintético"}'; items jsonb;
+begin
+ select user_id into strict a from shop_live.admins;
+ perform shop_live.lock_inventory();perform shop_live.expire_orders();
+ select i.product_id,i.size,i.on_hand,i.reserved,coalesce(pr.offer_price,pr.price) price into strict p from shop_live.inventory i join shop_live.products pr on pr.id=i.product_id where pr.active and i.on_hand>i.reserved limit 1;
+ items:=jsonb_build_array(jsonb_build_object('id',p.product_id,'size',p.size,'qty',1));
+ begin perform public.icmx_live_shop_buyer_place(u,order_id,'card',items,p.price,16588,shipping,d);raise exception 'Closed gate bypass' using errcode='XX000';exception when raise_exception then if sqlerrm not like '%no está abierta%' then raise;end if;end;
+ update shop_live.settings set sales_enabled=true;
+ o:=public.icmx_live_shop_buyer_place(u,order_id,'card',items,p.price,16588,shipping,d);if (o->>'total')::int<>p.price+16588 then raise exception 'Buyer shipping total incorrect';end if;
+ o:=public.icmx_live_shop_buyer_place(u,order_id,'card',items,p.price,16588,shipping,d);
+ if (select reserved from shop_live.inventory where product_id=p.product_id and size=p.size)<>p.reserved+1 then raise exception 'Buyer duplicate reservation';end if;
+ begin perform public.icmx_live_shop_buyer_place(other,order_id,'card',items,p.price,16588,shipping,d);raise exception 'Cross buyer order reuse' using errcode='XX000';exception when raise_exception or insufficient_privilege then null;end;
+ begin perform public.icmx_live_shop_buyer_mp(other,order_id,'status',null,null);raise exception 'Cross buyer order access' using errcode='XX000';exception when raise_exception or insufficient_privilege then null;end;
+ begin perform shop_live.mp_operation(a,order_id,'start',null,null);raise exception 'Operator can charge buyer order' using errcode='XX000';exception when raise_exception or insufficient_privilege then null;end;
+ o:=public.icmx_live_shop_buyer_mp(u,order_id,'start',null,null);if o->>'canSubmit'<>'true' then raise exception 'Buyer MP start';end if;
+ o:=public.icmx_live_shop_buyer_mp(u,order_id,'result','approved','QA_BUYER_SHIP_TEST1');if o->>'status'<>'confirmed' then raise exception 'Buyer approval failed';end if;
+ o:=shop_live.mp_operation(a,order_id,'status',null,null);if o->>'status'<>'confirmed' then raise exception 'Admin cannot reconcile buyer order';end if;
+ select on_hand,reserved into n,r from shop_live.inventory where product_id=p.product_id and size=p.size;
+ if n<>p.on_hand-1 or r<>p.reserved then raise exception 'Buyer stock invalid';end if;
+ perform set_config('request.jwt.claim.sub',other::text,true);
+ begin perform public.icmx_live_shop_record_shipment(order_id,'FedEx','QA123456');raise exception 'Nonadmin shipment' using errcode='XX000';exception when raise_exception or insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ o:=public.icmx_live_shop_record_shipment(order_id,'FedEx','QA123456');
+ if o->>'status'<>'shipped' or o->>'trackingNumber'<>'QA123456' then raise exception 'Manual tracking failed';end if;
+ for n in 1..8 loop if not public.icmx_live_shop_buyer_quote_guard(u) then raise exception 'Early quote limit';end if;end loop;
+ if public.icmx_live_shop_buyer_quote_guard(u) then raise exception 'Quote limit not applied';end if;
+ if has_function_privilege('anon','public.icmx_live_shop_buyer_place(uuid,uuid,text,jsonb,integer,integer,jsonb,jsonb)','EXECUTE') or has_function_privilege('authenticated','public.icmx_live_shop_buyer_mp(uuid,uuid,text,text,text)','EXECUTE') then raise exception 'Unsafe grants';end if;
+end $qa$;
+select 'PASS: closed gate, registered buyer, duplicate protection, approval, stock and manual tracking' as result;
+rollback;
