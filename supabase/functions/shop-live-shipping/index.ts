@@ -40,19 +40,22 @@ Deno.serve(async(req:Request)=>{
  const u=await json((source==='album'?albumBase:base)+'/auth/v1/user',{headers:{apikey:source==='album'?albumKey:service,Authorization:auth}});if(!u.ok||!uuid.test(u.d?.id||'')||!u.d?.email_confirmed_at||u.d?.is_anonymous===true||(source==='album'&&u.d?.user_metadata?.icmx_guest_upgrade===true&&u.d?.user_metadata?.icmx_guest_password_set!==true))return response({message:'Sesión inválida.'},401);
  const raw=await req.text();if(raw.length>24000)return response({message:'Solicitud demasiado larga.'},400);const b=JSON.parse(raw);
  const gate=await json(base+'/rest/v1/rpc/icmx_live_shop_status',{method:'POST',headers:spHeaders,body:'{}'});
- if(b.action==='readiness'&&source==='lab'){
+ const preview=b.action==='quote_check'&&source==='lab';
+ if((b.action==='readiness'||preview)&&source==='lab'){
   const a=await json(base+'/rest/v1/rpc/icmx_live_shop_admin',{method:'POST',headers:{apikey:service,Authorization:auth,'Content-Type':'application/json'},body:'{}'});
   if(!a.ok)return response({message:'Acceso privado requerido.'},403);
+  if(!preview){
   let skydropx=false,mercadopago=false;
   try{skydropx=!!await token()}catch{}
   try{const mp=Deno.env.get('MP_LIVE_ACCESS_TOKEN');if(mp){const r=await json('https://api.mercadolibre.com/users/me',{headers:{Authorization:'Bearer '+mp}});mercadopago=r.ok&&r.d?.site_id==='MLM'&&Array.isArray(r.d?.tags)&&!r.d.tags.includes('test_user')}}catch{}
   return response({skydropx,mercadopago,salesEnabled:gate.d===true});
+  }
  }
- if(source!=='album')return response({message:'Inicia sesión en el álbum.'},403);
- if(!gate.ok||gate.d!==true)return response({message:'La tienda aún no está abierta.'},403);
- const c=cart(b),d=delivery(b.delivery);
- if(b.action==='quote'){
- if(source==='album'){const limit=await json(base+'/rest/v1/rpc/icmx_live_shop_buyer_quote_guard',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});if(!limit.ok||limit.d!==true)return response({message:'Has alcanzado el límite temporal de cotizaciones. Intenta más tarde.'},429);}
+ if(!preview&&source!=='album')return response({message:'Inicia sesión en el álbum.'},403);
+ if(!preview&&(!gate.ok||gate.d!==true))return response({message:'La tienda aún no está abierta.'},403);
+ const c=preview?{count:1,subtotal:29900,items:[]}:cart(b),d=preview?{postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro'}:delivery(b.delivery);
+ if(b.action==='quote'||preview){
+ if(source==='album'||preview){const limit=await json(base+'/rest/v1/rpc/icmx_live_shop_buyer_quote_guard',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});if(!limit.ok||limit.d!==true)return response({message:'Has alcanzado el límite temporal de cotizaciones. Intenta más tarde.'},429);}
  // Quote one parcel per order using provisional envelope footprint and 0.3 kg per shirt.
  const t=await token(),headers={Authorization:'Bearer '+t,'Content-Type':'application/json'};
  const q=await json(sky+'/api/v1/quotations',{method:'POST',headers,body:JSON.stringify({quotation:{address_from:{country_code:'MX',postal_code:'78000',area_level1:'San Luis Potosí',area_level2:'San Luis Potosí',area_level3:'Centro'},address_to:{country_code:'MX',postal_code:d.postalCode,area_level1:d.state,area_level2:d.city,area_level3:d.colony},parcels:[{length:32,width:24,height:Math.max(4,4*c.count),weight:Math.max(1,Math.round(30*c.count)/100),declared_amount:c.subtotal/100}]}})});
@@ -60,6 +63,7 @@ Deno.serve(async(req:Request)=>{
  let x=q.d;for(let i=0;i<12&&!x.is_completed;i++){await new Promise(r=>setTimeout(r,900));const p=await json(sky+'/api/v1/quotations/'+encodeURIComponent(q.d.id),{headers});if(p.ok&&p.d)x=p.d}
  if(!x.is_completed)return response({message:'La cotización aún no termina. Intenta nuevamente.'},503);
  const rates=cleanRates(x);if(!rates.length)return response({message:'No hay tarifas disponibles para el domicilio indicado.'},422);
+ if(preview)return response({rates,origin:'78000',destination:'64000',parcel:{length:32,width:24,height:4,weight:1}});
  const ticket=await sign({uid:u.d.id,source,expires:Date.now()+15*60*1000,cart:c,destination:destination(d),quoteId:q.d.id,rates});
  return response({rates,ticket});
  }

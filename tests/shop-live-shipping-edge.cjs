@@ -28,6 +28,8 @@ const send=(x,auth='album-token',source='album')=>handler(new Request('https://e
  albumGuest=true;assert.equal((await send({...input,action:'quote'},'album-token','album')).status,401);albumGuest=false;albumLimited=true;assert.equal((await send({...input,action:'quote'},'album-token','album')).status,429);albumLimited=false;
  operator=false;const aq=await (await send({...input,action:'quote'},'album-token','album')).json();assert.equal(aq.rates.length,1);assert.equal((await send({...req,method:'transfer'},'album-token','album')).status,400);
  const ao=await (await send({...req,ticket:aq.ticket},'album-token','album')).json();assert.equal(ao.total,76388);assert.equal(placed.expected_subtotal,59800);assert.equal(placed.request_id,orderId);
+ open=false;assert.equal((await send({action:'quote_check'},'album-token','album')).status,403);assert.equal((await send({action:'quote_check'},'owner','lab')).status,403);operator=true;const preview=await (await send({action:'quote_check'},'owner','lab')).json();assert.equal(preview.rates[0].cost,16588);assert.equal(preview.ticket,undefined);assert.equal(providerBody.quotation.parcels[0].declared_amount,299);
+ console.log('PASS: admin production quote preview while closed, no ticket.');
  console.log('PASS: album registered account verified, guest denied, rate limiting and identity-bound quotes.');
  console.log('PASS: authenticated sandbox quotes, filtering unavailable and foreign-currency rates, signed cart/ZIP, server-only shipping cost and private delivery.');
 })().catch(e=>{console.error(e);process.exit(1)});

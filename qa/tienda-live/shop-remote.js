@@ -131,6 +131,7 @@
   placeShipping:async(x)=>{const a=await checkoutAuth();const r=await api('/functions/v1/shop-live-shipping',{...x,action:'place'},a.token,'POST',a.source);channel?.postMessage('change');emit();return r},
   salesStatus:()=>rpc('status'), buyerEmail:()=>albumSession()?.user?.email||'',
   readiness:async()=>api('/functions/v1/shop-live-shipping',{action:'readiness'},await token()),
+  quoteCheck:async()=>api('/functions/v1/shop-live-shipping',{action:'quote_check'},await token()),
   card:async(args)=>{const a=(args.action==='status'&&args.admin===true&&session)?{token:await token(),source:'lab'}:await checkoutAuth();const r=await api('/functions/v1/shop-live-card',args,a.token,'POST',a.source);channel?.postMessage('change');emit();return r},
   saveProduct:x=>mutate('save',{p_id:x.id,p_price:x.price,p_active:x.active,p_on_hand:x.onHand,p_offer_price:x.offerPrice??null}),
   recordShipment:(id,carrier,tracking)=>mutate('record_shipment',{p_id:id,p_carrier:carrier,p_tracking:tracking}),
