@@ -52,8 +52,14 @@ Deno.serve(async(req:Request)=>{
   }
  }
  if(!preview&&source!=='album')return response({message:'Inicia sesión en el álbum.'},403);
- if(!preview&&(!gate.ok||gate.d!==true))return response({message:'La tienda aún no está abierta.'},403);
+ if(!preview){
+ const access=await json(base+'/rest/v1/rpc/icmx_live_shop_buyer_access',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});
+ if(b.action==='access')return response({allowed:access.ok&&access.d===true});
+ if(!access.ok||access.d!==true)return response({message:'La tienda aún no está abierta.'},403);
+ }
+
  const c=preview?{count:1,subtotal:29900,items:[]}:cart(b),d=preview?{postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro'}:delivery(b.delivery);
+ if(!preview&&gate.d!==true&&c.count!==1)return response({message:'La validación privada permite una sola playera.'},400);
  if(b.action==='quote'||preview){
  if(source==='album'||preview){const limit=await json(base+'/rest/v1/rpc/icmx_live_shop_buyer_quote_guard',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});if(!limit.ok||limit.d!==true)return response({message:'Has alcanzado el límite temporal de cotizaciones. Intenta más tarde.'},429);}
  // Quote one parcel per order using provisional envelope footprint and 0.3 kg per shirt.

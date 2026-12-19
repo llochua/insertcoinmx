@@ -8,10 +8,25 @@
  // The album already stores its Supabase session on the same first-party origin.
  // Never copy its token across origins or into the LAB admin session.
  const albumOrigin=cfg?.albumEnabled===true&&(location.protocol==='https:'&&(['insertcoinmx.com','www.insertcoinmx.com'].includes(location.hostname)||(location.hostname==='llochua.github.io'&&location.pathname.startsWith('/insertcoinmx/'))));
- const albumStorage='icmx-auth-qa-nov2026';
+ const privatePreview=location.protocol==='https:'&&location.hostname==='insert-coin-mx-tienda-lab.curvedmeter1024.chatgpt.site'&&location.pathname.startsWith('/venta/');
+ const albumStorage='icmx-auth-qa-nov2026', previewStorage='icmx.shop.private.album';
+ async function previewToken(grant,body){
+  if(!privatePreview)throw error('Acceso privado requerido.');
+  const res=await fetch(cfg.albumUrl+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:cfg.albumKey,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)});
+  const data=await res.json();
+  if(!res.ok||!data.access_token||!data.user?.email_confirmed_at||data.user?.is_anonymous)throw error('No se pudo iniciar sesión con esa cuenta.');
+  if(!Number.isFinite(data.expires_at))data.expires_at=Math.floor(Date.now()/1000)+Number(data.expires_in);
+  sessionStorage.setItem(previewStorage,JSON.stringify(data));return data;
+ }
+ async function previewSignIn(email,password){
+  sessionStorage.removeItem(previewStorage);
+  try{const s=await previewToken('password',{email:email.trim(),password});const access=await api('/functions/v1/shop-live-shipping',{action:'access'},s.access_token,'POST','album');if(!access?.allowed)throw error('Esta cuenta no tiene acceso a la compra privada.');}
+  catch(e){sessionStorage.removeItem(previewStorage);throw e}
+ }
+
  function albumSession(allowExpired=false){
-  if(!albumOrigin)return null;
-  try{const raw=JSON.parse(localStorage.getItem(albumStorage)||'null'),u=raw?.user;
+  if(!albumOrigin&&!privatePreview)return null;
+  try{const raw=JSON.parse((privatePreview?sessionStorage.getItem(previewStorage):localStorage.getItem(albumStorage))||'null'),u=raw?.user;
    if(typeof raw?.access_token!=='string'||!u?.id||u.is_anonymous===true||!u.email_confirmed_at||(u.user_metadata?.icmx_guest_upgrade===true&&u.user_metadata?.icmx_guest_password_set!==true))return null;
    if(!allowExpired&&(!Number.isFinite(raw.expires_at)||raw.expires_at*1000<=Date.now()+30000))return null;
    return raw;
@@ -21,6 +36,7 @@
  async function ensureAlbumSession(){
   if(albumSession())return true;if(!albumSession(true))return false;
   if(!albumRefresh)albumRefresh=(async()=>{try{
+   if(privatePreview){await previewToken('refresh_token',{refresh_token:albumSession(true).refresh_token});return !!albumSession()}
    const sdk=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm');
    const client=sdk.createClient(cfg.albumUrl,cfg.albumKey,{auth:{storageKey:albumStorage,persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
    const {data,error}=await client.auth.getSession();return !error&&!!data.session&&!!albumSession();
@@ -123,13 +139,13 @@
  g.ShopStore={
   mode:'remote',configured,
   hasSession:()=>!!session||!!albumSession(),
-  albumOrigin,ensureAlbumSession,checkoutIdentityKey:()=>albumSession()?.user?.id?'album:'+albumSession().user.id:'none',
+  albumOrigin,privatePreview,previewSignIn,ensureAlbumSession,checkoutIdentityKey:()=>albumSession()?.user?.id?'album:'+albumSession().user.id:'none',
   signIn,signOut,beginRecovery,
   getCatalog:()=>rpc('catalog'),
   getAdmin:()=>rpc('admin',{},true),
   quoteShipping:async(x)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{...x,action:'quote'},a.token,'POST',a.source)},
   placeShipping:async(x)=>{const a=await checkoutAuth();const r=await api('/functions/v1/shop-live-shipping',{...x,action:'place'},a.token,'POST',a.source);channel?.postMessage('change');emit();return r},
-  salesStatus:()=>rpc('status'), buyerEmail:()=>albumSession()?.user?.email||'',
+  salesStatus:async()=>{if(!privatePreview)return rpc('status');const a=await checkoutAuth();return (await api('/functions/v1/shop-live-shipping',{action:'access'},a.token,'POST',a.source)).allowed===true}, buyerEmail:()=>albumSession()?.user?.email||'',
   readiness:async()=>api('/functions/v1/shop-live-shipping',{action:'readiness'},await token()),
   quoteCheck:async()=>api('/functions/v1/shop-live-shipping',{action:'quote_check'},await token()),
   card:async(args)=>{const a=(args.action==='status'&&args.admin===true&&session)?{token:await token(),source:'lab'}:await checkoutAuth();const r=await api('/functions/v1/shop-live-card',args,a.token,'POST',a.source);channel?.postMessage('change');emit();return r},

@@ -416,6 +416,7 @@ function renderRates(){
 }
 async function renderCheckout(){
  if(!cartItems().length){renderCart();return}
+ if(ShopStore.privatePreview&&!await ShopStore.ensureAlbumSession()){renderCheckoutLogin();return}
  if(!ShopConfig.mpPublicKey||!await ShopStore.salesStatus().catch(()=>false)){cartError('La tienda aún no está abierta.');return} if(!await ShopStore.ensureAlbumSession()){renderCheckoutLogin();return}
  if(shippingEnabled){renderDelivery();return}
  renderPaymentSelection();
@@ -432,6 +433,11 @@ function renderPaymentSelection(){
 }
 function renderCheckoutLogin(){
  unmountCard();
+ if(ShopStore.privatePreview){
+  cartScreen('login','Compra privada','<div class="flow-panel"><h3>Accede con tu cuenta del álbum</h3><p class="lead">Validación con un cobro real. Solo una playera. Tu contraseña se envía directamente a Supabase.</p><form id="qaLogin"><label class="field">Correo electrónico<input name="email" type="email" required autocomplete="username" placeholder="correo@ejemplo.com"></label><label class="field">Contraseña<input name="password" type="password" required autocomplete="current-password" placeholder="Tu contraseña"></label><button class="btn wide" type="submit">Iniciar sesión</button><p id="qaLoginError" role="status"></p></form></div>','',true);
+  $('qaLogin').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;$('qaLoginError').textContent='Verificando cuenta…';try{await ShopStore.previewSignIn(f.elements.email.value,f.elements.password.value);f.elements.password.value='';if(resumePayment&&activeCardOrder){resumePayment=false;await renderCardPayment(activeCardOrder)}else await renderCheckout()}catch(err){f.elements.password.value='';$('qaLoginError').textContent=err.message;b.disabled=false}});
+  return;
+ }
  const albumHref=location.hostname==='llochua.github.io'?'/insertcoinmx/':'https://insertcoinmx.com/';
  cartScreen('login','Tu cuenta del álbum','<div class="flow-panel"><h3>Inicia sesión en el álbum</h3><p class="lead">Utiliza tu cuenta registrada para comprar.</p><a class="btn wide" href="'+albumHref+'">Volver al álbum</a></div>','',!resumePayment);
 }

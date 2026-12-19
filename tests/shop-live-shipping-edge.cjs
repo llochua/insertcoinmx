@@ -6,6 +6,7 @@ const json=(x,s=200)=>new Response(JSON.stringify(x),{status:s});
 const fetchMock=async(url,opt)=>{
  if(url.endsWith('/auth/v1/user')){if(url.startsWith('https://ynugqxbtszhsupadqdkz.supabase.co'))return opt.headers.Authorization==='Bearer album-token'?json({id:uid,email_confirmed_at:'yes',is_anonymous:albumGuest}):json({},401);return opt.headers.Authorization==='Bearer owner'?json({id:uid,email_confirmed_at:'yes'}):json({},401)}
  if(url.endsWith('/icmx_live_shop_status'))return json(open);
+ if(url.endsWith('/icmx_live_shop_buyer_access'))return json(open);
  if(url.endsWith('/icmx_live_shop_buyer_quote_guard'))return json(!albumLimited);
  if(url.endsWith('/icmx_live_shop_admin'))return operator?json({}):json({},403);
  if(url==='https://api-pro.skydropx.com/api/v1/oauth/token'){assert.equal(opt.body.get('grant_type'),'client_credentials');assert.equal(opt.body.get('client_secret'),'test-secret');return json({access_token:'sky-token',expires_in:7200})}
