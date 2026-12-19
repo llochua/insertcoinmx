@@ -429,8 +429,8 @@ function renderRates(){
 }
 async function renderCheckout(){
  if(!cartItems().length){renderCart();return}
- if(ShopStore.privatePreview&&!await ShopStore.ensureAlbumSession()){renderCheckoutLogin();return}
- if(!ShopConfig.mpPublicKey||!await ShopStore.salesStatus().catch(()=>false)){cartError('La tienda aún no está abierta.');return} if(!await ShopStore.ensureAlbumSession()){renderCheckoutLogin();return}
+ if(!await ShopStore.ensureAlbumSession()){renderCheckoutLogin();return}
+ if(!ShopConfig.mpPublicKey||!await ShopStore.salesStatus().catch(()=>false)){cartError('La tienda aún no está abierta.');return}
  if(shippingEnabled){renderDelivery();return}
  renderPaymentSelection();
 }
