@@ -202,6 +202,9 @@
   quoteCheck:async()=>api('/functions/v1/shop-live-shipping',{action:'quote_check'},await token()),
   card:async(args)=>{const a=(args.action==='status'&&args.admin===true&&session)?{token:await token(),source:'lab'}:await checkoutAuth();const r=await api('/functions/v1/shop-live-card',args,a.token,'POST',a.source);channel?.postMessage('change');emit();return r},
   saveProduct:x=>mutate('save',{p_id:x.id,p_price:x.price,p_active:x.active,p_on_hand:x.onHand,p_offer_price:x.offerPrice??null}),
+  cancelUnpaidCard:async(id)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'cancel_card',orderId:id},a.token,'POST',a.source)},
+  manualStatus:async(id)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'manual_status',orderId:id},a.token,'POST',a.source)},
+  reviewManual:(id,status,reference)=>mutate('manual_review',{p_id:id,p_status:status,p_reference:reference||null}),
   recordShipment:(id,carrier,tracking)=>mutate('record_shipment',{p_id:id,p_carrier:carrier,p_tracking:tracking}),
   subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)}
  };

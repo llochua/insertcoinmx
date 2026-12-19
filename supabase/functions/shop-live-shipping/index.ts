@@ -58,6 +58,16 @@ Deno.serve(async(req:Request)=>{
  if(!access.ok||access.d!==true)return response({message:'La tienda aún no está abierta.'},403);
  }
 
+ if(b.action==='cancel_card'){
+ if(!uuid.test(b.orderId||''))return response({message:'Pedido inválido.'},400);
+ const result=await json(base+'/rest/v1/rpc/icmx_live_shop_cancel_unpaid_card',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.orderId})});
+ return result.ok?response(result.d):response({message:'No se pudo cancelar: consulta primero el estado del pago.'},409);
+ }
+ if(b.action==='manual_status'){
+ if(!uuid.test(b.orderId||''))return response({message:'Pedido inválido.'},400);
+ const result=await json(base+'/rest/v1/rpc/icmx_live_shop_manual_status',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.orderId})});
+ return result.ok?response(result.d):response({message:'No se pudo consultar el pedido.'},404);
+ }
  const c=preview?{count:1,subtotal:29900,items:[]}:cart(b),d=preview?{postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro'}:delivery(b.delivery);
  if(!preview&&gate.d!==true&&c.count!==1)return response({message:'La validación privada permite una sola playera.'},400);
  if(b.action==='quote'||preview){
@@ -74,12 +84,17 @@ Deno.serve(async(req:Request)=>{
  return response({rates,ticket});
  }
  if(b.action==='place'){
- if(!uuid.test(b.requestId||'')||!['card'].includes(b.method))return response({message:'Pedido inválido.'},400);
+ if(!uuid.test(b.requestId||'')||!['card','transfer','deposit'].includes(b.method))return response({message:'Pedido inválido.'},400);
  const q=await verify(b.ticket);if(q.uid!==u.d.id||q.source!==source||JSON.stringify(q.cart)!==JSON.stringify(c)||JSON.stringify(q.destination)!==JSON.stringify(destination(d)))return response({message:'La compra cambió. Vuelve a cotizar.'},409);
  const r=q.rates.find((x:any)=>x.rateId===b.rateId);if(!r)return response({message:'Tarifa inválida.'},400);
  const order=await json(base+'/rest/v1/rpc/'+(source==='album'?'icmx_live_shop_buyer_place':'icmx_live_shop_place_shipping'),{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,...(source==='album'?{request_id:b.requestId,p_method:b.method,p_items:c.items,expected_subtotal:c.subtotal}:{p_id:b.requestId,p_method:b.method,p_items:c.items,p_subtotal:c.subtotal}),p_shipping_cost:r.cost,p_shipping:{quoteId:q.quoteId,rateId:r.rateId,carrier:r.carrier,service:r.service,days:r.days},p_delivery:d})});
  if(!order.ok)return response({message:'No se pudo reservar el pedido. Revisa el inventario y vuelve a intentar.'},409);
- const o=order.d;delete o.delivery;return response(o);
+ const o=order.d;delete o.delivery;delete o.manualReference;
+ if(b.method!=='card'){
+ const result=await json(base+'/rest/v1/rpc/icmx_live_shop_manual_status',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.requestId})});
+ if(!result.ok)return response(o);
+ return response(result.d);
+ }return response(o);
  }
  return response({message:'Acción inválida.'},400);
  }catch(e){return response({message:e instanceof Error&&/^(Código postal inválido|Completa |Carrito inválido|Cotiza como máximo|Cotización inválida|La cotización venció|Credenciales Skydropx|Skydropx no autorizó)/.test(e.message)?e.message:'No fue posible completar la solicitud de envío.'},400)}
