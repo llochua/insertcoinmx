@@ -19,7 +19,7 @@ const send=(x,auth='album-token',source='album')=>handler(new Request('https://e
 (async()=>{
  assert.equal((await send({...input,action:'quote'},'other')).status,401);assert.equal((await send({...input,action:'quote'},'owner','lab')).status,403);open=false;assert.equal((await send({...input,action:'quote'})).status,403);open=true;
  const quote=await (await send({...input,action:'quote'})).json();assert.equal(quote.rates.length,1);assert.equal(quote.rates[0].cost,16588);assert.ok(quote.ticket);
- assert.equal(providerBody.quotation.address_from.postal_code,'78000');assert.equal(providerBody.quotation.parcels[0].weight,1);assert.equal(providerBody.quotation.parcels[0].declared_amount,598);
+ assert.equal(providerBody.quotation.address_from.postal_code,'78000');assert.equal(providerBody.quotation.parcels[0].weight,1);assert.equal(providerBody.quotation.parcels[0].length,28);assert.equal(providerBody.quotation.parcels[0].width,21.5);assert.equal(providerBody.quotation.parcels[0].height,2);assert.equal(providerBody.quotation.parcels[0].declared_amount,598);
  const req={...input,action:'place',ticket:quote.ticket,requestId:orderId,rateId:rid,method:'card',shippingCost:1};
  assert.equal((await send({...req,expectedSubtotal:1})).status,400);
  assert.equal((await send({...req,delivery:{...req.delivery,postalCode:'01000'}})).status,409);
@@ -28,7 +28,7 @@ const send=(x,auth='album-token',source='album')=>handler(new Request('https://e
  albumGuest=true;assert.equal((await send({...input,action:'quote'},'album-token','album')).status,401);albumGuest=false;albumLimited=true;assert.equal((await send({...input,action:'quote'},'album-token','album')).status,429);albumLimited=false;
  operator=false;const aq=await (await send({...input,action:'quote'},'album-token','album')).json();assert.equal(aq.rates.length,1);assert.equal((await send({...req,method:'transfer'},'album-token','album')).status,400);
  const ao=await (await send({...req,ticket:aq.ticket},'album-token','album')).json();assert.equal(ao.total,76388);assert.equal(placed.expected_subtotal,59800);assert.equal(placed.request_id,orderId);
- open=false;assert.equal((await send({action:'quote_check'},'album-token','album')).status,403);assert.equal((await send({action:'quote_check'},'owner','lab')).status,403);operator=true;const preview=await (await send({action:'quote_check'},'owner','lab')).json();assert.equal(preview.rates[0].cost,16588);assert.equal(preview.ticket,undefined);assert.equal(providerBody.quotation.parcels[0].declared_amount,299);
+ open=false;assert.equal((await send({action:'quote_check'},'album-token','album')).status,403);assert.equal((await send({action:'quote_check'},'owner','lab')).status,403);operator=true;const preview=await (await send({action:'quote_check'},'owner','lab')).json();assert.equal(preview.rates[0].cost,16588);assert.equal(preview.ticket,undefined);assert.equal(preview.parcel.height,1);assert.equal(providerBody.quotation.parcels[0].height,1);assert.equal(providerBody.quotation.parcels[0].declared_amount,299);
  console.log('PASS: admin production quote preview while closed, no ticket.');
  console.log('PASS: album registered account verified, guest denied, rate limiting and identity-bound quotes.');
  console.log('PASS: authenticated sandbox quotes, filtering unavailable and foreign-currency rates, signed cart/ZIP, server-only shipping cost and private delivery.');

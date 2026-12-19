@@ -58,12 +58,12 @@ Deno.serve(async(req:Request)=>{
  if(source==='album'||preview){const limit=await json(base+'/rest/v1/rpc/icmx_live_shop_buyer_quote_guard',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});if(!limit.ok||limit.d!==true)return response({message:'Has alcanzado el límite temporal de cotizaciones. Intenta más tarde.'},429);}
  // Quote one parcel per order using provisional envelope footprint and 0.3 kg per shirt.
  const t=await token(),headers={Authorization:'Bearer '+t,'Content-Type':'application/json'};
- const q=await json(sky+'/api/v1/quotations',{method:'POST',headers,body:JSON.stringify({quotation:{address_from:{country_code:'MX',postal_code:'78000',area_level1:'San Luis Potosí',area_level2:'San Luis Potosí',area_level3:'Centro'},address_to:{country_code:'MX',postal_code:d.postalCode,area_level1:d.state,area_level2:d.city,area_level3:d.colony},parcels:[{length:32,width:24,height:Math.max(4,4*c.count),weight:Math.max(1,Math.round(30*c.count)/100),declared_amount:c.subtotal/100}]}})});
+ const q=await json(sky+'/api/v1/quotations',{method:'POST',headers,body:JSON.stringify({quotation:{address_from:{country_code:'MX',postal_code:'78000',area_level1:'San Luis Potosí',area_level2:'San Luis Potosí',area_level3:'Centro'},address_to:{country_code:'MX',postal_code:d.postalCode,area_level1:d.state,area_level2:d.city,area_level3:d.colony},parcels:[{length:28,width:21.5,height:Math.max(1,c.count),weight:Math.max(1,Math.round(30*c.count)/100),declared_amount:c.subtotal/100}]}})});
  if(!q.ok||!uuid.test(q.d?.id||''))return response({message:'Skydropx no pudo cotizar ese domicilio. Revisa código postal, estado, municipio y colonia.'},422);
  let x=q.d;for(let i=0;i<12&&!x.is_completed;i++){await new Promise(r=>setTimeout(r,900));const p=await json(sky+'/api/v1/quotations/'+encodeURIComponent(q.d.id),{headers});if(p.ok&&p.d)x=p.d}
  if(!x.is_completed)return response({message:'La cotización aún no termina. Intenta nuevamente.'},503);
  const rates=cleanRates(x);if(!rates.length)return response({message:'No hay tarifas disponibles para el domicilio indicado.'},422);
- if(preview)return response({rates,origin:'78000',destination:'64000',parcel:{length:32,width:24,height:4,weight:1}});
+ if(preview)return response({rates,origin:'78000',destination:'64000',parcel:{length:28,width:21.5,height:1,weight:1}});
  const ticket=await sign({uid:u.d.id,source,expires:Date.now()+15*60*1000,cart:c,destination:destination(d),quoteId:q.d.id,rates});
  return response({rates,ticket});
  }
