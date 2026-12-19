@@ -12,11 +12,45 @@
  const albumStorage='icmx-auth-qa-nov2026', previewStorage='icmx.shop.private.album';
  async function previewToken(grant,body){
   if(!privatePreview)throw error('Acceso privado requerido.');
-  const res=await fetch(cfg.albumUrl+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:cfg.albumKey,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)});
-  const data=await res.json();
-  if(!res.ok||!data.access_token||!data.user?.email_confirmed_at||data.user?.is_anonymous)throw error('No se pudo iniciar sesión con esa cuenta.');
+  let res;try{res=await fetch(cfg.albumUrl+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:cfg.albumKey,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)})}catch{throw error('No pudimos conectar. Revisa tu conexión e inténtalo nuevamente.')}
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok){if(res.status===429)throw error('Demasiados intentos. Espera unos minutos.');if(data.error_code==='invalid_credentials'||data.code==='invalid_credentials'||res.status===400)throw error('Correo o contraseña incorrectos. Revisa tus datos o recupera la contraseña.');throw error('No pudimos iniciar sesión. Intenta nuevamente.')}
+  if(!data.access_token||!data.user?.email_confirmed_at||data.user?.is_anonymous)throw error('Usa una cuenta registrada y con correo confirmado.');
   if(!Number.isFinite(data.expires_at))data.expires_at=Math.floor(Date.now()/1000)+Number(data.expires_in);
   sessionStorage.setItem(previewStorage,JSON.stringify(data));return data;
+ }
+ async function previewRecover(email){
+  if(!privatePreview)throw error('Acceso privado requerido.');
+  const res=await fetch(cfg.albumUrl+'/auth/v1/recover?redirect_to='+encodeURIComponent('https://insertcoinmx.com/'),{method:'POST',headers:{apikey:cfg.albumKey,'Content-Type':'application/json'},body:JSON.stringify({email:email.trim()}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)});
+  if(!res.ok)throw error(res.status===429?'Espera antes de solicitar otro correo.':'No se pudo enviar el correo. Intenta recuperar la contraseña en el álbum.');
+ }
+ function previewBeginRecovery(email){
+  const target=email.trim().toLowerCase();let recoveryToken=null,disposed=false;
+  const live=()=>{if(disposed||!privatePreview)throw error('La recuperación ya se cerró.')};
+  async function authCall(path,method,body,token){
+   live();const r=await fetch(cfg.albumUrl+path,{method,headers:{apikey:cfg.albumKey,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)});
+   const d=await r.json().catch(()=>({}));if(!r.ok)throw error(r.status===429?'Espera unos minutos antes de intentar de nuevo.':path==='/auth/v1/user'&&method==='PUT'?'No se pudo cambiar la contraseña. Usa una nueva contraseña de al menos 12 caracteres.':'El código o enlace no es válido o ya venció.');return d;
+  }
+  function parsed(value){
+   if(/^\d{6,10}$/.test(value))return {body:{email:target,token:value,type:'recovery'}};
+   let u;try{u=new URL(value)}catch{throw error('Pega el código o la dirección completa del enlace.')}
+   if(u.origin===cfg.albumUrl&&u.pathname==='/auth/v1/verify'&&u.searchParams.get('type')==='recovery'){
+    const token_hash=u.searchParams.get('token')||u.searchParams.get('token_hash');
+    if(token_hash&&/^[\w-]{20,256}$/.test(token_hash))return {body:{token_hash,type:'recovery'}};
+   }
+   if(['https://insertcoinmx.com','https://www.insertcoinmx.com','https://llochua.github.io'].includes(u.origin)){const h=new URLSearchParams(u.hash.slice(1));if(h.get('type')==='recovery'&&/^[\w.-]+$/.test(h.get('access_token')||''))return {token:h.get('access_token')}}
+   throw error('El enlace no corresponde al álbum. Solicita uno nuevo.');
+  }
+  return {async request(){live();recoveryToken=null;await previewRecover(target);live()},
+   async update(value,password){live();if(password.length<12)throw error('Usa al menos 12 caracteres.');
+    if(!recoveryToken){const v=parsed(value.trim());const result=v.token?{access_token:v.token}:await authCall('/auth/v1/verify','POST',v.body);const t=result.access_token;if(!t)throw error('No se obtuvo una sesión de recuperación.');
+     const u=await authCall('/auth/v1/user','GET',null,t);if(String(u?.email||'').toLowerCase()!==target)throw error('El enlace no corresponde a este correo.');
+     const access=await api('/functions/v1/shop-live-shipping',{action:'access'},t,'POST','album');if(!access?.allowed)throw error('Esta cuenta no está autorizada para la validación privada.');recoveryToken=t;
+    }
+    const u=await authCall('/auth/v1/user','PUT',{password},recoveryToken);if(String(u?.email||'').toLowerCase()!==target)throw error('No se pudo verificar el cambio.');
+    try{await authCall('/auth/v1/logout?scope=local','POST',{},recoveryToken)}catch{}
+    recoveryToken=null;sessionStorage.removeItem(previewStorage);
+   },hasVerified:()=>!!recoveryToken,dispose(){disposed=true;recoveryToken=null}};
  }
  async function previewSignIn(email,password){
   sessionStorage.removeItem(previewStorage);
@@ -139,7 +173,7 @@
  g.ShopStore={
   mode:'remote',configured,
   hasSession:()=>!!session||!!albumSession(),
-  albumOrigin,privatePreview,previewSignIn,ensureAlbumSession,checkoutIdentityKey:()=>albumSession()?.user?.id?'album:'+albumSession().user.id:'none',
+  albumOrigin,privatePreview,previewSignIn,previewRecover,previewBeginRecovery,ensureAlbumSession,checkoutIdentityKey:()=>albumSession()?.user?.id?'album:'+albumSession().user.id:'none',
   signIn,signOut,beginRecovery,
   getCatalog:()=>rpc('catalog'),
   getAdmin:()=>rpc('admin',{},true),
