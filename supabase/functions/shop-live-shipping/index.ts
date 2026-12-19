@@ -1,0 +1,101 @@
+const albumBase='https://ynugqxbtszhsupadqdkz.supabase.co', albumKey='sb_publishable_3wyMm9dwLqSb9GiYTh245Q_9TukyCLK';
+// Production quotes only. No shipment creation. Quote and placed order linked by an HMAC.
+const base=Deno.env.get('SUPABASE_URL')||'', service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
+const sky='https://api-pro.skydropx.com';
+const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-icmx-identity','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
+const response=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json'}});
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const encoder=new TextEncoder();
+let cached:{token:string,expires:number}|null=null, inFlight:Promise<string>|null=null;
+async function json(url:string,opt:RequestInit){let r=await fetch(url,{...opt,signal:AbortSignal.timeout(18000),redirect:'error'});let d:any=null;try{d=await r.json()}catch{}return {ok:r.ok,status:r.status,d}}
+const spHeaders={apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'};
+async function token(){
+ if(cached&&cached.expires>Date.now()+60000)return cached.token;
+ if(!inFlight)inFlight=(async()=>{try{
+ const client_id=Deno.env.get('SKYDROPX_LIVE_CLIENT_ID'),client_secret=Deno.env.get('SKYDROPX_LIVE_CLIENT_SECRET');if(!client_id||!client_secret)throw Error('Credenciales Skydropx no configuradas.');
+ const r=await json(sky+'/api/v1/oauth/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'client_credentials',client_id,client_secret})});
+ if(!r.ok||typeof r.d?.access_token!=='string')throw Error('Skydropx no autorizó la conexión.');
+ cached={token:r.d.access_token,expires:Date.now()+Math.min(7200,Number(r.d.expires_in)||7200)*1000};return cached.token;
+ }finally{inFlight=null}})();return inFlight;
+}
+const txt=(v:any,n=100)=>typeof v==='string'?v.trim().slice(0,n):'';
+function destination(x:any){if(!x||!/^\d{5}$/.test(x.postalCode||''))throw Error('Código postal inválido.');const d={postalCode:x.postalCode,city:txt(x.city),state:txt(x.state),colony:txt(x.colony)};if(!d.city||!d.state||!d.colony)throw Error('Completa estado, municipio y colonia.');return d}
+function delivery(x:any){const d={...destination(x),name:txt(x.name),email:txt(x.email,254),phone:txt(x.phone,30),street:txt(x.street),number:txt(x.number,30),interior:txt(x.interior,30),reference:txt(x.reference,160)};if(!d.name||!/^\S+@\S+\.\S+$/.test(d.email)||!/^[-+()\d\s]{10,30}$/.test(d.phone)||!d.street||!d.number)throw Error('Completa nombre, correo, teléfono y domicilio de entrega.');return d}
+function cart(b:any){if(!Array.isArray(b.items)||b.items.length<1||b.items.length>116||!Number.isInteger(b.expectedSubtotal)||b.expectedSubtotal<100||b.expectedSubtotal>10000000)throw Error('Carrito inválido.');
+ const map=new Map<string,any>();for(const x of b.items){if(!/^[a-z0-9_-]{1,64}$/.test(x?.id)||!['S','M','L','XL'].includes(x?.size)||!Number.isInteger(x?.qty)||x.qty<1||x.qty>20)throw Error('Carrito inválido.');const k=x.id+'|'+x.size,mapItem=map.get(k);map.set(k,{id:x.id,size:x.size,qty:x.qty+(mapItem?.qty??0)})}
+ const items=[...map.values()].sort((a,b)=>(a.id+'|'+a.size).localeCompare(b.id+'|'+b.size));const count=items.reduce((n,x)=>n+x.qty,0);if(count<1||count>20)throw Error('Cotiza como máximo 20 playeras por pedido .');return {items,count,subtotal:b.expectedSubtotal}}
+function b64(s:Uint8Array){return btoa(String.fromCharCode(...s)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')}
+function from64(s:string){return Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))}
+async function key(){return crypto.subtle.importKey('raw',encoder.encode('ICMX-LIVE-SHIPPING-V1:'+service),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])}
+async function sign(o:any){const data=b64(encoder.encode(JSON.stringify(o)));return data+'.'+b64(new Uint8Array(await crypto.subtle.sign('HMAC',await key(),encoder.encode(data))))}
+async function verify(s:any){if(typeof s!=='string'||s.length>16000)throw Error('Cotización inválida.');const [d,h,...rest]=s.split('.');if(!d||!h||rest.length||!await crypto.subtle.verify('HMAC',await key(),from64(h),encoder.encode(d)))throw Error('Cotización inválida.');const x=JSON.parse(new TextDecoder().decode(from64(d)));if(x.expires<Date.now())throw Error('La cotización venció. Vuelve a cotizar.');return x}
+const money=(s:any)=>typeof s==='string'&&/^\d+(?:\.\d{1,2})?$/.test(s)?Math.round(Number(s)*100):null;
+function cleanRates(x:any){return (Array.isArray(x.rates)?x.rates:[]).filter((r:any)=>r.success===true&&r.currency_code==='MXN'&&uuid.test(r.id||'')&&money(r.total)!==null&&(money(r.total)??0)>0&&!r.office_delivery_only&&!r.requires_origin_verification).map((r:any)=>({rateId:r.id,carrier:txt(r.provider_display_name||r.provider_name),service:txt(r.provider_service_name),cost:money(r.total),days:txt(String(r.days??''),30)})).sort((a:any,b:any)=>a.cost-b.cost).slice(0,8)}
+Deno.serve(async(req:Request)=>{
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+ if(req.method!=='POST'||base!=='https://ncsloozpsjhflujpwqoi.supabase.co'||!service)return response({message:'Función de tienda no disponible.'},403);
+ const auth=req.headers.get('Authorization')||'';if(!/^Bearer [\w.-]+$/.test(auth))return response({message:'Inicia sesión en la tienda.'},401);
+ try{
+ const source=req.headers.get('x-icmx-identity')==='album'?'album':'lab';
+ const u=await json((source==='album'?albumBase:base)+'/auth/v1/user',{headers:{apikey:source==='album'?albumKey:service,Authorization:auth}});if(!u.ok||!uuid.test(u.d?.id||'')||!u.d?.email_confirmed_at||u.d?.is_anonymous===true||(source==='album'&&u.d?.user_metadata?.icmx_guest_upgrade===true&&u.d?.user_metadata?.icmx_guest_password_set!==true))return response({message:'Sesión inválida.'},401);
+ const raw=await req.text();if(raw.length>24000)return response({message:'Solicitud demasiado larga.'},400);const b=JSON.parse(raw);
+ const gate=await json(base+'/rest/v1/rpc/icmx_live_shop_status',{method:'POST',headers:spHeaders,body:'{}'});
+ const preview=b.action==='quote_check'&&source==='lab';
+ if((b.action==='readiness'||preview)&&source==='lab'){
+  const a=await json(base+'/rest/v1/rpc/icmx_live_shop_admin',{method:'POST',headers:{apikey:service,Authorization:auth,'Content-Type':'application/json'},body:'{}'});
+  if(!a.ok)return response({message:'Acceso privado requerido.'},403);
+  if(!preview){
+  let skydropx=false,mercadopago=false;
+  try{skydropx=!!await token()}catch{}
+  try{const mp=Deno.env.get('MP_LIVE_ACCESS_TOKEN');if(mp){const r=await json('https://api.mercadolibre.com/users/me',{headers:{Authorization:'Bearer '+mp}});mercadopago=r.ok&&r.d?.site_id==='MLM'&&Array.isArray(r.d?.tags)&&!r.d.tags.includes('test_user')}}catch{}
+  return response({skydropx,mercadopago,salesEnabled:gate.d===true});
+  }
+ }
+ if(!preview&&source!=='album')return response({message:'Inicia sesión en el álbum.'},403);
+ if(!preview){
+ const access=await json(base+'/rest/v1/rpc/icmx_live_shop_buyer_access',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});
+ if(b.action==='access')return response({allowed:access.ok&&access.d===true});
+ if(!access.ok||access.d!==true)return response({message:'La tienda aún no está abierta.'},403);
+ }
+
+ if(b.action==='cancel_card'){
+ if(!uuid.test(b.orderId||''))return response({message:'Pedido inválido.'},400);
+ const result=await json(base+'/rest/v1/rpc/icmx_live_shop_cancel_unpaid_card',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.orderId})});
+ return result.ok?response(result.d):response({message:'No se pudo cancelar: consulta primero el estado del pago.'},409);
+ }
+ if(b.action==='manual_status'){
+ if(!uuid.test(b.orderId||''))return response({message:'Pedido inválido.'},400);
+ const result=await json(base+'/rest/v1/rpc/icmx_live_shop_manual_status',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.orderId})});
+ return result.ok?response(result.d):response({message:'No se pudo consultar el pedido.'},404);
+ }
+ const c=preview?{count:1,subtotal:29900,items:[]}:cart(b),d=preview?{postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro'}:delivery(b.delivery);
+ if(!preview&&gate.d!==true&&c.count!==1)return response({message:'La validación privada permite una sola playera.'},400);
+ if(b.action==='quote'||preview){
+ if(source==='album'||preview){const limit=await json(base+'/rest/v1/rpc/icmx_live_shop_buyer_quote_guard',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});if(!limit.ok||limit.d!==true)return response({message:'Has alcanzado el límite temporal de cotizaciones. Intenta más tarde.'},429);}
+ // Quote one parcel per order using provisional envelope footprint and 0.3 kg per shirt.
+ const t=await token(),headers={Authorization:'Bearer '+t,'Content-Type':'application/json'};
+ const q=await json(sky+'/api/v1/quotations',{method:'POST',headers,body:JSON.stringify({quotation:{address_from:{country_code:'MX',postal_code:'78000',area_level1:'San Luis Potosí',area_level2:'San Luis Potosí',area_level3:'Centro'},address_to:{country_code:'MX',postal_code:d.postalCode,area_level1:d.state,area_level2:d.city,area_level3:d.colony},parcels:[{length:28,width:21.5,height:Math.max(1,c.count),weight:Math.max(1,Math.round(30*c.count)/100),declared_amount:c.subtotal/100}]}})});
+ if(!q.ok||!uuid.test(q.d?.id||''))return response({message:'Skydropx no pudo cotizar ese domicilio. Revisa código postal, estado, municipio y colonia.'},422);
+ let x=q.d;for(let i=0;i<12&&!x.is_completed;i++){await new Promise(r=>setTimeout(r,900));const p=await json(sky+'/api/v1/quotations/'+encodeURIComponent(q.d.id),{headers});if(p.ok&&p.d)x=p.d}
+ if(!x.is_completed)return response({message:'La cotización aún no termina. Intenta nuevamente.'},503);
+ const rates=cleanRates(x);if(!rates.length)return response({message:'No hay tarifas disponibles para el domicilio indicado.'},422);
+ if(preview)return response({rates,origin:'78000',destination:'64000',parcel:{length:28,width:21.5,height:1,weight:1}});
+ const ticket=await sign({uid:u.d.id,source,expires:Date.now()+15*60*1000,cart:c,destination:destination(d),quoteId:q.d.id,rates});
+ return response({rates,ticket});
+ }
+ if(b.action==='place'){
+ if(!uuid.test(b.requestId||'')||!['card','transfer','deposit'].includes(b.method))return response({message:'Pedido inválido.'},400);
+ const q=await verify(b.ticket);if(q.uid!==u.d.id||q.source!==source||JSON.stringify(q.cart)!==JSON.stringify(c)||JSON.stringify(q.destination)!==JSON.stringify(destination(d)))return response({message:'La compra cambió. Vuelve a cotizar.'},409);
+ const r=q.rates.find((x:any)=>x.rateId===b.rateId);if(!r)return response({message:'Tarifa inválida.'},400);
+ const order=await json(base+'/rest/v1/rpc/'+(source==='album'?'icmx_live_shop_buyer_place':'icmx_live_shop_place_shipping'),{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,...(source==='album'?{request_id:b.requestId,p_method:b.method,p_items:c.items,expected_subtotal:c.subtotal}:{p_id:b.requestId,p_method:b.method,p_items:c.items,p_subtotal:c.subtotal}),p_shipping_cost:r.cost,p_shipping:{quoteId:q.quoteId,rateId:r.rateId,carrier:r.carrier,service:r.service,days:r.days},p_delivery:d})});
+ if(!order.ok){const reason=String(order.d?.message||'');const messages=['Ya existe una compra de validación. Consulta ese pedido.','La tienda aún no está abierta.','Tienes pedidos pendientes. Consulta su estado antes de crear otro.','El precio cambió: revisa tu carrito','Inventario cambió: revisa tu carrito','La validación privada permite una sola playera.'];return response({message:messages.includes(reason)?reason:'No se pudo reservar el pedido. Revisa el inventario y vuelve a intentar.'},409)}
+ const o=order.d;delete o.delivery;delete o.manualReference;
+ if(b.method!=='card'){
+ const result=await json(base+'/rest/v1/rpc/icmx_live_shop_manual_status',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.requestId})});
+ if(!result.ok)return response(o);
+ return response(result.d);
+ }return response(o);
+ }
+ return response({message:'Acción inválida.'},400);
+ }catch(e){return response({message:e instanceof Error&&/^(Código postal inválido|Completa |Carrito inválido|Cotiza como máximo|Cotización inválida|La cotización venció|Credenciales Skydropx|Skydropx no autorizó)/.test(e.message)?e.message:'No fue posible completar la solicitud de envío.'},400)}
+});

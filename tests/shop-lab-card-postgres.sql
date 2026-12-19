@@ -1,0 +1,22 @@
+begin;
+do $$declare u uuid; oid uuid:=gen_random_uuid(); o jsonb; pr record; before_n int;begin
+ select user_id into u from shop_lab.admins;
+ select i.product_id,i.size,i.on_hand-i.reserved available,coalesce(p.offer_price,p.price) price into pr from shop_lab.inventory i join shop_lab.products p on p.id=i.product_id where p.active and i.on_hand>i.reserved limit 1;
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ perform shop_lab.place(oid,'card',jsonb_build_array(jsonb_build_object('id',pr.product_id,'size',pr.size,'qty',1)),pr.price);
+ o:=shop_lab.mp_operation(u,oid,'start',null,null);
+ if o->>'canSubmit'<>'true' then raise exception 'begin failure'; end if;
+ o:=shop_lab.mp_operation(u,oid,'start',null,null);
+ if o->>'canSubmit'<>'false' then raise exception 'duplicate allowed';end if;
+ update shop_lab.orders set expires_at=now()-interval '1 hour' where id=oid;
+ perform shop_lab.expire_orders();
+ if (select status from shop_lab.orders where id=oid)<>'pending' then raise exception 'in-flight order expired';end if;
+ begin perform shop_lab.transition(oid,'confirmed');raise exception 'manual approval allowed' using errcode='XX000';exception when raise_exception then null;end;
+ begin perform shop_lab.transition(oid,'cancelled');raise exception 'manual cancellation allowed' using errcode='XX000';exception when raise_exception then null;end;
+ o:=shop_lab.mp_operation(u,oid,'result','approved','LAB_TEST_REMOTE_ID');
+ if o->>'status'<>'confirmed' then raise exception 'approval failure';end if;
+ o:=shop_lab.mp_operation(u,oid,'result','approved','LAB_TEST_REMOTE_ID');
+ if (select on_hand-reserved from shop_lab.inventory where product_id=pr.product_id and size=pr.size)<>pr.available-1 then raise exception 'incorrect inventory';end if;
+end$$;
+do $$begin if has_function_privilege('authenticated','public.icmx_lab_shop_mp(uuid,uuid,text,text,text)','EXECUTE') or has_function_privilege('anon','public.icmx_lab_shop_mp(uuid,uuid,text,text,text)','EXECUTE') then raise exception 'Unsafe grant';end if;end$$;
+rollback;

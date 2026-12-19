@@ -1,0 +1,93 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administrar tienda · Insert Coin MX</title>
+<style>
+@font-face{font-family:AV;src:url('../../f/AvenirNextLTPro-Demi.otf')}@font-face{font-family:AV;src:url('../../f/AvenirNextLTPro-Bold.otf');font-weight:700}
+*{box-sizing:border-box}body{margin:0;background:#121017;color:#f6f4fa;font:14px AV,system-ui,sans-serif}button,input,select{font:inherit}button,a{touch-action:manipulation}a{color:inherit}header{border-bottom:1px solid #393441;background:#18151f}.shell{width:min(1100px,100%);margin:auto;padding:16px 24px}header .shell{display:flex;align-items:center;gap:15px;justify-content:space-between}header img{width:74px;height:50px;object-fit:contain}.brand{display:flex;align-items:center;gap:12px}h1,h2,h3,p{margin:0}h1{font-size:20px}h2{font-size:26px;margin:16px 0}p,small{color:#bcb6c7}button{cursor:pointer;border:1px solid #494352;border-radius:8px;padding:10px 12px;color:white;background:#272330;min-height:42px}button.primary{background:#ffd400;color:#15111a;border-color:#ffd400;font-weight:700}button:disabled{opacity:.55;cursor:default}.notice{padding:13px 15px;background:#2b2511;border:1px solid #6b5914;border-radius:10px;color:#ffe078;margin:6px 0 18px}.tabs{display:flex;gap:8px;margin:18px 0}.tabs button[aria-pressed=true]{background:#ffd400;color:#161119;border-color:#ffd400}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric,.product,.order{border:1px solid #3b3545;background:#1c1923;border-radius:12px;padding:14px}.metric strong{font-size:27px;display:block;color:#ffd400}.metric span{color:#bcb6c7;font-size:12px}.list{display:grid;gap:9px;margin-top:16px}.product{display:grid;grid-template-columns:minmax(130px,1.5fr) minmax(220px,1.65fr) repeat(4,minmax(52px,.47fr)) minmax(74px,.7fr) auto;align-items:center;gap:9px}.product h3{font-size:15px}.product small{display:block;font-size:11px;margin-top:5px}label{display:flex;flex-direction:column;gap:5px;color:#c5bfcd;font-size:11px}input[type=number],input[type=search]{min-width:0;width:100%;background:#14121a;color:#fff;border:1px solid #544d60;border-radius:7px;padding:10px;min-height:42px;font-size:16px}.active{flex-direction:row;align-items:center;font-size:12px;gap:5px}.active input{accent-color:#ffd400;width:18px;height:18px}.order{display:flex;flex-direction:column;gap:12px}.order-head,.order-foot,.toolbar{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}.order ul{margin:0;padding-left:20px;color:#d9d4e0}.status{font-size:12px;background:#393141;padding:5px 9px;border-radius:6px}.status.pending{color:#ffe373}.status.confirmed,.status.shipped{color:#81e6a4}.actions{display:flex;gap:8px;flex-wrap:wrap}#message{min-height:24px;color:#ffc954}#message.error{color:#ff9c9c}[hidden]{display:none!important}.toolbar input{max-width:320px}footer{color:#9e98a8;margin-top:24px;padding-bottom:25px} @media(max-width:760px){.shell{padding:13px}.product{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.product h3{grid-column:span 2;align-self:start}.product .pricing{grid-column:1/-1}.product .active{grid-column:span 2}.product button{grid-column:span 2}.metric{padding:10px}.metric strong{font-size:23px}header img{width:60px}h1{font-size:16px}.order-foot{align-items:flex-start}.toolbar input{max-width:100%}}
+.product .pricing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pricing label{white-space:nowrap}.pricing input::placeholder{font-size:12px}@media(max-width:760px){.product h3{grid-column:1/-1}.product .pricing{grid-column:1/-1}}
+.gate{max-width:420px;margin:44px auto;padding:22px;border:1px solid #3b3545;border-radius:12px;background:#1c1923}.gate h2{margin:0 0 10px}.gate p{margin:8px 0 16px}.gate label{font-size:13px;margin:12px 0}.gate input{padding:12px;background:#14121a;color:#fff;border:1px solid #544d60;border-radius:7px;width:100%;font-size:16px}.gate button{width:100%;margin-top:8px}.header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.gate-status{color:#ff9c9c;min-height:20px}@media(max-width:480px){header .header-actions{justify-content:flex-end;font-size:12px}.gate{margin:18px auto;padding:18px}}
+.gate .text-link{background:none;border:0;color:#ffd400;text-decoration:underline;text-underline-offset:4px;text-align:left;padding:0;min-height:44px;width:auto}.gate .form-message{color:#ff9c9c;margin:8px 0;overflow-wrap:anywhere}.gate .form-message:empty{display:none}.gate .recovery-view h3{font-size:22px;line-height:1.2}.gate .recovery-view .lead{line-height:1.5}.gate .recovery-view input{min-width:0}.gate .recovery-view .primary{min-height:48px}.gate #adminRecovery[hidden]{display:none}
+:is(#guideDialog,#manualDialog){background:#201d2b;color:#f5f2fa;border:1px solid #51495e;border-radius:16px;width:min(550px,calc(100% - 24px));max-height:calc(100dvh - 30px);padding:0;box-shadow:0 20px 70px #0008;overflow:auto}
+:is(#guideDialog,#manualDialog)::backdrop{background:#08060cbb;backdrop-filter:blur(4px)}
+:is(#guideDialog,#manualDialog) form{padding:24px;display:grid;gap:16px}
+:is(#guideDialog,#manualDialog) h2,:is(#guideDialog,#manualDialog) p{margin:0}
+:is(#guideDialog,#manualDialog) .guide-context{background:#2b2738;border-radius:10px;padding:12px;color:#c9c1d9;line-height:1.45}
+:is(#guideDialog,#manualDialog) .guide-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+:is(#guideDialog,#manualDialog) label{display:grid;gap:6px;font-size:14px;min-width:0;color:#eee9f4}
+:is(#guideDialog,#manualDialog) label.full{grid-column:1/-1}
+:is(#guideDialog,#manualDialog) input{font:inherit;background:#17151f;color:#fff;border:1px solid #60586b;border-radius:9px;padding:12px;width:100%;min-width:0;min-height:46px;font-size:16px}
+:is(#guideDialog,#manualDialog) input::placeholder{color:#a59bb2}
+:is(#guideDialog,#manualDialog) input:focus{outline:2px solid #ffd400;outline-offset:1px}
+:is(#guideDialog,#manualDialog) .guide-buttons{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+:is(#guideDialog,#manualDialog) button{min-height:46px;padding:10px 14px;border-radius:9px}
+#guideMessage{font-size:14px;color:#ffb5a9;overflow-wrap:anywhere}#guideMessage:empty{display:none}
+.guide-state{padding:13px;margin-top:13px;border:1px solid #554b62;border-radius:10px;background:#2a2636;display:grid;gap:8px;overflow-wrap:anywhere}
+.guide-state strong{font-size:14px}.guide-state p{margin:0;color:#c4b9d0;font-size:14px}.guide-state a{width:max-content;max-width:100%;color:#ffd400;font-weight:700}
+@media(max-width:485px){:is(#guideDialog,#manualDialog) form{padding:18px}:is(#guideDialog,#manualDialog) .guide-fields{grid-template-columns:1fr}:is(#guideDialog,#manualDialog) .guide-buttons{display:grid;grid-template-columns:1fr 1fr}:is(#guideDialog,#manualDialog) .guide-buttons button{width:100%}}
+
+/* Administrator: touch targets and stacked cards are the default. */
+body{font-size:15px;line-height:1.5}
+button{min-height:48px}
+label{font-size:14px;gap:7px}
+input[type=number],input[type=search],.gate input{min-height:48px;font-size:16px}
+.header-actions{min-width:0;flex-wrap:wrap;gap:8px}
+.header-actions a{display:inline-flex;align-items:center;min-height:48px}
+.brand{min-width:0}
+.notice{background:#221e2c;color:#f5f2fa;border-color:#484052;display:grid;gap:12px;padding:16px}
+.notice>strong{font-size:16px}
+.notice .notice-actions{display:grid;gap:8px}
+.notice button{width:100%;font-weight:700}
+#readyStatus,#quoteResult{color:#c5bfcd;font-size:14px;overflow-wrap:anywhere}
+#quoteResult:empty,#readyStatus:empty{display:none}
+#quoteResult p{margin:0 0 10px}
+#quoteResult div{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-top:1px solid #40394b;padding:9px 0;font-size:14px}
+#quoteResult div strong{white-space:nowrap;color:#f5f2fa}
+.metric span{font-size:12px;line-height:1.3;display:block}
+.tabs{display:grid;grid-template-columns:1fr 1fr}
+.tabs button{font-size:14px}
+.product{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px}
+.product h3,.product .pricing{grid-column:1/-1;margin:0;min-width:0}
+.product h3{font-size:17px}
+.product small{font-size:13px}
+.product .active{grid-column:1/2;min-height:48px;font-size:14px}
+.product button[type=submit]{grid-column:2/3;min-height:48px}
+.product .pricing label{white-space:normal}
+.order,.delivery-detail,.order li,.order small{overflow-wrap:anywhere;min-width:0}
+.order-foot{flex-direction:column;align-items:stretch}
+.order-foot .actions{display:grid;grid-template-columns:1fr;gap:8px}
+.order-foot .actions button{width:100%}
+.gate{margin:24px auto;padding:20px;width:100%;max-width:440px}
+.gate .qa-password{position:relative}
+.gate .qa-password input{padding-right:58px;min-height:52px}
+.gate .qa-eye{position:absolute;right:3px;top:2px;width:48px;height:48px;display:grid;place-items:center;border:0;background:transparent;margin:0;padding:0;color:#c5bfcd}
+.gate .text-link{min-height:48px;font-size:14px;text-decoration:none}
+.gate .form-message,.gate-status{font-size:14px;overflow-wrap:anywhere}
+.gate .form-message:empty,.gate-status:empty{display:none}
+.gate .recovery-view form{display:grid;gap:8px}
+:is(#guideDialog,#manualDialog){max-width:calc(100% - 24px)}
+:is(#guideDialog,#manualDialog) input{min-height:52px}
+:is(#guideDialog,#manualDialog) .guide-fields{grid-template-columns:1fr}
+:is(#guideDialog,#manualDialog) .guide-buttons{display:grid;grid-template-columns:1fr 1fr}
+:is(#guideDialog,#manualDialog) .guide-buttons button{min-height:48px;width:100%}
+@media(max-width:520px){header .shell{flex-wrap:wrap;gap:5px}.header-actions{width:100%;justify-content:space-between}.metrics{gap:7px}.metric{padding:10px;min-width:0}.metric strong{font-size:23px}.metric span{overflow-wrap:anywhere}.toolbar{align-items:stretch;flex-direction:column}.toolbar input{max-width:100%}.toolbar h2{margin:0}.order{padding:16px}.status{font-size:13px}}
+@media(min-width:540px){.notice .notice-actions{grid-template-columns:1fr 1fr}.product{grid-template-columns:repeat(4,minmax(0,1fr))}.product .active{grid-column:1/3}.product button[type=submit]{grid-column:3/5}:is(#guideDialog,#manualDialog) .guide-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:980px){.product{grid-template-columns:minmax(155px,1.4fr) minmax(210px,1.7fr) repeat(4,minmax(58px,.5fr)) minmax(80px,.7fr) auto}.product h3,.product .pricing,.product .active,.product button[type=submit]{grid-column:auto}.product h3{font-size:16px}.order-foot{flex-direction:row;align-items:center}.order-foot .actions{display:flex;flex-wrap:wrap}.order-foot .actions button{width:auto}.notice .notice-actions{display:flex}.notice button{width:auto}}
+#manualRefLabel[hidden]{display:none!important}#manualMessage:not(:empty){color:#ffc3bb}</style></head><body>
+<header><div class="shell"><div class="brand"><img id="adminLogo" src="../tienda/brand.webp" alt="Insert Coin MX"><h1>Administrar tienda</h1></div><div class="header-actions"><a id="shopLink" href="index.html">Volver a la tienda</a><button id="signOut" hidden>Cerrar sesión</button></div></div></header>
+<main class="shell">
+<section id="adminGate" class="gate" hidden>
+<div id="adminAccess"><h2>Acceso privado</h2><p>Solo la cuenta autorizada de Insert Coin MX puede administrar la tienda.</p>
+<form id="adminLogin"><label>Correo electrónico<input name="email" type="email" required autocomplete="username" inputmode="email" autocapitalize="none" placeholder="correo@ejemplo.com"></label><label for="adminPassword">Contraseña<div class="qa-password"><input id="adminPassword" name="password" type="password" required autocomplete="current-password" placeholder="Tu contraseña"><button type="button" id="adminEye" class="qa-eye" aria-label="Mostrar contraseña" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label><button type="submit" class="primary">Iniciar sesión</button></form>
+<p id="loginStatus" class="gate-status" role="status" aria-live="polite"></p>
+<button class="text-link" type="button" id="adminForgot">Olvidé mi contraseña</button></div><section id="adminRecovery" hidden></section>
+</section>
+<div id="adminPanel" hidden>
+<div class="notice" id="adminNotice"><strong>Ventas cerradas · Guías manuales.</strong></div>
+<div class="metrics"><div class="metric"><strong id="numProducts">–</strong><span>Diseños activos</span></div><div class="metric"><strong id="numAvailable">–</strong><span>Piezas disponibles</span></div><div class="metric"><strong id="numReserved">–</strong><span>Piezas reservadas</span></div></div>
+<div class="tabs"><button id="tabInventory" aria-pressed="true">Inventario y precios</button><button id="tabOrders" aria-pressed="false">Pedidos</button></div>
+<p id="message" role="status" aria-live="polite"></p>
+<section id="inventory"><div class="toolbar"><h2>Inventario</h2><input type="search" id="adminSearch" placeholder="Buscar diseño" aria-label="Buscar diseño"></div><p>Precios en MXN. Deja Oferta en blanco para vender al precio normal. Las cantidades incluyen las piezas reservadas.</p><div class="list" id="adminProducts"></div></section>
+<section id="ordersPanel" hidden><h2>Pedidos</h2><p>Al confirmar una reserva se descuentan las piezas físicas. Cancelarla o dejarla vencer libera la reserva.</p><div class="list" id="adminOrders"></div></section>
+<footer><button id="resetLab">Restablecer datos </button></footer>
+</div></main>
+<dialog id="guideDialog" aria-labelledby="guideTitle"><form id="guideForm"><h2 id="guideTitle">Registrar envío</h2><p id="guideContext" class="guide-context"></p><p>Genera y verifica la guía directamente en Skydropx. Registra aquí el rastreo del pedido pagado.</p><div class="guide-fields"><label>Paquetería<input name="carrier" required maxlength="80" placeholder="Estafeta"></label><label>Número de rastreo<input name="tracking" required minlength="5" maxlength="100" placeholder="Número de guía"></label></div><p id="guideMessage" role="status"></p><div class="guide-buttons"><button type="button" id="guideCancel">Cancelar</button><button type="submit" class="primary" id="guideSubmit">Registrar envío</button></div></form></dialog>
+<dialog id="manualDialog" aria-labelledby="manualTitle"><form id="manualForm"><h2 id="manualTitle">Confirmar pago</h2><p id="manualContext" class="guide-context"></p><p id="manualDescription"></p><label id="manualRefLabel">Referencia del movimiento bancario<input name="reference" maxlength="100" placeholder="Ej. 12345678" autocomplete="off"></label><p id="manualMessage" role="status"></p><div class="guide-buttons"><button type="button" id="manualBack">Volver</button><button type="submit" class="primary" id="manualSubmit">Confirmar</button></div></form></dialog><script src="shop-config.js"></script><script src="seed.js"></script><script src="shop-core.js"></script><script src="shop-store.js"></script><script src="shop-remote.js"></script><script src="shop-recovery.js"></script><script src="admin.js"></script>
+</body></html>
