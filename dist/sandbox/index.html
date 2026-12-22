@@ -743,13 +743,20 @@ const quoteInput=()=>({items:checkoutItems(),expectedSubtotal:subtotal(),deliver
 const signatureForQuote=()=>JSON.stringify(quoteInput());
 function clearQuote(){shippingRates=[];shippingTicket=null;chosenRate=null;quoteSignature=''}
 function deliveryField(name,label,placeholder,options='',layout='',optional=false){return '<label class="field '+layout+'"><span class="field-label">'+label+(optional?' <span class="optional">(opcional)</span>':'')+'</span><input name="'+name+'" placeholder="'+safe(placeholder)+'" value="'+safe(deliveryData[name]||'')+'" '+options+'></label>'}
+function deliveryValidation(d){
+ const n=String(d.name||'').trim(),r=String(d.reference||'').trim(),street=String(d.street||'').trim(),num=String(d.number||'').trim(),interior=String(d.interior||'').trim();
+ if(n.length<3||n.length>30)return 'Nombre: escribe de 3 a 30 caracteres.';
+ if(!r||r.length>40)return 'Referencias: escribe de 1 a 40 caracteres.';
+ if(!street||!num||[street,num,interior?'Int. '+interior:''].filter(Boolean).join(' ').length>45)return 'Calle, número exterior e interior: máximo 45 caracteres en total.';
+ return '';
+}
 function renderDelivery(){
  if(!cartItems().length){renderCart();return}
  unmountCard();
  if(!deliveryData.email&&ShopStore.buyerEmail?.())deliveryData.email=ShopStore.buyerEmail();
  const body='<div class="flow-panel"><p class="lead">Ingresa la dirección donde quieres recibir tu pedido.</p><form id="deliveryForm" class="delivery-form">'+
  '<fieldset class="field-group"><legend>Contacto</legend><div class="field-grid">'+
- deliveryField('name','Nombre completo','Ej. Ana García','autocomplete="name" required maxlength="100"','full')+
+ deliveryField('name','Nombre completo','Ej. Ana García','autocomplete="name" required minlength="3" maxlength="30"','full')+
  deliveryField('email','Correo electrónico','correo@ejemplo.com','type="email" autocomplete="email" required maxlength="254"','contact-wide')+
  deliveryField('phone','Teléfono','Ej. 444 123 4567','type="tel" autocomplete="tel" required minlength="10" maxlength="30"','contact-wide')+
  '</div></fieldset><fieldset class="field-group"><legend>Domicilio de entrega</legend><div class="field-grid">'+
@@ -757,15 +764,15 @@ function renderDelivery(){
  deliveryField('state','Estado','Ej. San Luis Potosí','autocomplete="address-level1" required maxlength="100"')+
  deliveryField('city','Municipio o ciudad','Ej. San Luis Potosí','autocomplete="address-level2" required maxlength="100"')+
  deliveryField('colony','Colonia','Ej. Centro','autocomplete="address-level3" required maxlength="100"')+
- deliveryField('street','Calle','Ej. Avenida Carranza','autocomplete="address-line1" required maxlength="100"','full')+
+ deliveryField('street','Calle','Ej. Avenida Carranza','autocomplete="address-line1" required maxlength="45"','full')+
  deliveryField('number','Núm. exterior','Ej. 123','required maxlength="30"')+
  deliveryField('interior','Núm. interior','Ej. 2B','maxlength="30"','',true)+
- deliveryField('reference','Referencias','Ej. Portón negro','maxlength="160"','full',true)+
- '</div></fieldset><p id="deliveryStatus" class="form-message" role="status"></p></form></div>';
+ deliveryField('reference','Referencias','Ej. Portón negro','required maxlength="40"','full')+
+ '<p class="caption full">Calle y números: máximo 45 caracteres en total (incluidos espacios e interior).</p></div></fieldset><p id="deliveryStatus" class="form-message" role="status"></p></form></div>';
  cartScreen('delivery','Datos de entrega',body,'<button type="submit" form="deliveryForm" class="btn wide" id="quoteShipping">Cotizar envío</button>',true);
  $('deliveryForm').addEventListener('input',e=>{if(!quoteBusy&&e.target.name)deliveryData[e.target.name]=e.target.value});
  $('deliveryForm').addEventListener('submit',async e=>{
-  e.preventDefault();if(quoteBusy)return;const f=e.currentTarget,b=$('quoteShipping');deliveryData=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));clearQuote();const signature=signatureForQuote();
+  e.preventDefault();if(quoteBusy)return;const f=e.currentTarget,b=$('quoteShipping');deliveryData=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));clearQuote();const problem=deliveryValidation(deliveryData);if(problem){$('deliveryStatus').textContent=problem;return}const signature=signatureForQuote();
   quoteBusy=true;f.querySelectorAll('input').forEach(el=>el.disabled=true);b.disabled=true;b.textContent='Cotizando…';$('deliveryStatus').textContent='Consultando paqueterías…';
   try{const q=await ShopStore.quoteShipping(quoteInput());if(cartStep!=='delivery'||signature!==signatureForQuote())return;if(!Array.isArray(q.rates)||!q.rates.length||!q.ticket)throw Error('No se encontraron tarifas.');shippingRates=q.rates;shippingTicket=q.ticket;quoteSignature=signature;renderRates()}
   catch(err){if(cartStep==='delivery')$('deliveryStatus').textContent=err.message||'No se pudo cotizar el envío.'}
@@ -807,7 +814,7 @@ function historyMarkup(orders){
   const state=states[o.status]||'Por verificar',method=methods[o.method]||'Pago',ref=safe(String(o.id||'').slice(0,8).toUpperCase()),pending=o.status==='pending';
   const desc=pending?(o.method==='card'?(o.mpState?'Pago en revisión. No pagues de nuevo.':'Reserva activa, pago pendiente.'):'Esperando validación manual. No hagas un pago real.'):(o.status==='expired'||o.status==='cancelled'?'No realices el pago de esta reserva.':'');
   const details=(Array.isArray(o.items)?o.items:[]).map(x=>safe(x.name||x.id)+' · '+safe(x.size)+' × '+safe(x.qty)).join('<br>');
-  return '<article class="history-row"><div class="history-heading"><strong>Pedido '+ref+'</strong><span class="history-state '+safe(o.status)+'">'+state+'</span></div><p>'+safe(new Date(o.createdAt).toLocaleDateString('es-MX'))+' · '+method+'</p><p>'+details+'</p><strong>'+money(o.total??o.subtotal)+' MXN</strong>'+(desc?'<p>'+desc+'</p>':'')+(pending&&o.method==='card'?'<button type="button" class="btn wide" data-resume-order="'+safe(o.id)+'">'+(o.mpState?'Consultar pago':'Continuar pago')+'</button>':'')+'</article>';
+  return '<article class="history-row"><div class="history-heading"><strong>Pedido '+ref+'</strong><span class="history-state '+safe(o.status)+'">'+state+'</span></div><p>'+safe(new Date(o.createdAt).toLocaleDateString('es-MX'))+' · '+method+'</p><p>'+details+'</p><strong>'+money(o.total??o.subtotal)+' MXN</strong>'+(o.trackingCarrier?'<p>Paquetería: '+safe(o.trackingCarrier)+'</p>':'')+(o.trackingNumber?'<p>Rastreo: '+safe(o.trackingNumber)+'</p>':'')+(desc?'<p>'+desc+'</p>':'')+(pending&&o.method==='card'?'<button type="button" class="btn wide" data-resume-order="'+safe(o.id)+'">'+(o.mpState?'Consultar pago':'Continuar pago')+'</button>':'')+'</article>';
  }).join('');
 }
 async function renderMyOrders(){

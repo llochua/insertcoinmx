@@ -9,9 +9,35 @@ async function rpc(user:string,id:string,action:string,data?:any){const r=await 
 async function skyHeaders(){const client_id=Deno.env.get('SKYDROPX_CLIENT_ID'),client_secret=Deno.env.get('SKYDROPX_CLIENT_SECRET');if(!client_id||!client_secret)throw Error('Credenciales Skydropx no configuradas.');const t=await json(sky+'/api/v1/oauth/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'client_credentials',client_id,client_secret})});if(!t.ok||typeof t.d?.access_token!=='string')throw Error('Skydropx no autorizó la conexión.');return {Authorization:'Bearer '+t.d.access_token,'Content-Type':'application/json'}}
 const text=(s:any,max:number)=>typeof s==='string'?s.trim().slice(0,max):'';
 function address(x:any,origin:boolean){
- const name=text(x?.name,100),email=text(x?.email,254),phone=text(x?.phone,30).replace(/[^0-9]/g,'').replace(/^52(?=\d{10}$)/,''),street1=origin?text(x?.street,150):[text(x?.street,100),text(x?.number,30),x?.interior?'Int. '+text(x.interior,30):''].filter(Boolean).join(' '),reference=text(x?.reference,origin?30:40);
- if(!name||name.length>30||!/^\S+@\S+\.\S+$/.test(email)||!/^\d{10}$/.test(phone)||!street1||(origin&&!reference))throw Error(origin?'Completa los datos del remitente (nombre máximo 30 caracteres y teléfono a 10 dígitos).':'Los datos del destinatario requieren revisión (nombre máximo 30 caracteres y teléfono a 10 dígitos).');
+ const trim=(v:any)=>typeof v==='string'?v.trim():'';
+ const name=trim(x?.name),email=text(x?.email,254),phone=text(x?.phone,30).replace(/[^0-9]/g,'').replace(/^52(?=\d{10}$)/,''),street1=origin?trim(x?.street):[trim(x?.street),trim(x?.number),trim(x?.interior)?'Int. '+trim(x.interior):''].filter(Boolean).join(' '),reference=trim(x?.reference);
+ if(name.length<3||name.length>30||!/^\S+@\S+\.\S+$/.test(email)||!/^\d{10}$/.test(phone)||!street1||street1.length>45||(!origin&&(!trim(x?.street)||!trim(x?.number)))||!reference||reference.length>40)throw Error(origin?'Completa los datos del remitente: nombre 3–30, domicilio máximo 45, referencia 1–40 y teléfono a 10 dígitos.':'Los datos del destinatario requieren revisión: nombre 3–30, domicilio máximo 45, referencia 1–40 y teléfono a 10 dígitos.');
  return {name,company:origin?'Insert Coin MX':name,email,phone,street1,reference};
+}
+// Never persist raw provider messages, field values, request/response bodies, or tokens.
+// Normalize only recognized provider fields and reason categories; unrecognized errors stay explicitly unknown.
+function rejection(status:number,body:any){
+ const fields=['address_from','address_to','name','company','email','phone','street1','reference','rate_id','package_type','consignment_note','packages','postal_code'];
+ const entries:{field:string,reason:string}[]=[];
+ function visit(v:any,path:string[]=[],depth=0){
+  if(depth>8||entries.length>=12||v==null)return;
+  if(Array.isArray(v)){for(const x of v.slice(0,12))visit(x,path,depth+1);return}
+  if(typeof v==='object'){
+   if(typeof v.detail==='string'||typeof v.message==='string'||typeof v.code==='string'){
+    const pointer=String(v.source?.pointer||v.source?.parameter||v.field||v.attribute||'');
+    visit([v.code,v.detail,v.message,v.title].filter(x=>typeof x==='string').join(' '),[...path,...pointer.split(/[./\[\]]+/)],depth+1);return;
+   }
+   for(const [k,x] of Object.entries(v).slice(0,30))visit(x,[...path,k],depth+1);
+   return;
+  }
+  if(typeof v!=='string')return;
+  const known=path.flatMap(x=>x.split(/[./\[\]]+/)).filter(x=>fields.includes(x));
+  const field=[...new Set(known)].join('.')||'unknown';
+  const reason=/required|blank|missing|presence|obligatori|vac[ií]o|requerid/i.test(v)?'required':/too.short|minimum|min.length|muy corto|m[ií]nimo/i.test(v)?'too_short':/too.long|maximum|max.length|length|characters|caracteres|longitud/i.test(v)?'too_long':/format|invalid|inv[aá]lid/i.test(v)?'invalid':/expired|vencid|expirad/i.test(v)?'expired':/not.found|no encontr/i.test(v)?'not_found':/unsupported|not.allowed|no permit/i.test(v)?'not_allowed':'unknown';
+  if(!entries.some(x=>x.field===field&&x.reason===reason))entries.push({field,reason});
+ }
+ visit(body?.errors??body?.error??body);
+ return {http_status:status,errors:entries.length?entries:[{field:'unknown',reason:'unknown'}]};
 }
 const cents=(v:any)=>typeof v==='string'&&/^\d+(?:\.\d{1,2})?$/.test(v)?Math.round(Number(v)*100):null;
 function labelInfo(d:any,expected:string|null=null){
@@ -59,7 +85,7 @@ Deno.serve(async(req:Request)=>{
   await new Promise(r=>setTimeout(r,600));
   const result=await json(sky+'/api/v1/shipments/',{method:'POST',headers:h,body:JSON.stringify(payload)});
   const info=result.ok?labelInfo(result.d):null;
-  if(!info){const saved=await rpc(uid,id,'finish',{state:'review',provider_status:'http_'+result.status});return response({guide:saved.guide,message:'Skydropx no confirmó la guía. Revisa el envío en su panel; no se volverá a enviar la solicitud automáticamente.'});}
+  if(!info){const saved=await rpc(uid,id,'finish',{state:'review',provider_status:'http_'+result.status,rejection_details:rejection(result.status,result.d)});return response({guide:saved.guide,message:'Skydropx no confirmó la guía. Revisa el envío en su panel; no se volverá a enviar la solicitud automáticamente.'});}
   const saved=await rpc(uid,id,'finish',info);return response({guide:saved.guide});
  }catch(e){if(claimed){try{await rpc(uid,id,'finish',{state:'review',provider_status:'unconfirmed'})}catch{}return response({message:'Envío sin confirmar. Revisa Skydropx antes de volver a actuar.'},502)}return response({message:safeError(e)},400)}
 });

@@ -20,7 +20,15 @@ async function token(){
 }
 const txt=(v:any,n=100)=>typeof v==='string'?v.trim().slice(0,n):'';
 function destination(x:any){if(!x||!/^\d{5}$/.test(x.postalCode||''))throw Error('Código postal inválido.');const d={postalCode:x.postalCode,city:txt(x.city),state:txt(x.state),colony:txt(x.colony)};if(!d.city||!d.state||!d.colony)throw Error('Completa estado, municipio y colonia.');return d}
-function delivery(x:any){const d={...destination(x),name:txt(x.name),email:txt(x.email,254),phone:txt(x.phone,30),street:txt(x.street),number:txt(x.number,30),interior:txt(x.interior,30),reference:txt(x.reference,160)};if(!d.name||!/^\S+@\S+\.\S+$/.test(d.email)||!/^[-+()\d\s]{10,30}$/.test(d.phone)||!d.street||!d.number)throw Error('Completa nombre, correo, teléfono y domicilio de entrega.');return d}
+function delivery(x:any){
+ const trim=(v:any)=>typeof v==='string'?v.trim():'';
+ const d={...destination(x),name:trim(x.name),email:txt(x.email,254),phone:txt(x.phone,30),street:trim(x.street),number:trim(x.number),interior:trim(x.interior),reference:trim(x.reference)};
+ if(d.name.length<3||d.name.length>30)throw Error('Completa nombre de 3 a 30 caracteres.');
+ if(!d.reference||d.reference.length>40)throw Error('Completa referencias de 1 a 40 caracteres.');
+ if(!d.street||!d.number||[d.street,d.number,d.interior?'Int. '+d.interior:''].filter(Boolean).join(' ').length>45)throw Error('Completa calle y números: máximo 45 caracteres en total.');
+ if(!/^\S+@\S+\.\S+$/.test(d.email)||!/^[-+()\d\s]{10,30}$/.test(d.phone))throw Error('Completa correo y teléfono de entrega.');
+ return d;
+}
 function cart(b:any){if(!Array.isArray(b.items)||b.items.length<1||b.items.length>116||!Number.isInteger(b.expectedSubtotal)||b.expectedSubtotal<100||b.expectedSubtotal>10000000)throw Error('Carrito inválido.');
  const map=new Map<string,any>();for(const x of b.items){if(!/^[a-z0-9_-]{1,64}$/.test(x?.id)||!['S','M','L','XL'].includes(x?.size)||!Number.isInteger(x?.qty)||x.qty<1||x.qty>20)throw Error('Carrito inválido.');const k=x.id+'|'+x.size,mapItem=map.get(k);map.set(k,{id:x.id,size:x.size,qty:x.qty+(mapItem?.qty??0)})}
  const items=[...map.values()].sort((a,b)=>(a.id+'|'+a.size).localeCompare(b.id+'|'+b.size));const count=items.reduce((n,x)=>n+x.qty,0);if(count<1||count>20)throw Error('Cotiza como máximo 20 playeras por pedido .');return {items,count,subtotal:b.expectedSubtotal}}
@@ -39,6 +47,13 @@ Deno.serve(async(req:Request)=>{
  const source=req.headers.get('x-icmx-identity')==='album'?'album':'lab';
  const u=await json((source==='album'?albumBase:base)+'/auth/v1/user',{headers:{apikey:source==='album'?albumKey:service,Authorization:auth}});if(!u.ok||!uuid.test(u.d?.id||'')||!u.d?.email_confirmed_at||u.d?.is_anonymous===true||(source==='album'&&u.d?.user_metadata?.icmx_guest_upgrade===true&&u.d?.user_metadata?.icmx_guest_password_set!==true))return response({message:'Sesión inválida.'},401);
  const raw=await req.text();if(raw.length>24000)return response({message:'Solicitud demasiado larga.'},400);const b=JSON.parse(raw);
+ // Read-only history is independent of the sales gate. A verified Album account can only read its own orders.
+ if(b.action==='orders'){
+  if(source!=='album')return response({message:'Inicia sesión en el álbum.'},403);
+  const result=await json(base+'/rest/v1/rpc/icmx_live_shop_my_orders',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});
+  if(!result.ok||!Array.isArray(result.d))return response({message:'No pudimos consultar tus pedidos. Intenta nuevamente.'},503);
+  return response(result.d);
+ }
  const gate=await json(base+'/rest/v1/rpc/icmx_live_shop_status',{method:'POST',headers:spHeaders,body:'{}'});
  const preview=b.action==='quote_check'&&source==='lab';
  if((b.action==='readiness'||preview)&&source==='lab'){
