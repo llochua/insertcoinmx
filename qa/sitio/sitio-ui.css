@@ -1,0 +1,30 @@
+/* Insert Coin MX · una regla por pieza. Se carga al final; no toca cartas, sobres, efectos ni motor. */
+/* 1 Botón principal */
+#home #mGo:not(.pack-wait):not(.off),#openBtn,.btn.y:not([data-p]),#profile .profile-action.primary,#profile .ic-button[data-ui-variant=primary],#entryAccount .ic-button[data-ui-variant=primary],.ux-primary{min-height:48px!important;border-radius:11px!important;background:#FFD400!important;color:#171224!important;font:700 15px/1.2 AV,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important;box-shadow:none!important}
+#home #mGo:not(.pack-wait):not(.off){min-width:220px;padding:12px 24px}
+/* 2 Opción elegida */
+#home #mTabs button,#album #pTabs .btn,#scores [role=tab],#scores .rank-tabs button{min-height:44px!important;border-radius:10px!important;font:700 12px/1.2 AV,system-ui,sans-serif!important;letter-spacing:0!important;text-shadow:none!important}
+#home #mTabs button{border:0!important;background:none!important;box-shadow:none!important;color:#d3cfe6!important}
+#home #mTabs button.lock{color:#8b88b8!important}
+#album #pTabs .btn{font-size:14px!important;padding:0 14px!important;background:#1c1b31!important;box-shadow:inset 0 0 0 1px #605b78;color:#f3f1ff!important}
+#home #mTabs button.on,#album #pTabs .btn.on{background:#FFD400!important;color:#171224!important;box-shadow:none!important}
+#pTabs .btn small{opacity:.75}
+/* 3 Encabezado */
+.view>.top .vt,#home .mh .hb span{font:700 22px/1.1 AV,system-ui,sans-serif!important;letter-spacing:-.015em!important;color:#fff}
+.view>.top .vback,.view>.top .sound-toggle,#home .mh .sound-toggle,#home .mh .profile-entry{width:44px!important;height:44px!important;flex:0 0 44px!important}
+#home .mh .hb img{width:30px}#home .mh .hc{display:none}
+/* 4 Paneles */
+.home-player-card,.p1-hero{border-color:#3f3b5c!important}.home-player-card{border-radius:14px!important}.p1-hero{border-radius:14px 14px 0 0!important}.p1-status{border-color:#3f3b5c!important;border-radius:0 0 14px 14px!important}
+/* 5 Letra pixel solo en marcadores: lo demás se lee en Avenir */
+.p1-kicker,.p1-hero-level,.p1-head b,#album .p1-section-label,.mc .lab small,#grid .dt *,.home-player-count small{font-family:AV,system-ui,sans-serif!important;font-weight:700!important;letter-spacing:0!important}
+.p1-kicker,.p1-hero-level,.mc .lab small{font-size:12px!important}.p1-head b{font-size:13px!important}#album .p1-section-label{font-size:16px!important}
+.p1-hero h2{font-family:AV,system-ui,sans-serif!important}
+.p1-hero{min-height:124px!important}.p1-hero-top{display:none!important}
+#pack.view #env #openBtn#openBtn,#pack .pack-footer #openBtn#openBtn{box-shadow:none!important;letter-spacing:0!important;font-size:15px!important}
+#album #pTabs .btn{display:inline-block!important;text-transform:lowercase!important}#album #pTabs .btn::first-letter{text-transform:uppercase}
+/* Título en una línea en teléfonos chicos */
+@media(max-width:360px){#home .mh .hb span{font-size:18px!important}}#home .mh .hb span{white-space:nowrap}
+/* Solo LAB: el control no tapa el encabezado */
+#icmxLabToggle{font-size:0!important;padding:0!important;width:26px;height:26px;min-height:0!important;opacity:.75}#icmxLabToggle::after{content:"LAB";font:700 9px AV}
+/* Siete accesos en el menú: que quepan en 320 px */
+#home #mTabs button{padding-inline:2px!important;min-width:0}@media(max-width:379px){#home #mTabs{gap:0!important;padding-inline:4px!important}#home #mTabs button{font-size:10.5px!important}}
