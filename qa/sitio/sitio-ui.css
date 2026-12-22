@@ -12,7 +12,7 @@
 /* 3 Encabezado */
 .view>.top .vt,#home .mh .hb span{font:700 22px/1.1 AV,system-ui,sans-serif!important;letter-spacing:-.015em!important;color:#fff}
 .view>.top .vback,.view>.top .sound-toggle,#home .mh .sound-toggle,#home .mh .profile-entry{width:44px!important;height:44px!important;flex:0 0 44px!important}
-#home .mh .hb img{width:30px}#home .mh .hc{display:none}
+#home .mh .hb img{width:30px}#home .mh .hc{display:none}#home .mh .profile-entry{margin-left:auto!important}
 /* 4 Paneles */
 .home-player-card,.p1-hero{border-color:#3f3b5c!important}.home-player-card{border-radius:14px!important}.p1-hero{border-radius:14px 14px 0 0!important}.p1-status{border-color:#3f3b5c!important;border-radius:0 0 14px 14px!important}
 /* 5 Letra pixel solo en marcadores: lo demás se lee en Avenir */
