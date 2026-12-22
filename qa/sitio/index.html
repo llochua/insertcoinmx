@@ -5260,7 +5260,7 @@ function startTorneo(){
  if(pool.length<8){
   const count=pool.length,available=!!packReady();
   $('vStage').innerHTML=`<div class="reta-unlock" data-designs="${count}" role="status">
-   <strong>RETA AÚN NO DISPONIBLE</strong>
+   <strong>Reta aún no disponible</strong>
    <p class="reta-unlock-copy">${retaUnlockCopy(count)}</p>
    <div class="reta-unlock-progress" role="progressbar" aria-label="Diseños para jugar Reta" aria-valuemin="0" aria-valuemax="8" aria-valuenow="${count}"><i style="width:${count/8*100}%"></i></div>
    <button type="button" class="btn y" data-reta-unlock-action data-go="${available?'pack':'album'}">${available?'Abrir un sobre':'Ver mi álbum'}</button>
@@ -5275,7 +5275,7 @@ function startTorneo(){
  retaPersonal(S.reta2);
  retaRerollUI(pool);
  retaOver=!!S.reta2.done;
- $('vStage').innerHTML='<iframe id="retaLive" class="reta-iframe" src="reta-diaria.html?embedded=1&amp;v=top-persistente-1" title="Reta de playeras · 7 encuentros" loading="eager"></iframe>';
+ $('vStage').innerHTML='<iframe id="retaLive" class="reta-iframe" src="qa/sitio/reta.html?embedded=1&amp;v=top-persistente-1" title="Reta de playeras · 7 encuentros" loading="eager"></iframe>';
 }
 function retaPackState(){
  return {packsAvailable:!!packReady(),canTrade:dups()>=TRADE_COST,nextPackCountdown:nextPackCountdown()};
@@ -5386,8 +5386,8 @@ function renderScores(){
  $('scores').dataset.recordView=pop?'pop':'pts';
  $('sMine').textContent=simulatedAccount||communityValueEngine?Number(stats.pts).toLocaleString('es-MX'):'—';
  $('scoreCardCount').textContent=stats.cards+(stats.cards===1?' carta distinta':' cartas distintas');
- $('scoreTopTitle').textContent=pop?'MÁS POPULARES':'HIGH SCORES';
- $('scoreNameColumn').textContent=pop?'DISEÑO':'NAME';
+ $('scoreTopTitle').textContent=pop?'TOP PLAYERAS':'HIGH SCORES';
+ $('scoreNameColumn').textContent=pop?'PLAYERA':'NAME';
  $('scoreRankHeader').textContent=pop?'POS.':'RANK';
  $('scoreRankColumn').textContent=pop?'CAMBIO':'SCORE';
  $('scorePopPanel').hidden=!pop;
