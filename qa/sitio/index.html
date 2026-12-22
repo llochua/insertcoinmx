@@ -2864,6 +2864,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
   <div class="tier-rate-grid" id="tRates" aria-label="Clasificar diseño seleccionado"></div>
  </div>
 </section>
+<section class="view" id="tienda" aria-label="Tienda"><iframe id="tiendaFrame" title="Tienda" tabindex="-1"></iframe></section>
 <section class="view" id="torneo">
  <div class="top"><button class="vback" data-home aria-label="Menú"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h1 class="vt">Reta</h1><span class="sp"></span><button type="button" id="retaReroll" class="reta-reroll" aria-label="Ver mi Top Insert" title="Ver mi Top Insert"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4ZM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/></svg><b id="retaLeft">TOP</b></button><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></div><div id="vRound" style="justify-content:center;padding:0 12px 6px"></div>
  <div class="stage" id="vStage"></div>
@@ -3560,7 +3561,7 @@ function goty(k){const v=STORE.docs.map(d=>d.rate&&d.rate[k]).filter(x=>x!==unde
 const AUDIO_PREF_KEY='icmx-ui-lab-sound-v1';
 let soundMuted=LS.get(AUDIO_PREF_KEY)==='1';
 const MUSIC_VOLUME=.12,FADE_MS=900;
-const MUSIC_FILES={general:'audio/vinyl-dreams.mp3',reta:'audio/pixel-showdown.mp3',event:'audio/8-bit-christmas-swing.mp3'};
+const MUSIC_FILES={general:'audio/vinyl-dreams.mp3',reta:'audio/pixel-showdown.mp3',event:'audio/8-bit-christmas-swing.mp3',tienda:'qa/sitio/tienda-bossa.mp3'};
 const MUSIC=Object.fromEntries(Object.entries(MUSIC_FILES).map(([key,src])=>[key,new Audio(src)]));
 for(const audio of Object.values(MUSIC)){audio.loop=true;audio.preload='none';audio.volume=0}
 let musicAllowed=false,musicFade=0,musicWanted=null;
@@ -3624,7 +3625,7 @@ function musicStop(){
 }
 function musicForScreen(){
  if(soundMuted||!musicAllowed||document.hidden||window.ICMX_LG_AUDIO?.active()){musicStop();return}
- const target=cur==='torneo'?'reta':(cur==='pack'&&ngPack)?'event':'general',next=MUSIC[target];
+ const target=cur==='torneo'?'reta':cur==='tienda'?'tienda':(cur==='pack'&&ngPack)?'event':'general',next=MUSIC[target];
  if(musicWanted===target&&!next.paused)return;
  const previousVolumes=Object.fromEntries(Object.entries(MUSIC).map(([key,a])=>[key,a.volume]));
  musicWanted=target;
@@ -3755,8 +3756,7 @@ document.addEventListener('keydown',e=>{
 /* ---------- navegación ---------- */
 let cur='home',packSelection=0,labHomePreview=null;
 function go(id){
- if(id==='tienda'){location.href=new URL('qa/sitio/tienda.html',document.baseURI).href;return}
- if(id!=='home')labHomePreview=null;
+  if(id!=='home')labHomePreview=null;
  if(id!=='home'&&!ON_PREVIEW&&needsEntryAccess()){if(onStarted)requireEntryIdentity();return}
  if(serverPackBusy&&cur==='pack')return;
  if(id!=='home'&&$('ngPopup')?.open)$('ngPopup').close();
@@ -6150,4 +6150,9 @@ else if(!LAB_ENTRY_FLOW&&new URLSearchParams(location.search).get('ranking')==='
  paint();
 }
 
-</script><script src="qa/design-system/card-dynamic-lab.js?v=4"></script><script type="module" src="qa/design-system/avatar-lab.js?v=20261205badge"></script><link rel="stylesheet" href="qa/sitio/sitio-ui.css"></body></html>
+</script><script src="qa/design-system/card-dynamic-lab.js?v=4"></script><script type="module" src="qa/design-system/avatar-lab.js?v=20261205badge"></script><link rel="stylesheet" href="qa/sitio/sitio-ui.css"><script>
+/* La tienda se carga en segundo plano: entrar y salir no recarga el sitio. */
+(()=>{const f=document.getElementById('tiendaFrame'),load=()=>{if(!f.src)f.src=new URL('qa/sitio/tienda.html',document.baseURI).href};
+addEventListener('load',()=>setTimeout(load,600));document.addEventListener('pointerdown',load,{once:true});
+new MutationObserver(()=>{load();try{f.contentWindow.tiendaVisible?.()}catch{}}).observe(document.getElementById('tienda'),{attributes:true,attributeFilter:['class']})})();
+</script></body></html>

@@ -28,3 +28,6 @@
 #icmxLabToggle{font-size:0!important;padding:0!important;width:26px;height:26px;min-height:0!important;opacity:.75}#icmxLabToggle::after{content:"LAB";font:700 9px AV}
 /* Siete accesos en el menú: que quepan en 320 px */
 #home #mTabs button{padding-inline:2px!important;min-width:0}@media(max-width:379px){#home #mTabs{gap:0!important;padding-inline:4px!important}#home #mTabs button{font-size:10.5px!important}}
+/* 6 Tienda: otra pantalla del mismo sitio */
+#tiendaFrame{flex:1;width:100%;min-height:0;border:0;background:transparent;display:block}
+@media(min-width:1000px){.crt:has(#tienda.on){width:min(1160px,calc(100vw - 64px))}}
