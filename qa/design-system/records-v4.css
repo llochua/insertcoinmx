@@ -1,0 +1,79 @@
+/* V4: pantalla de high scores clásica, sin tarjetas ni división de filas.
+   Los controles y el estado personal conservan AV; la tabla utiliza PX. */
+#scores{background:#05050d}
+#scores>.top{background:#0d0c20}
+#scores .wrap{width:100%;padding:10px 20px 28px;gap:0;align-items:center;background:#05050d}
+#scores .arcade-ranking-switch{width:min(100%,510px);flex:none;display:grid;gap:4px;padding:0;margin:0 0 24px;border:0;border-bottom:1px solid #35334c;background:transparent;border-radius:0}
+#scores .arcade-ranking-switch button{font:700 14px/1.3 AV,system-ui,sans-serif;color:#b3b1cb;border-radius:0;background:transparent;min-height:44px;padding:8px 4px;border:0;border-bottom:3px solid transparent;text-shadow:none}
+#scores .arcade-ranking-switch button[aria-pressed=true]{color:#ffd400;border-bottom-color:#ffd400;background:transparent}
+#scores .arcade-ranking-switch button:focus-visible{outline:2px solid #ffd400;outline-offset:-3px}
+#scores .arcade-scoreboard{width:min(100%,510px);flex:none;box-sizing:border-box;padding:0 10px 4px;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+#scores .arcade-scoreboard-head{display:flex;align-items:center;justify-content:center;gap:0;text-align:center;margin:0 0 24px}
+#scores .ic-records-title{display:block;width:100%;text-align:center}
+#scores .arcade-scoreboard-head h2{font:clamp(18px,4.6vw,30px)/1.45 PX,monospace;letter-spacing:0;color:#ffd400;text-shadow:0 0 12px #ffd4002b;margin:0;white-space:normal}
+#scores .ic-records-scope{font:600 11px/1.45 AV,system-ui,sans-serif;color:#bbb8d2;text-align:center;margin:0 0 19px}
+#scores .arcade-scoreboard-columns,#scores .arcade-scoreboard-rows .r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);gap:10px;align-items:center}
+#scores .arcade-scoreboard-columns{color:#4ff2f3;font:clamp(9px,2.5vw,13px)/1.5 PX,monospace;border:0;padding:0 4px 14px;margin:0}
+#scores .arcade-scoreboard-columns span:nth-child(1){text-align:left}
+#scores .arcade-scoreboard-columns span:nth-child(2){text-align:center}
+#scores .arcade-scoreboard-columns span:last-child{text-align:right}
+#scores .arcade-scoreboard-rows{width:100%!important;max-width:none}
+#scores .arcade-scoreboard-rows .r{min-height:35px;padding:7px 4px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none;font:clamp(12px,3.4vw,17px)/1.35 PX,monospace!important;color:#f3f1ff}
+#scores .arcade-scoreboard-rows .r>span{font:inherit!important;color:inherit;letter-spacing:0!important;min-width:0}
+#scores .arcade-scoreboard-rows .r>span:first-child{text-align:left}
+#scores .arcade-scoreboard-rows .r>span:nth-child(2){text-align:center}
+#scores .arcade-scoreboard-rows .r>span:last-child{text-align:right;white-space:nowrap}
+#scores .arcade-scoreboard-rows .r.rank-1{color:#ffd400;text-shadow:0 0 8px #ffd40040}
+#scores .arcade-scoreboard-rows .r.rank-2{color:#4ff2f3}
+#scores .arcade-scoreboard-rows .r.rank-3{color:#fa50b1}
+#scores .arcade-scoreboard-rows .r.rank-player:not(.rank-1):not(.rank-2):not(.rank-3){color:#ffd400}
+#scores .arcade-scoreboard-rows .r.rank-player::before{left:-10px;color:#ffd400}
+#scores .ic-record-code,#scores .ic-record-pts{font:inherit;color:inherit;letter-spacing:inherit}
+#scores #tbl .rank-handle,#scores #tbl .rank-card-count{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#scores .ic-records-personal{width:min(100%,510px);flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px 16px;padding:21px 4px 0;margin:24px 0 0;border:0;border-top:1px dashed #55526c;border-radius:0;background:transparent}
+#scores .score-player-identity{width:auto;min-width:0;align-items:flex-start;justify-content:center;gap:7px;padding:0;margin:0;border:0;background:transparent;border-radius:0;text-align:left}
+#scores .score-player-identity strong{font:18px/1.4 PX,monospace;color:#ffd400;letter-spacing:0}
+#scores #scoreIdentityNote{font:600 11px/1.4 AV,system-ui,sans-serif;color:#bcb9d1;overflow-wrap:anywhere}
+#scores .ic-records-mine{display:flex;flex-direction:column;align-items:flex-end;gap:5px;text-align:right}
+#scores .ic-records-mine>span{font:600 11px/1.4 AV,system-ui,sans-serif;color:#bcb9d1}
+#scores .ic-records-mine>div{display:flex;align-items:baseline;gap:7px}
+#scores #sMine{font:18px/1.4 PX,monospace;color:#ffd400}
+#scores .ic-records-mine small{font:9px PX,monospace;color:#ffd400}
+#scores #sPos{grid-column:1/-1;font:600 12px/1.4 AV,system-ui,sans-serif;margin:0;padding:0;border:0;color:#bcb9d1;text-align:left}
+#scores[data-record-view=pop] .arcade-scoreboard-columns,#scores #communityRankRows .r{grid-template-columns:52px minmax(0,1fr) 76px;gap:10px}
+#scores[data-record-view=pop] .arcade-scoreboard-columns span:nth-child(2){text-align:left}
+#scores[data-record-view=pop] .arcade-scoreboard-head h2{font-size:clamp(15px,3.8vw,24px)}
+#scores #communityRankRows .pop-rank-row{min-height:43px}
+#scores #communityRankRows .pop-design-name{font:700 15px/1.25 AV,system-ui,sans-serif!important;text-align:left;gap:10px;color:inherit;overflow-wrap:anywhere}
+#scores #communityRankRows .pop-design-name img{width:28px;height:32px;flex:0 0 28px;object-fit:contain;border-radius:0;background:transparent}
+#scores #communityRankRows .pop-rank-change{font:11px/1.4 PX,monospace!important}
+#scores #communityRankRows .is-up{color:#70ebab}
+#scores #communityRankRows .is-down{color:#fa91b3}
+#scores #communityRankRows .is-new{color:#ffd400;font-size:9px!important}
+#scores #communityRankRows .is-same{color:#bcb9d1}
+#scores .ic-records-empty,#scores #communityRankEmpty,#scores #communityRankNote{font:600 14px/1.55 AV,system-ui,sans-serif;color:#bcb9d1;text-align:center;letter-spacing:0;margin:10px 0;padding:10px 0;background:transparent;border:0}
+#scores #communityRankEmpty{color:#fff;font-weight:700}
+@media(max-width:520px){
+ #scores .wrap{padding:8px 15px 20px}
+ #scores .arcade-ranking-switch{margin-bottom:22px}
+ #scores .arcade-scoreboard{padding-inline:2px}
+ #scores .arcade-scoreboard-head{margin-bottom:17px}
+ #scores .ic-records-scope{margin-bottom:15px}
+ #scores .arcade-scoreboard-columns,#scores .arcade-scoreboard-rows .r{gap:6px}
+ #scores .arcade-scoreboard-rows .r{min-height:33px;padding:7px 2px!important}
+ #scores .arcade-scoreboard-columns{padding-inline:2px}
+ #scores .ic-records-personal{margin-top:20px;padding-top:17px}
+ #scores[data-record-view=pop] .arcade-scoreboard-columns,#scores #communityRankRows .r{grid-template-columns:35px minmax(0,1fr) 61px;gap:7px}
+ #scores #communityRankRows .pop-design-name{font-size:13px!important;gap:7px}
+ #scores #communityRankRows .pop-rank-change{font-size:9px!important}
+}
+@media(max-width:350px){
+ #scores .wrap{padding-inline:10px}
+ #scores .arcade-scoreboard-columns,#scores .arcade-scoreboard-rows .r{gap:4px}
+ #scores .arcade-scoreboard-rows .r{font-size:11px!important}
+ #scores .arcade-scoreboard-columns{font-size:9px}
+ #scores .arcade-scoreboard-head h2{font-size:19px}
+ #scores #sMine{font-size:15px}
+ #scores .score-player-identity strong{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){#scores *{animation:none!important}}

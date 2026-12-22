@@ -2739,7 +2739,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 @media(max-height:690px){#home .home-player-card{min-height:52px;padding:6px 10px;margin-top:4px;gap:9px}#home .home-player-avatar{width:38px;height:38px;flex-basis:38px}#home .home-player-copy{gap:4px}}
 @media(max-width:370px){#home .home-player-card{gap:8px;padding-inline:9px}#home .home-player-count b{font-size:18px}#home .home-player-copy strong{font-size:11px}}
 </style>
-<link rel="stylesheet" href="content/design-tokens.css"><link rel="stylesheet" href="content/ui-components.css"><link rel="stylesheet" href="qa/design-system/profile-system-v3.css"><link rel="stylesheet" href="qa/design-system/records-v3.css"></head><body>
+<link rel="stylesheet" href="content/design-tokens.css"><link rel="stylesheet" href="content/ui-components.css"><link rel="stylesheet" href="qa/design-system/profile-system-v3.css"><link rel="stylesheet" href="qa/design-system/records-v4.css"></head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
  <section id="icmxLabPanel" hidden>
@@ -2869,18 +2869,13 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 <section class="view" id="scores">
  <div class="top"><button class="vback" data-home aria-label="Menú"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h1 class="vt">Récords</h1><span class="sp"></span><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></div>
  <div class="wrap">
-  <div class="ic-records-personal" id="recordsPersonal" aria-label="Tu récord">
-   <div class="score-player-identity" id="scorePlayerIdentity" aria-label="Mi identidad de jugador" hidden><strong id="scorePlayerInitials">---</strong><span id="scoreIdentityNote">Identidad de jugador</span></div>
-   <div class="ic-records-mine"><span>Tu puntuación</span><div><strong id="sMine">—</strong><small>PTS</small></div><span id="scoreCardCount"></span></div>
-   <p id="sPos" role="status"></p>
-  </div>
-  <section class="arcade-scoreboard" aria-labelledby="scoreTopTitle">
-   <header class="arcade-scoreboard-head">
-    <div class="ic-records-title"><h2 id="scoreTopTitle">HIGH SCORES</h2><span class="arcade-scoreboard-top">TOP 10</span></div>
-    <div class="arcade-ranking-switch" role="group" aria-label="Seleccionar ranking" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+  <div class="arcade-ranking-switch" role="group" aria-label="Seleccionar ranking" style="grid-template-columns:repeat(2,minmax(0,1fr))">
      <button type="button" data-record-view="pts" aria-pressed="true">Coleccionistas</button>
      <button type="button" data-record-view="pop" aria-pressed="false">Popularidad</button>
     </div>
+  <section class="arcade-scoreboard" aria-labelledby="scoreTopTitle">
+   <header class="arcade-scoreboard-head">
+    <div class="ic-records-title"><h2 id="scoreTopTitle">HIGH SCORES</h2><span class="arcade-scoreboard-top" hidden>TOP 10</span></div>
    </header>
    <p class="ic-records-scope" id="scoreDataScope">Récords de esta edición</p>
    <div class="arcade-scoreboard-columns" id="recordColumns" aria-hidden="true"><span id="scoreRankHeader">Pos.</span><span id="scoreNameColumn">Jugador</span><span id="scoreRankColumn">PTS</span></div>
@@ -2892,7 +2887,12 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
     <p class="arcade-scoreboard-source" id="communityRankNote"></p>
    </div>
   </section>
- </div>
+
+  <div class="ic-records-personal" id="recordsPersonal" aria-label="Tu récord">
+   <div class="score-player-identity" id="scorePlayerIdentity" aria-label="Mi identidad de jugador" hidden><strong id="scorePlayerInitials">---</strong><span id="scoreIdentityNote">Identidad de jugador</span></div>
+   <div class="ic-records-mine"><span>Tu puntuación</span><div><strong id="sMine">—</strong><small>PTS</small></div><span id="scoreCardCount"></span></div>
+   <p id="sPos" role="status"></p>
+  </div> </div>
 </section>
 <section class="view" id="profile" aria-label="Mi perfil de jugador">
  <div class="top"><button class="vback" data-home aria-label="Menú"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h1 class="vt">Mi perfil</h1><span class="sp"></span><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></div>
@@ -3378,7 +3378,7 @@ function labPopularityTrend(r){
  return delta>0?{kind:'up',label:'▲ '+delta,aria:'Subió '+delta+' posiciones'}:delta<0?{kind:'down',label:'▼ '+(-delta),aria:'Bajó '+(-delta)+' posiciones'}:{kind:'same',label:'—',aria:'Sin cambio'};
 }
 let labPopularityMode='ranked',labCollectorMode='local';
-const LAB_COLLECTOR_FIXTURE=[['P01','demo_01',7165,182],['P02','demo_02',6150,161],['P03','demo_03',5295,146],['P04','demo_04',4890,131],['P05','demo_05',4265,115],['P06','demo_06',3700,102],['P07','demo_07',3155,93],['P08','demo_08',2680,80],['P09','demo_09',1995,64],['P10','demo_10',1480,52]].map(([ini,handle,score,cards])=>({ini,handle,score,cards}));
+const LAB_COLLECTOR_FIXTURE=[['JAX','demo_01',7165,182],['NEX','demo_02',6150,161],['KAI','demo_03',5295,146],['R!K','demo_04',4890,131],['MIA','demo_05',4265,115],['ACE','demo_06',3700,102],['Z3R','demo_07',3155,93],['SOL','demo_08',2680,80],['MAX','demo_09',1995,64],['PIX','demo_10',1480,52]].map(([ini,handle,score,cards])=>({ini,handle,score,cards}));
 function renderCommunityBoard(){
  const rows=labPopularityMode==='ranked'?labTodayRows.filter(r=>DB[r.id]&&!DB[r.id].bx).slice(0,10):[];
  $('communityRankEmpty').hidden=rows.length>0;
@@ -5380,9 +5380,9 @@ function renderScores(){
  $('sMine').textContent=communityValueEngine?stats.pts:'—';
  $('scoreCardCount').textContent=stats.cards+(stats.cards===1?' carta distinta':' cartas distintas');
  $('scoreTopTitle').textContent=pop?'MÁS POPULARES':'HIGH SCORES';
- $('scoreNameColumn').textContent=pop?'Diseño':'Jugador';
- $('scoreRankHeader').textContent='Pos.';
- $('scoreRankColumn').textContent=pop?'Cambio':'PTS';
+ $('scoreNameColumn').textContent=pop?'DISEÑO':'NAME';
+ $('scoreRankHeader').textContent=pop?'POS.':'RANK';
+ $('scoreRankColumn').textContent=pop?'CAMBIO':'SCORE';
  $('scorePopPanel').hidden=!pop;
  $('tbl').hidden=pop;
  $('scoreDataScope').hidden=false;
@@ -5400,7 +5400,7 @@ function renderScores(){
  const available=demo?LAB_COLLECTOR_FIXTURE:ownRows;
  const populated=available.length>0;
  $('tbl').setAttribute('aria-label',demo?'Top 10 de muestra con datos ficticios':'Top 10 de puntos de colección');
- $('scoreDataScope').textContent=pop?(labPopularityMode==='ranked'?'Cambios respecto a ayer · Demo LAB':'Demo LAB · Sin valoraciones'):demo?'DEMO LAB · Jugadores y puntuaciones ficticios':listing.origin==='available'?'Top 10 global · Datos verificados':listing.origin==='loading'?'Cargando récords globales…':'Clasificación global no disponible en el LAB';
+ $('scoreDataScope').textContent=pop?(labPopularityMode==='ranked'?'Cambios respecto a ayer · Demo LAB':'Demo LAB · Sin valoraciones'):demo?'DEMO LAB · Puntuaciones ficticias':listing.origin==='available'?'Top 10 global · Datos verificados':listing.origin==='loading'?'Cargando récords globales…':'Clasificación global no disponible en el LAB';
  $('recordColumns').hidden=pop?labPopularityMode!=='ranked':!populated;
  $('collectorEmpty').hidden=pop||populated;
  $('collectorEmpty').textContent=listing.origin==='loading'?'Cargando clasificación…':listing.origin==='session'?'Tu récord se conserva en este navegador. Los invitados no aparecen en la clasificación global.':'Aún no hay puntuaciones globales verificadas disponibles en esta vista.';
@@ -5412,7 +5412,7 @@ function renderScores(){
   const handle=validArcadeHandle(r.handle)?'<small class="rank-handle">@'+esc(r.handle)+'</small>':'';
   const cards=safeRankValue(r.cards);
   const cardLabel=cards===null?'':'<small class="rank-card-count">'+cards+(cards===1?' carta':' cartas')+'</small>';
-  return `<div class="${cl}" data-score-entry="true"><span>${String(i+1).padStart(2,'0')}</span><span><strong class="ic-record-code">${name}</strong>${handle}</span><span><strong class="ic-record-pts">${count}</strong>${cardLabel}</span></div>`
+  return `<div class="${cl}" data-score-entry="true" title="${validArcadeHandle(r.handle)?esc('@'+r.handle):name}${cards===null?'':' · '+cards+' cartas'}"><span>${String(i+1).padStart(2,'0')}</span><span><strong class="ic-record-code">${name}</strong>${handle}</span><span><strong class="ic-record-pts">${count}</strong>${cardLabel}</span></div>`
  }).join('');
 }
 $('scores').addEventListener('click',e=>{
