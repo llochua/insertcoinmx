@@ -4,6 +4,7 @@
 > - Calle: si termina con el mismo número que «Núm. exterior», se quita antes de contar los 45 caracteres y de guardar (`streetOnly`, misma regla en las dos páginas del comprador, `shop-lab-shipping`, `shop-live-shipping` y `shop-lab-guide`). «Calle 5» con número 5 se conserva. Etiqueta nueva: «Calle (sin número)».
 > - Referencia del remitente: máximo 30. La del destinatario sigue en 40.
 > - `tests/shop-live-shipping-edge.cjs` corregida; prueba nueva `tests/shop-v24-street.cjs`.
+> - «Mis pedidos» visible en el encabezado de la tienda (antes solo en el pie y dentro del carrito).
 > - Sin cambios de SQL. El SQL de LAB **ya está aplicado**.
 > - La guía de Skydropx Sandbox **ya salió** (pedido 7F4A75C7, rastreo y PDF).
 > - `tests/shop-v23-history-browser.cjs` pasó con Chromium (servidor simulado).
