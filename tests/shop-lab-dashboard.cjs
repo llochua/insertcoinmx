@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('dist/sandbox/admin.html','utf8');
+const part=html.slice(html.indexOf(' function guideActions(o)'),html.indexOf(' function lock('));
+const elements={orderFilter:{value:'all'},orderSearch:{value:''},orderResults:{},countManual:{},countReview:{},countReady:{},countShipped:{}};
+const sample=(id,method,status,extra={})=>({id,method,status,subtotal:29900,createdAt:'2026-12-21T12:00:00Z',items:[{name:'<img onerror=test>',size:'M',qty:1}],...extra});
+const d={delivery:{name:'Prueba'},shipping:{carrier:'Sandbox'}};
+const examples=[sample('manual','transfer','pending'),sample('review','card','pending',{mpState:'review'}),sample('paid','card','confirmed',{mpState:'approved',...d}),sample('no-address','transfer','confirmed'),sample('shipped','transfer','shipped'),sample('expired','deposit','expired'),sample('bad-card','card','confirmed',{...d})];
+const ctx=vm.createContext({cache:{orders:examples},$:id=>elements[id],document:{querySelectorAll:()=>[]},remote:true,methods:{card:'Tarjeta',transfer:'Transferencia',deposit:'Depósito'},safe:x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money:x=>'$'+(x/100).toFixed(2),deliveryMarkup:()=>'<p>Datos</p>',guideMarkup:()=>''});
+vm.runInContext(part,ctx);
+assert.deepEqual(Array.from(vm.runInContext('cache.orders.map(queue)',ctx)),['manual','review','ready','review','shipped','closed','review']);
+const result=vm.runInContext('orders()',ctx);
+assert.equal(elements.countManual.textContent,1);assert.equal(elements.countReview.textContent,3);assert.equal(elements.countReady.textContent,1);assert.equal(elements.countShipped.textContent,1);
+assert.ok(result.includes('&lt;img onerror=test&gt;'));assert.ok(!result.includes('<img onerror=test>'));
+assert.ok(result.includes('Faltan datos'));assert.ok(!vm.runInContext('detailMarkup(cache.orders[3])',ctx).includes('data-order="no-address"'));assert.ok(!vm.runInContext('detailMarkup(cache.orders[6])',ctx).includes('data-order="bad-card"'));assert.ok(vm.runInContext('detailMarkup(cache.orders[2])',ctx).includes('Subtotal'));assert.ok(vm.runInContext('detailMarkup(cache.orders[2])',ctx).includes('Envío'));assert.equal(vm.runInContext('queue({...cache.orders[2],guide:{state:"pending"}})',ctx),'review');
+elements.orderFilter.value='ready';assert.ok(vm.runInContext('orders()',ctx).includes('#PAID'));assert.ok(!vm.runInContext('orders()',ctx).includes('#MANUAL'));assert.equal(elements.orderResults.textContent,'1 de 7 pedidos');
+elements.orderSearch.value='nada';assert.ok(vm.runInContext('orders()',ctx).includes('No hay pedidos en esta vista'));
+console.log('PASS dashboard: actionable queues, verified payment and complete delivery before shipping, search, filters, HTML escaping');

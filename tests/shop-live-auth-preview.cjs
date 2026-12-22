@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const content=fs.readFileSync('qa/tienda-live/shop-remote.js','utf8');
+const html=fs.readFileSync('dist/venta/index.html','utf8');const content=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(x=>x[1]).find(x=>x.includes('async function previewToken(grant,body)'));assert.ok(content);
 const album='https://albumtest.supabase.co',shop='https://shoptest.supabase.co',email='qa@example.test',uid='00000000-0000-4000-8000-000000000001',user={id:uid,email,email_confirmed_at:'yes',is_anonymous:false};
 const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
 let allowed=true,changed=false,sent=false;

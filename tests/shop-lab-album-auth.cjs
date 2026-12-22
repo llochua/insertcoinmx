@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const html=fs.readFileSync('dist/sandbox/index.html','utf8'),script=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(x=>x[1]).find(x=>x.includes('async function albumToken(grant,body'));
+const A='https://ynugqxbtszhsupadqdkz.supabase.co',S='https://ncsloozpsjhflujpwqoi.supabase.co',host='insert-coin-mx-tienda-lab.curvedmeter1024.chatgpt.site',key='icmx.shop.lab.album.auth.v1';
+const uid='11111111-1111-4111-8111-111111111111',uid2='22222222-2222-4222-8222-222222222222';
+const localMap=new Map(),sessionMap=new Map(),storage=m=>({getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)});
+const user={id:uid,email:'qa@example.invalid',email_confirmed_at:'yes',is_anonymous:false,user_metadata:{}};
+const log=[],mock={user,fail:false,deny:false,refreshUid:uid};
+const json=(x,status=200)=>new Response(JSON.stringify(x),{status});
+const context=(hostname=host,search='',pathname='/sandbox/index.html')=>({ShopConfig:{mode:'remote',url:S,publishableKey:'sb_publishable_shop',albumEnabled:true,albumUrl:A,albumKey:'sb_publishable_album'},location:{protocol:'https:',hostname,pathname,search},localStorage:storage(localMap),sessionStorage:storage(sessionMap),document:{hidden:true},setInterval:()=>{},fetch:async(url,opt)=>{const body=opt.body?JSON.parse(opt.body):{};log.push({url,body,headers:opt.headers});if(url.startsWith(A+'/auth/v1/token')){if(mock.fail)return json({error_code:'invalid_credentials'},400);const u=url.endsWith('refresh_token')?{...mock.user,id:mock.refreshUid}:mock.user;return json({access_token:'album-access-'+u.id,refresh_token:'album-refresh',expires_in:3600,user:u});}if(url.startsWith(A+'/auth/v1/logout'))return json({});if(url.startsWith(S+'/functions/'))return mock.deny?json({},403):json(body.action==='orders'?[]:{ok:true});throw Error('Unexpected network call')},Response,AbortSignal,URLSearchParams,URL,Date,Error,JSON,Number,Set,Map});
+function start(...args){const ctx=context(...args);vm.runInNewContext(script,ctx);return ctx.ShopStore}
+(async()=>{
+ sessionMap.set('icmx.shop.lab.auth:'+S,JSON.stringify({access_token:'operator-token',refresh_token:'operator-refresh',expiresAt:Date.now()+3600000}));
+ let shop=start();assert.equal(shop.albumBuyer,true);assert.equal(shop.hasSession(),false);await assert.rejects(shop.myOrders(),/Álbum/);assert.equal(log.length,0);
+ mock.fail=true;await assert.rejects(shop.albumSignIn('qa@example.invalid','bad'),/incorrectos/);mock.fail=false;
+ for(const u of [{...user,is_anonymous:true},{...user,email_confirmed_at:null},{...user,user_metadata:{icmx_guest_upgrade:true}}]){mock.user=u;await assert.rejects(shop.albumSignIn(user.email,'password'),/registrada/);assert.equal(shop.hasSession(),false)}
+ mock.user=user;mock.deny=true;await assert.rejects(shop.albumSignIn(user.email,'password'));assert.equal(sessionMap.has(key),false);mock.deny=false;
+ await shop.albumSignIn(user.email,'password');assert.equal(shop.buyerEmail(),user.email);assert.equal(shop.checkoutIdentityKey(),'album:'+uid);assert.ok(!localMap.has('icmx-auth-qa-nov2026'));assert.ok(!sessionMap.get(key).includes('password'));
+ await shop.quoteShipping({items:[]});await shop.placeShipping({});await shop.card({action:'status'});for(const e of log.filter(x=>x.url.startsWith(S+'/functions/'))){assert.equal(e.headers['x-icmx-identity'],'album');assert.match(e.headers.Authorization,/Bearer album-access-/);assert.notEqual(e.headers.Authorization,'Bearer operator-token')}
+ shop=start();assert.equal(shop.hasSession(),true);const prev=JSON.parse(sessionMap.get(key));sessionMap.set(key,JSON.stringify({...prev,expires_at:1}));assert.equal(await shop.ensureAlbumSession(),true);
+ sessionMap.set(key,JSON.stringify({...prev,expires_at:1}));mock.refreshUid=uid2;assert.equal(await shop.ensureAlbumSession(),false);assert.equal(sessionMap.has(key),false);mock.refreshUid=uid;
+ await shop.albumSignIn(user.email,'password');await shop.albumSignOut();assert.equal(shop.hasSession(),false);assert.ok(sessionMap.has('icmx.shop.lab.auth:'+S));assert.match(log.at(-1).url,/logout\?scope=local/);
+ mock.user={...user,id:uid2,email:'other@example.invalid'};await shop.albumSignIn(mock.user.email,'password');assert.equal(shop.checkoutIdentityKey(),'album:'+uid2);await shop.albumSignOut();
+ const op=start(host,'?operator=1');assert.equal(op.albumBuyer,false);assert.equal(op.hasSession(),true);await op.myOrders();assert.equal(log.at(-1).headers.Authorization,'Bearer operator-token');assert.equal(log.at(-1).headers['x-icmx-identity'],undefined);await assert.rejects(op.albumSignIn(user.email,'password'),/comprador LAB/);
+ const main=start('insertcoinmx.com','','/qa/tienda-lab/index.html');assert.equal(main.albumOrigin,true);localMap.set('icmx-auth-qa-nov2026',JSON.stringify({...prev,expires_at:Math.floor(Date.now()/1000)+3600}));assert.equal(main.checkoutIdentityKey(),'album:'+uid);assert.equal(await main.ensureAlbumSession(),true);await main.myOrders();assert.equal(log.at(-1).headers['x-icmx-identity'],'album');
+ console.log('PASS album account: correct auth project, verified buyer gate, guests denied, isolated admin, refresh pinned to identity, logout local, switch identities, same-origin reuse');
+})().catch(e=>{console.error(e);process.exit(1)});
