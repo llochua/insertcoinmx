@@ -2739,7 +2739,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 @media(max-height:690px){#home .home-player-card{min-height:52px;padding:6px 10px;margin-top:4px;gap:9px}#home .home-player-avatar{width:38px;height:38px;flex-basis:38px}#home .home-player-copy{gap:4px}}
 @media(max-width:370px){#home .home-player-card{gap:8px;padding-inline:9px}#home .home-player-count b{font-size:18px}#home .home-player-copy strong{font-size:11px}}
 </style>
-</head><body>
+<link rel="stylesheet" href="content/design-tokens.css"><link rel="stylesheet" href="content/ui-components.css"><link rel="stylesheet" href="qa/design-system/profile-system-v3.css"></head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
  <section id="icmxLabPanel" hidden>
@@ -2803,7 +2803,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
   <span class="home-player-count"><b id="homePlayerCards">0</b><small>PTS</small></span>
   <svg class="home-player-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg>
  </button>
- <div class="mfan" id="mFan"></div>
+ <div class="ic-menu-stage"><button type="button" class="ic-menu-arrow" id="icMenuPrev" aria-label="Sección anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div class="mfan" id="mFan"></div><button type="button" class="ic-menu-arrow" id="icMenuNext" aria-label="Siguiente sección"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
  <div class="mtabs" id="mTabs"></div>
  <div class="dupbar" id="dupBar"><span id="tDup"></span><button id="tDupB">CAMBIAR</button></div>
  <button class="mgo" id="mGo"></button>
@@ -2897,14 +2897,15 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
  <div class="top"><button class="vback" data-home aria-label="Menú"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h1 class="vt">Mi perfil</h1><span class="sp"></span><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></div>
  <div class="profile-scroll">
   <article class="pc-player-card" aria-label="Ficha del jugador">
-   <div class="pc-identity">
+   <div class="ic-profile-passport"><div class="pc-identity">
     <div class="pc-avatar-stack"><button type="button" id="profileAvatarButton" class="pc-avatar" aria-label="Cambiar avatar"><img id="profileAvatarImage" style="visibility:hidden" src="assets/avatars/moneda-128.webp" alt="" width="82" height="82"><span id="profileAvatarNew" class="avatar-new-badge" hidden aria-hidden="true"></span></button><button type="button" id="profileAvatarChange" class="pc-avatar-discovery">Cambiar avatar</button></div>
     <div class="pc-player-name"><h2 id="profileHandleDisplay">Jugador invitado</h2><div class="pc-meta"><span id="profilePlayerName" class="arcade-initials">---</span><span id="profilePlayerState">Invitado</span></div><p id="profileInitials" hidden></p></div>
     <button type="button" class="pc-edit-name" id="profileEditIdentity" aria-label="Editar identidad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/></svg></button>
    </div>
+   <div class="pc-score"><span>Puntuación</span><div class="pc-score-number"><strong id="profileValuePoints" aria-live="polite">—</strong><small>PTS</small></div></div></div>
    <section class="pc-collection" aria-label="Progreso del álbum">
-    <span id="profileLevelLabel" hidden></span><h3 class="pc-collection-title" id="profileTotal">Mi colección</h3>
-    <div class="pc-score"><span>Puntuación</span><div class="pc-score-number"><strong id="profileValuePoints" aria-live="polite">—</strong><small>PTS</small></div></div>
+    <span id="profileLevelLabel" hidden></span><div class="ic-profile-collection-head"><h3 class="pc-collection-title" id="profileTotal">Mi colección</h3><button type="button" class="ic-profile-link" data-go="album">Ver álbum <span aria-hidden="true">›</span></button></div>
+    
     <div><div class="pc-progress-label"><span id="profileDialLabel">Diseños descubiertos</span><b id="profileCards">0/25</b></div><div class="pc-track" id="profileProgress" role="progressbar" aria-label="Diseños descubiertos" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0"><div class="pc-fill" id="profileProgressFill"></div></div></div>
     <div><div class="pc-progress-label"><span>Variantes obtenidas</span><b id="profileVariantCount">0/100</b></div><div class="pc-track" role="progressbar" id="profileVariantProgress" aria-label="Variantes obtenidas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pc-fill" id="profileVariantFill"></div></div></div>
     <p id="profilePercent" hidden></p><span id="profileDesigns" hidden></span>
@@ -2918,6 +2919,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
    <button type="button" class="pf-row" id="profileManage" hidden><strong>Administrar cuenta</strong><span aria-hidden="true">›</span></button>
   </section>
   <button type="button" class="pf-row pf-backup-link" id="profileBackupOpen"><strong>Respaldo manual</strong><span aria-hidden="true">›</span></button>
+  <nav class="ic-profile-legal" aria-label="Información legal · borradores"><a href="qa/design-system/legal/terminos.html" target="_blank" rel="noopener">Términos</a><a href="qa/design-system/legal/privacidad.html" target="_blank" rel="noopener">Privacidad</a><a href="qa/design-system/legal/reglas.html" target="_blank" rel="noopener">Reglas del juego</a></nav>
   <section id="profileFlow" class="pf-flow" hidden></section>
   <section class="profile-panel profile-account" id="profileAccountPanel" aria-labelledby="profileAccountTitle" tabindex="-1" hidden>
    <button type="button" id="profileAccountBack" class="profile-account-return">← VOLVER AL PERFIL</button>
@@ -3775,9 +3777,9 @@ function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySe
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){beep(880);go(g.dataset.go)}const b=e.target.closest('[data-home]');if(b){beep(440);if(uxPackInProgress())uxConfirmPackExit();else go('home')}});
 /* ---------- bienvenida ---------- */
 const ON=[
- {k:'EL ÁLBUM · 01 / 03',t:'Las playeras que hemos hecho, ahora tienen una carta.',p:'Redescubre nuestros diseños, consigue sus distintas versiones y completa tu colección.'},
- {k:'TUS PRIMEROS SOBRES · 02 / 03',t:'¡Tienes 5 sobres para empezar!',p:'3 de bienvenida + 2 de la franja actual. Cada sobre trae 5 cartas. Recibe 2 más cada 6 horas.'},
- {k:'TU OBJETIVO · 03 / 03',t:'Completa tu álbum.',p:'Consigue 25 diseños distintos para desbloquear otros 25. Cualquier versión de un diseño cuenta.'}
+ {k:'CÓMO JUGAR · 01 / 03',t:'Colecciona nuestros diseños.',p:'Cada playera tiene sus propias cartas. Descubre sus distintas versiones y guárdalas en tu álbum.'},
+ {k:'CÓMO JUGAR · 02 / 03',t:'Abre tus sobres.',p:'Empieza con 5 sobres: 3 de bienvenida y 2 de la franja actual. Abre uno, recorre sus 5 cartas y descubre qué te salió. Cada 6 horas recibes 2 sobres más.'},
+ {k:'CÓMO JUGAR · 03 / 03',t:'Descubre 25 diseños.',p:'En el Álbum verás cuáles tienes y cuáles te faltan. Cualquier versión de un diseño cuenta para desbloquear los siguientes 25.'}
 ];
 const ON_PREVIEW=new URLSearchParams(location.search).get('preview')==='onboarding';
 const ON_COUNT_KEY='icmx-ui-lab-onboarding-views-v1';
@@ -3818,21 +3820,21 @@ function showOn(){
  $('onVisual').dataset.step=String(onI);modal.classList.remove('account-step');$('onK').textContent=o.k;$('onT').textContent=o.t;$('onP').textContent=o.p;
  $('onDots').innerHTML=ON.map((_,i)=>'<i class="'+(i===onI?'on':'')+'"></i>').join('');
  $('onDots').setAttribute('aria-label','Paso '+(onI+1)+' de '+ON.length);
- $('onBack').hidden=onI===0;$('onNext').textContent=onI<ON.length-1?'SIGUIENTE':'EMPEZAR';$('onAccount').hidden=true;
+ $('onBack').hidden=onI===0;$('onNext').textContent=onI<ON.length-1?'SIGUIENTE':'IR A SOBRES';$('onAccount').hidden=true;
  $('onNext').focus({preventScroll:true})
 }
-function closeOn(){
+function closeOn(openPacks=false){
  $('onb').classList.remove('on');$('onb').setAttribute('aria-hidden','true');
  // Consultar no cambia el contador ni vuelve a solicitar acceso.
  go('home');
- if(onMode==='entry'&&needsEntryAccess())requireEntryIdentity();else $('home').focus({preventScroll:true});
+ if(onMode==='entry'&&needsEntryAccess())requireEntryIdentity();else if(openPacks&&!needsEntryAccess())go('pack');else $('home').focus({preventScroll:true});
  onMode='consult';
 }
 $('homeHowToPlay').onclick=()=>{beep(880);onMode='consult';onI=0;showOn()};
 $('onBack').onclick=()=>{if(onI>0){beep(440,.04);onI--;showOn()}};
 $('onSkip').onclick=()=>{beep(440,.04);closeOn(false)};
 $('onAccount').onclick=()=>{beep(880);closeOn(false)};
-$('onNext').onclick=()=>{beep(880);if(onI<ON.length-1){onI++;showOn()}else closeOn()};
+$('onNext').onclick=()=>{beep(880);if(onI<ON.length-1){onI++;showOn()}else closeOn(true)};
 document.addEventListener('keydown',e=>{if(!$('onb').classList.contains('on'))return;
  if(e.key==='Escape'){e.preventDefault();closeOn(false)}else if(e.key==='ArrowLeft'&&onI>0){e.preventDefault();onI--;showOn()}
 });
@@ -3956,6 +3958,8 @@ function mEnter(){const m=MODES()[mi];if(labHomePreview&&m.id==='pack'){toast('L
  beep(880);setTimeout(()=>beep(1320,.08),70);go(m.id)}
 let mMoved=false,msx=null,msy=null;
 $('mGo').onclick=mEnter;
+function stepCarousel(delta){mi=(mi+delta+MODES().length)%MODES().length;beep(660,.03);renderHome()}
+$('icMenuPrev').onclick=()=>stepCarousel(-1);$('icMenuNext').onclick=()=>stepCarousel(1);
 $('mTabs').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;mi=+b.dataset.i;beep(660,.03);renderHome()};
 menuCompact.addEventListener('change',()=>{if(cur==='home')renderHome()});
 $('home').addEventListener('touchstart',e=>{const p=e.touches[0];msx=p.clientX;msy=p.clientY;mMoved=false},{passive:true});
@@ -6069,7 +6073,7 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
   switch(to){
    case 'identity':body=form('identity',fields(own.ini,own.handle),'GUARDAR CAMBIOS');break;
    case 'account':if(!u){show('login');return}body='<div class="pf-panel">'+line('Correo electrónico',u.email)+line('Estado de la cuenta','Verificada','pf-good')+line('Colección',syncText(),syncMode==='ready'?'pf-good':'pf-warn')+'</div>'+(syncMode==='local'?row('Vincular colección local','','link'):syncMode==='conflict'?row('Revisar mis colecciones','Hay diferencias entre tus partidas.','conflict'):'')+button('CERRAR SESIÓN','signout','danger');break;
-   case 'signup':case 'login':{const signup=to==='signup';body='<div class="pf-tabs"><button type="button" data-pf-go="signup" aria-pressed="'+signup+'">Crear cuenta</button><button type="button" data-pf-go="login" aria-pressed="'+!signup+'">Iniciar sesión</button></div>'+form(to,(signup?fields(own.ini,own.handle):'')+emailField+'<label>Contraseña<input name="password" type="password" minlength="8" autocomplete="'+(signup?'new-password':'current-password')+'" required placeholder="Mínimo 8 caracteres"></label>'+(signup?'<p>Te enviaremos un correo para confirmar tu cuenta.</p>':'<button type="button" class="pf-link" data-pf-go="reset">¿Olvidaste tu contraseña?</button>'),signup?'CREAR CUENTA':'INICIAR SESIÓN');break;}
+   case 'signup':case 'login':{const signup=to==='signup';body='<div class="pf-tabs"><button type="button" data-pf-go="signup" aria-pressed="'+signup+'">Crear cuenta</button><button type="button" data-pf-go="login" aria-pressed="'+!signup+'">Iniciar sesión</button></div>'+form(to,(signup?fields(own.ini,own.handle):'')+emailField+'<label>Contraseña<input name="password" type="password" minlength="8" autocomplete="'+(signup?'new-password':'current-password')+'" required placeholder="Mínimo 8 caracteres"></label>'+(signup?'<p>Te enviaremos un correo para confirmar tu cuenta.</p><p class="ic-signup-legal">Consulta los borradores de <a href="qa/design-system/legal/terminos.html" target="_blank" rel="noopener">Términos</a> y <a href="qa/design-system/legal/privacidad.html" target="_blank" rel="noopener">Privacidad</a>. No se registra aceptación en el LAB.</p>':'<button type="button" class="pf-link" data-pf-go="reset">¿Olvidaste tu contraseña?</button>'),signup?'CREAR CUENTA':'INICIAR SESIÓN');break;}
    case 'reset':body=form('reset','<p>Te enviaremos un enlace para restablecer tu contraseña.</p>'+emailField,'ENVIAR ENLACE');break;
    case 'sent':body='<div class="pf-panel"><h3>Revisa tu correo</h3><p>'+(sentFrom==='reset'?'Abre el enlace para restablecer tu contraseña.':'Activa tu cuenta con el enlace del correo.')+'</p><p class="pf-warn">LAB · No se envió ningún correo.</p></div>'+button('VOLVER A INICIAR SESIÓN','login');break;
    case 'backup':body=(!u?'<p>Tus cartas están guardadas en este dispositivo.</p>':'')+row('Descargar mis cartas','Guarda una copia de tu colección.','download')+row('Recuperar un respaldo','Selecciona un archivo de respaldo.','import')+row('Respaldos de colecciones anteriores','','archives');break;
