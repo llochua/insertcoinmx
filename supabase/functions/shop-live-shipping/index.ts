@@ -20,9 +20,17 @@ async function token(){
 }
 const txt=(v:any,n=100)=>typeof v==='string'?v.trim().slice(0,n):'';
 function destination(x:any){if(!x||!/^\d{5}$/.test(x.postalCode||''))throw Error('Código postal inválido.');const d={postalCode:x.postalCode,city:txt(x.city),state:txt(x.state),colony:txt(x.colony)};if(!d.city||!d.state||!d.colony)throw Error('Completa estado, municipio y colonia.');return d}
+function streetOnly(street:string,number:string):string{
+ // Quita el número repetido al final de la calle. "Calle 5" con número 5 se conserva: ahí el número es el nombre.
+ const s=street.trim(),n=number.trim(),head=s.slice(0,s.length-n.length);
+ if(!n||s.toLowerCase().slice(-n.length)!==n.toLowerCase()||!/[\s,#.]$/.test(head))return s;
+ const rest=head.replace(/(?:[\s,#]|(?:^|[\s,#])(?:n[uú]mero|n[uú]m|no)\.?(?=[\s,#]|$))+$/i,'').trim();
+ const generic=/^(?:calle|c\.?|avenida|av\.?|ave\.?|calzada|calz\.?|boulevard|bulevar|blvd\.?|privada|priv\.?|cerrada|cda\.?|andador|and\.?|circuito|eje|carretera|carr\.?|km\.?|kil[oó]metro|retorno|callej[oó]n|norte|sur|oriente|poniente|ote\.?|pte\.?|nte\.?)$/i;
+ return !rest||rest.split(/\s+/).every((w:string)=>generic.test(w))?s:rest;
+}
 function delivery(x:any){
  const trim=(v:any)=>typeof v==='string'?v.trim():'';
- const d={...destination(x),name:trim(x.name),email:txt(x.email,254),phone:txt(x.phone,30),street:trim(x.street),number:trim(x.number),interior:trim(x.interior),reference:trim(x.reference)};
+ const d={...destination(x),name:trim(x.name),email:txt(x.email,254),phone:txt(x.phone,30),street:streetOnly(trim(x.street),trim(x.number)),number:trim(x.number),interior:trim(x.interior),reference:trim(x.reference)};
  if(d.name.length<3||d.name.length>30)throw Error('Completa nombre de 3 a 30 caracteres.');
  if(!d.reference||d.reference.length>40)throw Error('Completa referencias de 1 a 40 caracteres.');
  if(!d.street||!d.number||[d.street,d.number,d.interior?'Int. '+d.interior:''].filter(Boolean).join(' ').length>45)throw Error('Completa calle y números: máximo 45 caracteres en total.');

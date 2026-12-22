@@ -8,10 +8,18 @@ const serviceHeaders={apikey:service,Authorization:'Bearer '+service,'Content-Ty
 async function rpc(user:string,id:string,action:string,data?:any){const r=await json(base+'/rest/v1/rpc/icmx_lab_shop_guide',{method:'POST',headers:serviceHeaders,body:JSON.stringify({p_user:user,p_id:id,p_action:action,p_data:data??null})});if(!r.ok||!r.d)throw Error('Pedido no elegible o acceso no autorizado.');return r.d}
 async function skyHeaders(){const client_id=Deno.env.get('SKYDROPX_CLIENT_ID'),client_secret=Deno.env.get('SKYDROPX_CLIENT_SECRET');if(!client_id||!client_secret)throw Error('Credenciales Skydropx no configuradas.');const t=await json(sky+'/api/v1/oauth/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'client_credentials',client_id,client_secret})});if(!t.ok||typeof t.d?.access_token!=='string')throw Error('Skydropx no autorizó la conexión.');return {Authorization:'Bearer '+t.d.access_token,'Content-Type':'application/json'}}
 const text=(s:any,max:number)=>typeof s==='string'?s.trim().slice(0,max):'';
+function streetOnly(street:string,number:string):string{
+ // Quita el número repetido al final de la calle. "Calle 5" con número 5 se conserva: ahí el número es el nombre.
+ const s=street.trim(),n=number.trim(),head=s.slice(0,s.length-n.length);
+ if(!n||s.toLowerCase().slice(-n.length)!==n.toLowerCase()||!/[\s,#.]$/.test(head))return s;
+ const rest=head.replace(/(?:[\s,#]|(?:^|[\s,#])(?:n[uú]mero|n[uú]m|no)\.?(?=[\s,#]|$))+$/i,'').trim();
+ const generic=/^(?:calle|c\.?|avenida|av\.?|ave\.?|calzada|calz\.?|boulevard|bulevar|blvd\.?|privada|priv\.?|cerrada|cda\.?|andador|and\.?|circuito|eje|carretera|carr\.?|km\.?|kil[oó]metro|retorno|callej[oó]n|norte|sur|oriente|poniente|ote\.?|pte\.?|nte\.?)$/i;
+ return !rest||rest.split(/\s+/).every((w:string)=>generic.test(w))?s:rest;
+}
 function address(x:any,origin:boolean){
  const trim=(v:any)=>typeof v==='string'?v.trim():'';
- const name=trim(x?.name),email=text(x?.email,254),phone=text(x?.phone,30).replace(/[^0-9]/g,'').replace(/^52(?=\d{10}$)/,''),street1=origin?trim(x?.street):[trim(x?.street),trim(x?.number),trim(x?.interior)?'Int. '+trim(x.interior):''].filter(Boolean).join(' '),reference=trim(x?.reference);
- if(name.length<3||name.length>30||!/^\S+@\S+\.\S+$/.test(email)||!/^\d{10}$/.test(phone)||!street1||street1.length>45||(!origin&&(!trim(x?.street)||!trim(x?.number)))||!reference||reference.length>40)throw Error(origin?'Completa los datos del remitente: nombre 3–30, domicilio máximo 45, referencia 1–40 y teléfono a 10 dígitos.':'Los datos del destinatario requieren revisión: nombre 3–30, domicilio máximo 45, referencia 1–40 y teléfono a 10 dígitos.');
+ const name=trim(x?.name),email=text(x?.email,254),phone=text(x?.phone,30).replace(/[^0-9]/g,'').replace(/^52(?=\d{10}$)/,''),street1=origin?trim(x?.street):[streetOnly(trim(x?.street),trim(x?.number)),trim(x?.number),trim(x?.interior)?'Int. '+trim(x.interior):''].filter(Boolean).join(' '),reference=trim(x?.reference);
+ if(name.length<3||name.length>30||!/^\S+@\S+\.\S+$/.test(email)||!/^\d{10}$/.test(phone)||!street1||street1.length>45||(!origin&&(!trim(x?.street)||!trim(x?.number)))||!reference||reference.length>(origin?30:40))throw Error(origin?'Completa los datos del remitente: nombre 3–30, domicilio máximo 45, referencia 1–30 y teléfono a 10 dígitos.':'Los datos del destinatario requieren revisión: nombre 3–30, domicilio máximo 45, referencia 1–40 y teléfono a 10 dígitos.');
  return {name,company:origin?'Insert Coin MX':name,email,phone,street1,reference};
 }
 // Never persist raw provider messages, field values, request/response bodies, or tokens.

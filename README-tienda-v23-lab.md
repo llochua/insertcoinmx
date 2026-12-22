@@ -1,5 +1,14 @@
 # LAB v23 — entrega, historial y corrección de rastreo
 
+> **v24 (22 dic 2026, hecha por Claude sobre 69992b8; rama `lab/tienda-v24-domicilio-20261222`).**
+> - Calle: si termina con el mismo número que «Núm. exterior», se quita antes de contar los 45 caracteres y de guardar (`streetOnly`, misma regla en las dos páginas del comprador, `shop-lab-shipping`, `shop-live-shipping` y `shop-lab-guide`). «Calle 5» con número 5 se conserva. Etiqueta nueva: «Calle (sin número)».
+> - Referencia del remitente: máximo 30. La del destinatario sigue en 40.
+> - `tests/shop-live-shipping-edge.cjs` corregida; prueba nueva `tests/shop-v24-street.cjs`.
+> - Sin cambios de SQL. El SQL de LAB **ya está aplicado**.
+> - La guía de Skydropx Sandbox **ya salió** (pedido 7F4A75C7, rastreo y PDF).
+> - `tests/shop-v23-history-browser.cjs` pasó con Chromium (servidor simulado).
+> - Falta publicar los HTML de `dist/` en el Site del LAB: lo hace GPT.
+
 Base: snapshot v22 4801f78babdbe8cb656dd0e3c7dd2ac24e40c5fe.
 Rama de trabajo aislada: no fusionar ni publicar automáticamente. No se cambian
 el estado de apertura de venta, el inventario live, las funciones de pago o correo.

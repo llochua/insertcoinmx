@@ -829,11 +829,19 @@ const signatureForQuote=()=>JSON.stringify(quoteInput());
 function clearQuote(){shippingRates=[];shippingTicket=null;chosenRate=null;quoteSignature=''}
 function deliveryField(name,label,placeholder,options='',layout='',optional=false){return '<label class="field '+layout+'"><span class="field-label">'+label+(optional?' <span class="optional">(opcional)</span>':'')+'</span><input name="'+name+'" placeholder="'+safe(placeholder)+'" value="'+safe(deliveryData[name]||'')+'" '+options+'></label>'}
 function deliveryValidation(d){
- const n=String(d.name||'').trim(),r=String(d.reference||'').trim(),street=String(d.street||'').trim(),num=String(d.number||'').trim(),interior=String(d.interior||'').trim();
+ const n=String(d.name||'').trim(),r=String(d.reference||'').trim(),num=String(d.number||'').trim(),street=streetOnly(String(d.street||''),num),interior=String(d.interior||'').trim();
  if(n.length<3||n.length>30)return 'Nombre: escribe de 3 a 30 caracteres.';
  if(!r||r.length>40)return 'Referencias: escribe de 1 a 40 caracteres.';
  if(!street||!num||[street,num,interior?'Int. '+interior:''].filter(Boolean).join(' ').length>45)return 'Calle, número exterior e interior: máximo 45 caracteres en total.';
  return '';
+}
+function streetOnly(street,number){
+ // Quita el número repetido al final de la calle. "Calle 5" con número 5 se conserva: ahí el número es el nombre.
+ const s=street.trim(),n=number.trim(),head=s.slice(0,s.length-n.length);
+ if(!n||s.toLowerCase().slice(-n.length)!==n.toLowerCase()||!/[\s,#.]$/.test(head))return s;
+ const rest=head.replace(/(?:[\s,#]|(?:^|[\s,#])(?:n[uú]mero|n[uú]m|no)\.?(?=[\s,#]|$))+$/i,'').trim();
+ const generic=/^(?:calle|c\.?|avenida|av\.?|ave\.?|calzada|calz\.?|boulevard|bulevar|blvd\.?|privada|priv\.?|cerrada|cda\.?|andador|and\.?|circuito|eje|carretera|carr\.?|km\.?|kil[oó]metro|retorno|callej[oó]n|norte|sur|oriente|poniente|ote\.?|pte\.?|nte\.?)$/i;
+ return !rest||rest.split(/\s+/).every(w=>generic.test(w))?s:rest;
 }
 function renderDelivery(){
  if(!cartItems().length){renderCart();return}
@@ -848,7 +856,7 @@ function renderDelivery(){
  deliveryField('state','Estado','Ej. San Luis Potosí','autocomplete="address-level1" required maxlength="100"')+
  deliveryField('city','Municipio o ciudad','Ej. San Luis Potosí','autocomplete="address-level2" required maxlength="100"')+
  deliveryField('colony','Colonia','Ej. Centro','autocomplete="address-level3" required maxlength="100"')+
- deliveryField('street','Calle','Ej. Avenida Carranza','autocomplete="address-line1" required maxlength="45"','full')+
+ deliveryField('street','Calle (sin número)','Ej. Avenida Carranza','autocomplete="address-line1" required maxlength="45"','full')+
  deliveryField('number','Núm. exterior','Ej. 123','required maxlength="30"')+
  deliveryField('interior','Núm. interior','Ej. 2B','maxlength="30"','',true)+
  deliveryField('reference','Referencias','Ej. Portón negro','required maxlength="40"','full')+
@@ -856,7 +864,7 @@ function renderDelivery(){
  cartScreen('delivery','Datos de entrega',body,'<button type="submit" form="deliveryForm" class="btn wide" id="quoteShipping">Cotizar envío</button>',true);
  $('deliveryForm').addEventListener('input',e=>{if(!quoteBusy&&e.target.name)deliveryData[e.target.name]=e.target.value});
  $('deliveryForm').addEventListener('submit',async e=>{
-  e.preventDefault();if(quoteBusy)return;const f=e.currentTarget,b=$('quoteShipping');deliveryData=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));clearQuote();const problem=deliveryValidation(deliveryData);if(problem){$('deliveryStatus').textContent=problem;return}const signature=signatureForQuote();
+  e.preventDefault();if(quoteBusy)return;const f=e.currentTarget,b=$('quoteShipping');deliveryData=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));deliveryData.street=streetOnly(deliveryData.street||'',deliveryData.number||'');clearQuote();const problem=deliveryValidation(deliveryData);if(problem){$('deliveryStatus').textContent=problem;return}const signature=signatureForQuote();
   quoteBusy=true;f.querySelectorAll('input').forEach(el=>el.disabled=true);b.disabled=true;b.textContent='Cotizando…';$('deliveryStatus').textContent='Consultando paqueterías…';
   try{const q=await ShopStore.quoteShipping(quoteInput());if(cartStep!=='delivery'||signature!==signatureForQuote())return;if(!Array.isArray(q.rates)||!q.rates.length||!q.ticket)throw Error('No se encontraron tarifas.');shippingRates=q.rates;shippingTicket=q.ticket;quoteSignature=signature;renderRates()}
   catch(err){if(cartStep==='delivery')$('deliveryStatus').textContent=err.message||'No se pudo cotizar el envío.'}

@@ -17,7 +17,7 @@ const fetchMock=async(url,opt)=>{
  throw Error('unexpected URL');
 };
 vm.runInNewContext(stripTypeScriptTypes(src),{Deno:{env:{get:k=>({SUPABASE_URL:'https://ncsloozpsjhflujpwqoi.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'service',SKYDROPX_LIVE_CLIENT_ID:'test-id',SKYDROPX_LIVE_CLIENT_SECRET:'test-secret'})[k]},serve:f=>handler=f},fetch:fetchMock,Response,Request,AbortSignal,URLSearchParams,crypto,TextEncoder,TextDecoder,Date,JSON,Math,RegExp,Error,Number,Array,Map,btoa,atob,Uint8Array,setTimeout,encodeURIComponent});
-const input={items:[{id:'bustfiction',size:'S',qty:2}],expectedSubtotal:59800,delivery:{name:'QA sintético',email:'qa@example.test',phone:'5555555555',postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro',street:'Prueba',number:'1'}};
+const input={items:[{id:'bustfiction',size:'S',qty:2}],expectedSubtotal:59800,delivery:{name:'QA sintético',email:'qa@example.test',phone:'5555555555',postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro',street:'Prueba',number:'1',reference:'Portón QA'}};
 const send=(x,auth='album-token',source='album')=>handler(new Request('https://example.test',{method:'POST',headers:{Authorization:'Bearer '+auth,'x-icmx-identity':source},body:JSON.stringify(x)}));
 (async()=>{
  assert.equal((await send({...input,action:'quote'},'other')).status,401);assert.equal((await send({...input,action:'quote'},'owner','lab')).status,403);open=false;assert.equal((await send({...input,action:'quote'})).status,403);open=true;
