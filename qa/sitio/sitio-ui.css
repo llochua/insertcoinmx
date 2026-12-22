@@ -31,14 +31,10 @@
 /* 6 Tienda: otra pantalla del mismo sitio */
 #tiendaFrame{flex:1;width:100%;min-height:0;border:0;background:transparent;display:block}
 @media(min-width:1000px){.crt:has(#tienda.on){width:min(1160px,calc(100vw - 64px))}}
-/* 7 Reta, Tier y Récords */
-.view>.top,#torneo>.top,#tier>.top,#scores>.top{padding:14px 16px!important;gap:10px!important;min-height:72px;box-sizing:border-box;background:none!important;border:0!important}
-#torneo>.top .reta-reroll{min-height:44px;border-radius:22px;padding:0 14px;font:700 13px AV,system-ui,sans-serif}
-#torneo #vStage::after{display:none!important}
-.reta-unlock{position:relative;z-index:3}.reta-unlock strong{font-size:22px!important;letter-spacing:-.015em;color:#fff!important}.reta-unlock p{font-size:15px!important}.reta-unlock-wait span{font:700 12px/1.4 AV,system-ui,sans-serif!important;letter-spacing:0!important}
-.reta-unlock-progress{border-color:#ffffff24!important}
+/* 7 Tier y Récords. Reta se queda con su diseño original (decisión de Jos) */
+.view:not(#torneo)>.top{padding:14px 16px!important;gap:10px!important;min-height:72px;box-sizing:border-box;background:none!important;border:0!important}
 #tier>.top #tShare{min-height:44px!important;padding:0 16px!important;font-size:14px!important;border-radius:22px!important}
-@media(max-width:360px){#tier>.top #tShare{padding:0 10px!important;font-size:13px!important}.view>.top{gap:8px!important}}
+@media(max-width:360px){#tier>.top #tShare{padding:0 10px!important;font-size:13px!important}.view:not(#torneo)>.top{gap:8px!important}}
 #tier .tier-progress,#tier .board,#tier .tray{padding-inline:16px!important}
 #tier .trow{border-radius:12px}#tier .trow .lab{width:72px!important;font-size:11.5px!important;letter-spacing:-.02em!important;overflow-wrap:normal!important;padding-inline:2px!important}
 #tier .tier-action,#tier .tier-nav{min-height:44px!important;border-radius:11px!important}#tier .tier-tray-toggle{min-height:44px}
