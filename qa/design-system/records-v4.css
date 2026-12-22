@@ -77,3 +77,8 @@
  #scores .score-player-identity strong{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){#scores *{animation:none!important}}
+
+/* Override older, more specific first-place and popularity row rules. */
+#scores .arcade-scoreboard-rows .r.rank-1{font-size:clamp(12px,3.4vw,17px)!important}
+#scores #communityRankRows .r.pop-rank-row{border:0!important}
+@media(max-width:350px){#scores .arcade-scoreboard-rows .r.rank-1{font-size:11px!important}}
