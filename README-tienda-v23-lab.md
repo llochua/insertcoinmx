@@ -49,3 +49,5 @@ Pendiente prueba E2E del pedido nuevo con referencia, guía única Sandbox,
 historial desde recarga y un segundo navegador autenticado y corrección
 persistente con auditoría. Usar únicamente datos sintéticos y pago de prueba;
 verificar la cola de correo retenida antes de crear el pedido.
+
+Prueba adicional preparada: `node tests/shop-v23-history-browser.cjs` (Playwright, tráfico interceptado localmente). En este entorno no hay binario funcional de Chromium; queda pendiente correrla.
