@@ -1,0 +1,3 @@
+# Récords V3 (LAB)
+
+Estilo compartido con Perfil V3. La puntuación personal solo aparece en Coleccionistas; una cuenta de invitado no recibe posición global. No se modifica el cálculo de puntos ni el motor de ranking. Se eliminan huecos de ranking que no contienen datos. Escenarios: Coleccionistas demo (datos ficticios explícitos), estado local, Popularidad (fixture preexistente), sin valoraciones. Validar a 320/390/desktop antes de migrar; snapshot LAB no equivale a producción.

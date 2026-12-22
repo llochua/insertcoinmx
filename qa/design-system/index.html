@@ -2739,7 +2739,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 @media(max-height:690px){#home .home-player-card{min-height:52px;padding:6px 10px;margin-top:4px;gap:9px}#home .home-player-avatar{width:38px;height:38px;flex-basis:38px}#home .home-player-copy{gap:4px}}
 @media(max-width:370px){#home .home-player-card{gap:8px;padding-inline:9px}#home .home-player-count b{font-size:18px}#home .home-player-copy strong{font-size:11px}}
 </style>
-<link rel="stylesheet" href="content/design-tokens.css"><link rel="stylesheet" href="content/ui-components.css"><link rel="stylesheet" href="qa/design-system/profile-system-v3.css"></head><body>
+<link rel="stylesheet" href="content/design-tokens.css"><link rel="stylesheet" href="content/ui-components.css"><link rel="stylesheet" href="qa/design-system/profile-system-v3.css"><link rel="stylesheet" href="qa/design-system/records-v3.css"></head><body>
 <aside id="icmxLabTools" aria-label="Controles del laboratorio">
  <button type="button" id="icmxLabToggle" aria-expanded="false" aria-controls="icmxLabPanel">LAB · ∞ SOBRES <span aria-hidden="true">⌄</span></button>
  <section id="icmxLabPanel" hidden>
@@ -2763,7 +2763,9 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
    <button type="button" data-lab-action="profile">Perfil</button>
    <button type="button" data-lab-action="album">Álbum</button>
    <button type="button" data-lab-action="tier">Tier · Mi colección</button>
-   <button type="button" data-lab-rank-board="ranked">Records · Popularidad</button>
+   <button type="button" data-lab-collector-board="demo">Récords · coleccionistas demo</button>
+   <button type="button" data-lab-collector-board="local">Récords · estado local</button>
+   <button type="button" data-lab-rank-board="ranked">Récords · Popularidad</button>
    <button type="button" data-lab-rank-board="unranked">Records · sin votos</button>
    <button type="button" data-lab-pop="ranked">Carta · con popularidad</button>
    <button type="button" data-lab-pop="unranked">Carta · sin clasificar</button>
@@ -2867,24 +2869,23 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 <section class="view" id="scores">
  <div class="top"><button class="vback" data-home aria-label="Menú"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h1 class="vt">Récords</h1><span class="sp"></span><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></div>
  <div class="wrap">
-  <div class="px" style="font-size:9px;color:var(--dim);text-align:center;line-height:1.8">TU PUNTAJE DE COLECCIÓN<br><span style="color:var(--y);font-size:26px" id="sMine">—</span><small id="scoreCardCount" style="display:block;font:600 12px AV,system-ui"></small></div>
-  <div class="px" id="sPos" style="font-size:9px;color:var(--y)"></div>
-  <div class="score-player-identity" id="scorePlayerIdentity" aria-label="Mis 3 caracteres del récord" hidden>
-   <strong id="scorePlayerInitials">---</strong><span id="scoreIdentityNote">IDENTIDAD DE JUGADOR</span>
+  <div class="ic-records-personal" id="recordsPersonal" aria-label="Tu récord">
+   <div class="score-player-identity" id="scorePlayerIdentity" aria-label="Mi identidad de jugador" hidden><strong id="scorePlayerInitials">---</strong><span id="scoreIdentityNote">Identidad de jugador</span></div>
+   <div class="ic-records-mine"><span>Tu puntuación</span><div><strong id="sMine">—</strong><small>PTS</small></div><span id="scoreCardCount"></span></div>
+   <p id="sPos" role="status"></p>
   </div>
   <section class="arcade-scoreboard" aria-labelledby="scoreTopTitle">
    <header class="arcade-scoreboard-head">
-    <span class="arcade-scoreboard-brand">INSERT COIN MX</span>
-    <h2 id="scoreTopTitle">HIGH SCORES</h2>
-    <span class="arcade-scoreboard-top">— TOP 10 —</span>
+    <div class="ic-records-title"><h2 id="scoreTopTitle">HIGH SCORES</h2><span class="arcade-scoreboard-top">TOP 10</span></div>
     <div class="arcade-ranking-switch" role="group" aria-label="Seleccionar ranking" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-     <button type="button" data-record-view="pts" aria-pressed="true">COLECCIONISTAS</button>
-     <button type="button" data-record-view="pop" aria-pressed="false">POPULARIDAD</button>
+     <button type="button" data-record-view="pts" aria-pressed="true">Coleccionistas</button>
+     <button type="button" data-record-view="pop" aria-pressed="false">Popularidad</button>
     </div>
    </header>
-   <div class="arcade-scoreboard-columns" aria-hidden="true"><span id="scoreRankHeader">RANK</span><span id="scoreNameColumn">NAME</span><span id="scoreRankColumn">PTS</span></div>
+   <p class="ic-records-scope" id="scoreDataScope">Récords de esta edición</p>
+   <div class="arcade-scoreboard-columns" id="recordColumns" aria-hidden="true"><span id="scoreRankHeader">Pos.</span><span id="scoreNameColumn">Jugador</span><span id="scoreRankColumn">PTS</span></div>
    <div class="tbl arcade-scoreboard-rows" id="tbl" aria-label="Top 10 de cartas distintas" aria-live="polite" aria-relevant="additions text"></div>
-   <p class="arcade-scoreboard-source" id="scoreDataScope">RÉCORDS DE ESTA EDICIÓN</p>
+   <p class="ic-records-empty" id="collectorEmpty" role="status" hidden></p>
    <div id="scorePopPanel" hidden>
     <p class="arcade-scoreboard-source" id="communityRankEmpty" role="status"><span id="communityRankStatus"></span></p>
     <div class="arcade-scoreboard-rows" id="communityRankRows" aria-label="Diseños por popularidad"></div>
@@ -3376,12 +3377,14 @@ function labPopularityTrend(r){
  const delta=previous-r.position;
  return delta>0?{kind:'up',label:'▲ '+delta,aria:'Subió '+delta+' posiciones'}:delta<0?{kind:'down',label:'▼ '+(-delta),aria:'Bajó '+(-delta)+' posiciones'}:{kind:'same',label:'—',aria:'Sin cambio'};
 }
-let labPopularityMode='ranked';
+let labPopularityMode='ranked',labCollectorMode='local';
+const LAB_COLLECTOR_FIXTURE=[['P01','demo_01',7165,182],['P02','demo_02',6150,161],['P03','demo_03',5295,146],['P04','demo_04',4890,131],['P05','demo_05',4265,115],['P06','demo_06',3700,102],['P07','demo_07',3155,93],['P08','demo_08',2680,80],['P09','demo_09',1995,64],['P10','demo_10',1480,52]].map(([ini,handle,score,cards])=>({ini,handle,score,cards}));
 function renderCommunityBoard(){
  const rows=labPopularityMode==='ranked'?labTodayRows.filter(r=>DB[r.id]&&!DB[r.id].bx).slice(0,10):[];
  $('communityRankEmpty').hidden=rows.length>0;
- $('communityRankStatus').textContent='AÚN SIN VALORACIONES';
- $('communityRankNote').textContent=rows.length?'CAMBIOS RESPECTO A AYER · DEMO LAB':'Los diseños sin valoraciones permanecen sin clasificar. · DEMO LAB';
+ $('communityRankStatus').textContent='Aún sin valoraciones';
+ $('communityRankNote').textContent=rows.length?'':'Los diseños sin valoraciones permanecen sin clasificar.';
+ $('communityRankNote').hidden=rows.length>0;
  $('communityRankRows').replaceChildren(...rows.map(r=>{
   const row=document.createElement('div');row.className='r rank-'+r.position+' pop-rank-row lab-pop-row';
   const rank=document.createElement('span');rank.textContent=String(r.position).padStart(2,'0');
@@ -5372,15 +5375,17 @@ function scoreBoard(metric='pts'){
 function renderScores(){
  const stats=currentRecordScores();
  const pop=recordView==='pop';
+ $('recordsPersonal').hidden=pop;
+ $('scores').dataset.recordView=pop?'pop':'pts';
  $('sMine').textContent=communityValueEngine?stats.pts:'—';
  $('scoreCardCount').textContent=stats.cards+(stats.cards===1?' carta distinta':' cartas distintas');
  $('scoreTopTitle').textContent=pop?'MÁS POPULARES':'HIGH SCORES';
- $('scoreNameColumn').textContent=pop?'DISEÑO':'NAME';
- $('scoreRankHeader').textContent=pop?'POS.':'RANK';
- $('scoreRankColumn').textContent=pop?'CAMBIO':'PTS';
+ $('scoreNameColumn').textContent=pop?'Diseño':'Jugador';
+ $('scoreRankHeader').textContent='Pos.';
+ $('scoreRankColumn').textContent=pop?'Cambio':'PTS';
  $('scorePopPanel').hidden=!pop;
  $('tbl').hidden=pop;
- $('scoreDataScope').hidden=pop;
+ $('scoreDataScope').hidden=false;
  if(pop)renderCommunityBoard();
  document.querySelectorAll('#scores [data-record-view]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.recordView===recordView)));
  const own=arcadeIdentity(),hasIni=validArcadeIni(own.ini);
@@ -5388,20 +5393,26 @@ function renderScores(){
  $('scorePlayerInitials').textContent=hasIni?own.ini:'---';
  $('scoreIdentityNote').textContent=own.handle?'@'+own.handle+(own.registered?' · cuenta':' · invitado'):'Configura tu identidad en Mi perfil';
  const listing=scoreBoard();
- const available=listing.rows,position=available.findIndex(r=>r.mine===true||listing.origin==='session');
- $('sPos').textContent=stats.pts===0?'AÚN SIN PUNTUACIÓN EN ESTA CATEGORÍA':position>=0?(listing.origin==='available'?'VAS EN EL LUGAR #':'RÉCORD LOCAL PROVISIONAL · LUGAR #')+(position+1):'TU PUNTAJE ESTÁ GUARDADO';
- $('tbl').setAttribute('aria-label','Top 10 de puntos de colección');
- $('scoreDataScope').textContent=listing.origin==='available'?'TOP 10 GLOBAL · DATOS VERIFICADOS':listing.origin==='session'?'RÉCORD SOLO DE ESTE NAVEGADOR · NO ESTÁS EN EL TOP GLOBAL':listing.origin==='loading'?'CARGANDO RÉCORDS GLOBALES…':playerRanking?.state.status==='offline'?'RÉCORDS GLOBALES TEMPORALMENTE NO DISPONIBLES':'AÚN NO HAY PUNTUACIONES VERIFICADAS EN ESTA CATEGORÍA';
- // Diez espacios reales: los huecos nunca contienen jugadores inventados.
- $('tbl').innerHTML=Array.from({length:10},(_,i)=>{
-  const r=available[i],mine=!!r&&(r.mine===true||listing.origin==='session');
-  const cl='r rank-'+(i+1)+(r?'':' rank-empty')+(mine?' rank-player':'');
-  const name=r?esc(String(r.ini).slice(0,3)):'---';
-  const count=r?String(r.score).padStart(3,'0'):'---';
-  const handle=r&&validArcadeHandle(r.handle)?'<small class="rank-handle">@'+esc(r.handle)+'</small>':'';
-  const cards=r?safeRankValue(r.cards):null;
+ const ownRows=listing.origin==='available'?listing.rows:[];
+ const position=ownRows.findIndex(r=>r.mine===true);
+ $('sPos').textContent=!own.registered?'Invitado · tu puntuación es personal; no participas en el ranking global.':position>=0?'Tu posición: #'+(position+1):stats.pts===0?'Aún no tienes puntos de colección.':'Tu puntuación está guardada; sin posición en el Top 10.';
+ const demo=labCollectorMode==='demo';
+ const available=demo?LAB_COLLECTOR_FIXTURE:ownRows;
+ const populated=available.length>0;
+ $('tbl').setAttribute('aria-label',demo?'Top 10 de muestra con datos ficticios':'Top 10 de puntos de colección');
+ $('scoreDataScope').textContent=pop?(labPopularityMode==='ranked'?'Cambios respecto a ayer · Demo LAB':'Demo LAB · Sin valoraciones'):demo?'DEMO LAB · Jugadores y puntuaciones ficticios':listing.origin==='available'?'Top 10 global · Datos verificados':listing.origin==='loading'?'Cargando récords globales…':'Clasificación global no disponible en el LAB';
+ $('recordColumns').hidden=pop?labPopularityMode!=='ranked':!populated;
+ $('collectorEmpty').hidden=pop||populated;
+ $('collectorEmpty').textContent=listing.origin==='loading'?'Cargando clasificación…':listing.origin==='session'?'Tu récord se conserva en este navegador. Los invitados no aparecen en la clasificación global.':'Aún no hay puntuaciones globales verificadas disponibles en esta vista.';
+ $('tbl').innerHTML=available.slice(0,10).map((r,i)=>{
+  const mine=!demo&&r.mine===true;
+  const cl='r rank-'+(i+1)+(mine?' rank-player':'');
+  const name=esc(String(r.ini).slice(0,3));
+  const count=Number(r.score).toLocaleString('es-MX');
+  const handle=validArcadeHandle(r.handle)?'<small class="rank-handle">@'+esc(r.handle)+'</small>':'';
+  const cards=safeRankValue(r.cards);
   const cardLabel=cards===null?'':'<small class="rank-card-count">'+cards+(cards===1?' carta':' cartas')+'</small>';
-  return `<div class="${cl}"${r?' data-score-entry="true"':''}><span>${String(i+1).padStart(2,'0')}</span><span>${name}${handle}</span><span>${count}${cardLabel}</span></div>`
+  return `<div class="${cl}" data-score-entry="true"><span>${String(i+1).padStart(2,'0')}</span><span><strong class="ic-record-code">${name}</strong>${handle}</span><span><strong class="ic-record-pts">${count}</strong>${cardLabel}</span></div>`
  }).join('');
 }
 $('scores').addEventListener('click',e=>{
@@ -5976,6 +5987,7 @@ if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
    labHomePreview={ready:!!ready,dups};mi=0;closeMenu();go('home');return;
   }
   labHomePreview=null;
+  if(b.dataset.labCollectorBoard!==undefined){labCollectorMode=b.dataset.labCollectorBoard;recordView='pts';closeMenu();go('scores');return;}
   if(b.dataset.labRankBoard!==undefined){
    labPopularityMode=b.dataset.labRankBoard;labPopPreview=null;recordView='pop';
    closeMenu();go('scores');return;
