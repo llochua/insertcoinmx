@@ -2763,7 +2763,9 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
    <button type="button" data-lab-action="profile">Perfil</button>
    <button type="button" data-lab-action="album">Álbum</button>
    <button type="button" data-lab-action="tier">Tier · Mi colección</button>
-   <button type="button" data-lab-collector-board="demo">Récords · coleccionistas demo</button>
+   <button type="button" data-lab-collector-board="demo">Récords · cuenta simulada en Top 10</button>
+   <button type="button" data-lab-collector-board="outside">Récords · cuenta simulada fuera del Top 10</button>
+   <button type="button" data-lab-collector-board="guest">Récords · invitado con otros jugadores</button>
    <button type="button" data-lab-collector-board="local">Récords · estado local</button>
    <button type="button" data-lab-rank-board="ranked">Récords · Popularidad</button>
    <button type="button" data-lab-rank-board="unranked">Records · sin votos</button>
@@ -3377,7 +3379,7 @@ function labPopularityTrend(r){
  const delta=previous-r.position;
  return delta>0?{kind:'up',label:'▲ '+delta,aria:'Subió '+delta+' posiciones'}:delta<0?{kind:'down',label:'▼ '+(-delta),aria:'Bajó '+(-delta)+' posiciones'}:{kind:'same',label:'—',aria:'Sin cambio'};
 }
-let labPopularityMode='ranked',labCollectorMode='local';
+let labPopularityMode='ranked',labCollectorMode='demo';
 const LAB_COLLECTOR_FIXTURE=[['JAX','demo_01',7165,182],['NEX','demo_02',6150,161],['KAI','demo_03',5295,146],['R!K','demo_04',4890,131],['MIA','demo_05',4265,115],['ACE','demo_06',3700,102],['Z3R','demo_07',3155,93],['SOL','demo_08',2680,80],['MAX','demo_09',1995,64],['PIX','demo_10',1480,52]].map(([ini,handle,score,cards])=>({ini,handle,score,cards}));
 function renderCommunityBoard(){
  const rows=labPopularityMode==='ranked'?labTodayRows.filter(r=>DB[r.id]&&!DB[r.id].bx).slice(0,10):[];
@@ -5373,11 +5375,14 @@ function scoreBoard(metric='pts'){
  return {rows:[],origin:ranking?.status==='loading'?'loading':'empty'};
 }
 function renderScores(){
- const stats=currentRecordScores();
+ const simulatedAccount=labCollectorMode==='demo'||labCollectorMode==='outside';
+ const demo=simulatedAccount||labCollectorMode==='guest';
+ const simulatedStats={pts:labCollectorMode==='outside'?1000:3450,cards:labCollectorMode==='outside'?37:96};
+ const stats=simulatedAccount?simulatedStats:currentRecordScores();
  const pop=recordView==='pop';
  $('recordsPersonal').hidden=pop;
  $('scores').dataset.recordView=pop?'pop':'pts';
- $('sMine').textContent=communityValueEngine?stats.pts:'—';
+ $('sMine').textContent=simulatedAccount||communityValueEngine?Number(stats.pts).toLocaleString('es-MX'):'—';
  $('scoreCardCount').textContent=stats.cards+(stats.cards===1?' carta distinta':' cartas distintas');
  $('scoreTopTitle').textContent=pop?'MÁS POPULARES':'HIGH SCORES';
  $('scoreNameColumn').textContent=pop?'DISEÑO':'NAME';
@@ -5388,31 +5393,30 @@ function renderScores(){
  $('scoreDataScope').hidden=false;
  if(pop)renderCommunityBoard();
  document.querySelectorAll('#scores [data-record-view]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.recordView===recordView)));
- const own=arcadeIdentity(),hasIni=validArcadeIni(own.ini);
+ const own=simulatedAccount?{ini:'LAB',handle:'lab_player',registered:true}:labCollectorMode==='guest'?{...arcadeIdentity(),registered:false}:arcadeIdentity(),hasIni=validArcadeIni(own.ini);
  $('scorePlayerIdentity').hidden=false;
  $('scorePlayerInitials').textContent=hasIni?own.ini:'---';
- $('scoreIdentityNote').textContent=own.handle?'@'+own.handle+(own.registered?' · cuenta':' · invitado'):'Configura tu identidad en Mi perfil';
+ $('scoreIdentityNote').textContent=own.handle?'@'+own.handle+(simulatedAccount?' · cuenta simulada':own.registered?' · cuenta':' · invitado'):'Configura tu identidad en Mi perfil';
  const listing=scoreBoard();
  const ownRows=listing.origin==='available'?listing.rows:[];
- const position=ownRows.findIndex(r=>r.mine===true);
- $('sPos').textContent=!own.registered?'Invitado · tu puntuación es personal; no participas en el ranking global.':position>=0?'Tu posición: #'+(position+1):stats.pts===0?'Aún no tienes puntos de colección.':'Tu puntuación está guardada; sin posición en el Top 10.';
- const demo=labCollectorMode==='demo';
- const available=demo?LAB_COLLECTOR_FIXTURE:ownRows;
+ const available=simulatedAccount?[...LAB_COLLECTOR_FIXTURE,{ini:own.ini,handle:own.handle,score:stats.pts,cards:stats.cards,mine:true}].sort((a,b)=>b.score-a.score):demo?LAB_COLLECTOR_FIXTURE:ownRows;
+ const position=available.findIndex(r=>r.mine===true);
+ $('sPos').textContent=!own.registered?'Invitado · tu puntuación es personal; no participas en el ranking global.':simulatedAccount?'Tu posición simulada: #'+(position+1)+(position>=10?' · Fuera del Top 10':''):position>=0?'Tu posición: #'+(position+1):stats.pts===0?'Aún no tienes puntos de colección.':'Tu puntuación está guardada; sin posición en el Top 10.';
  const populated=available.length>0;
  $('tbl').setAttribute('aria-label',demo?'Top 10 de muestra con datos ficticios':'Top 10 de puntos de colección');
- $('scoreDataScope').textContent=pop?(labPopularityMode==='ranked'?'Cambios respecto a ayer · Demo LAB':'Demo LAB · Sin valoraciones'):demo?'DEMO LAB · Puntuaciones ficticias':listing.origin==='available'?'Top 10 global · Datos verificados':listing.origin==='loading'?'Cargando récords globales…':'Clasificación global no disponible en el LAB';
+ $('scoreDataScope').textContent=pop?(labPopularityMode==='ranked'?'Cambios respecto a ayer · Demo LAB':'Demo LAB · Sin valoraciones'):demo?'DEMO LAB · Jugadores y puntuaciones simulados':listing.origin==='available'?'Top 10 global · Datos verificados':listing.origin==='loading'?'Cargando récords globales…':'Clasificación global no disponible en el LAB';
  $('recordColumns').hidden=pop?labPopularityMode!=='ranked':!populated;
  $('collectorEmpty').hidden=pop||populated;
  $('collectorEmpty').textContent=listing.origin==='loading'?'Cargando clasificación…':listing.origin==='session'?'Tu récord se conserva en este navegador. Los invitados no aparecen en la clasificación global.':'Aún no hay puntuaciones globales verificadas disponibles en esta vista.';
  $('tbl').innerHTML=available.slice(0,10).map((r,i)=>{
-  const mine=!demo&&r.mine===true;
+  const mine=r.mine===true;
   const cl='r rank-'+(i+1)+(mine?' rank-player':'');
   const name=esc(String(r.ini).slice(0,3));
   const count=Number(r.score).toLocaleString('es-MX');
   const handle=validArcadeHandle(r.handle)?'<small class="rank-handle">@'+esc(r.handle)+'</small>':'';
   const cards=safeRankValue(r.cards);
   const cardLabel=cards===null?'':'<small class="rank-card-count">'+cards+(cards===1?' carta':' cartas')+'</small>';
-  return `<div class="${cl}" data-score-entry="true" title="${validArcadeHandle(r.handle)?esc('@'+r.handle):name}${cards===null?'':' · '+cards+' cartas'}"><span>${String(i+1).padStart(2,'0')}</span><span><strong class="ic-record-code">${name}</strong>${handle}</span><span><strong class="ic-record-pts">${count}</strong>${cardLabel}</span></div>`
+  return `<div class="${cl}" data-score-entry="true" title="${mine?'Tu jugador · ':''}${validArcadeHandle(r.handle)?esc('@'+r.handle):name}${cards===null?'':' · '+cards+' cartas'}"><span>${String(i+1).padStart(2,'0')}</span><span><strong class="ic-record-code">${name}</strong>${handle}</span><span><strong class="ic-record-pts">${count}</strong>${cardLabel}</span></div>`
  }).join('');
 }
 $('scores').addEventListener('click',e=>{
@@ -5966,6 +5970,7 @@ setInterval(()=>{updatePackSelector();if(!document.hidden)ngRefresh()},1000);
 if(MIGD)save(); // progreso del modelo anterior ya convertido: guardarlo
 claimPend();initSound();if(!LAB_ENTRY_FLOW){onStarted=true;$('title').classList.remove('on')}go('home');
 if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
+else if(!LAB_ENTRY_FLOW&&new URLSearchParams(location.search).get('ranking')==='demo'){recordView='pts';go('scores')}
 /* Integración segura: nunca reemplaza un progreso distinto sin revisión.
    Los visitantes sin sesión continúan jugando y guardando localmente. */
 {
