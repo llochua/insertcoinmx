@@ -72,7 +72,7 @@ async function reveal(b,done){
   for(let v=0;v<n;v++){const a=1-Math.pow(1-(v+.25)/n,1/3.2),z=1-Math.pow(1-(v+.75)/n,1/3.2);setTimeout(()=>sheet.style.transform='scaleX(-1)',ms*a);setTimeout(()=>sheet.style.transform='',ms*z)}
   pos.animate(k,{duration:ms,easing:'linear'});return wait(ms);
  }
- const ims=await Promise.all([image(base+'back.webp'),...steps.map(x=>image(base+x+'.webp'))]);if(closed)return;
+ const ims=await Promise.all([image(base+'back.webp'),...steps.map(x=>image(base+x+'.webp?v=2'))]);if(closed)return;
  if(ims.some(i=>!i)){face.alt=pct+'% de descuento en tu pedido';pos.style.opacity=1;say.classList.remove('off');win();return}
  face.src=ims[0].src;
  function win(){won=true;mark(b.id);d.classList.add('won');talk({20:'¡20% de descuento!',30:'¡Te salió el 30%!',40:'¡40%! El más alto'}[pct]);card.setAttribute('aria-label','Tu carta BONUS: '+pct+'% de descuento en tu pedido');try{ga('carta_descuento',{porcentaje:pct})}catch{}setTimeout(()=>{if(!closed)go.focus({preventScroll:true})},700)}
