@@ -12,11 +12,16 @@ for(const p of ['qa/supabase/functions/shop-lab-shipping/index.ts','supabase/fun
  const src=read(p),context={};vm.createContext(context);vm.runInContext(stripTypeScriptTypes(extraction(src,'const txt=','function cart(')),context);
  for(const [patch,valid] of cases){const d={...fixture,...patch};if(valid)assert.equal(context.delivery(d).name,d.name.trim());else assert.throws(()=>context.delivery(d),/Completa/,p+JSON.stringify(patch))}
 }
-const html=read('dist/venta/index.html'),ctx={cartStep:'cart',orderHistory:[],historyGeneration:0,resumeHistory:false,resumePayment:false,ShopStore:{ensureAlbumSession:async()=>true,myOrders:async()=>[{id:'qa-order',status:'shipped',method:'card',subtotal:29900,createdAt:Date.now(),items:[],trackingCarrier:'QA Carrier',trackingNumber:'QA12345'}]},$:()=>({open:true}),cartScreen:(step,title,body)=>{ctx.cartStep=step;ctx.view=body},unmountCard(){},renderCheckoutLogin(){throw Error('Unexpected login')},safe:s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),money:x=>String(x/100)};
-vm.createContext(ctx);vm.runInContext(extraction(html,'function historyMarkup(','function renderCheckoutLogin('),ctx);
+let identity='qa-buyer-A',cleared=0,dialog={open:true,close(){this.open=false}};const panel={replaceChildren(){cleared++}};
+const html=read('dist/venta/index.html'),ctx={cartStep:'cart',orderHistory:[],historyGeneration:0,historyIdentity:'',historyOffset:0,resumeHistory:false,resumePayment:false,ShopStore:{ensureAlbumSession:async()=>true,checkoutIdentityKey:()=>identity,myOrders:async()=>[{id:'qa-order',status:'shipped',method:'card',subtotal:29900,createdAt:Date.now(),items:[],trackingCarrier:'QA Carrier',trackingNumber:'QA12345'}]},$:id=>id==='cartDialog'?dialog:panel,cartScreen:(step,title,body,foot)=>{ctx.cartStep=step;ctx.view=body;ctx.foot=foot},unmountCard(){},renderCheckoutLogin(){throw Error('Unexpected login')},safe:s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),money:x=>String(x/100)};
+vm.createContext(ctx);vm.runInContext(extraction(html,'function invalidateHistory(',"window.addEventListener('storage'")+'\n'+extraction(html,'function historyMarkup(','function renderCheckoutLogin('),ctx);
 (async()=>{
  await ctx.renderMyOrders();assert.match(ctx.view,/Enviado/);assert.match(ctx.view,/QA Carrier/);assert.match(ctx.view,/QA12345/);assert.doesNotMatch(ctx.view,/data-resume-order/);
  // fresh context simulates no local order cache; remote method is called again.
  ctx.orderHistory=[];let called=0;const lookup=ctx.ShopStore.myOrders;ctx.ShopStore.myOrders=async()=>{called++;return lookup()};await ctx.renderMyOrders();assert.equal(called,1);assert.match(ctx.view,/QA12345/);
- console.log('PASS: both client and server delivery limits; read-only live history, remote refresh, carrier and tracking (mock).');
+ // User changes while a remote history request is pending: old tracking must not be rendered.
+ let release,notify;const started=new Promise(resolve=>notify=resolve);ctx.ShopStore.myOrders=()=>new Promise(resolve=>{release=resolve;notify()});
+ const request=ctx.renderMyOrders();await started;identity='qa-buyer-B';release(await lookup());await request;
+ assert.equal(ctx.orderHistory.length,0);assert.equal(ctx.historyIdentity,'');assert.equal(dialog.open,false);assert.equal(cleared,2);assert.doesNotMatch(ctx.view,/QA12345/);
+ console.log('PASS: both client and server delivery limits; read-only live history, remote refresh, carrier and tracking, and identity-switch protection (mock).');
 })().catch(e=>{console.error(e);process.exit(1)});
