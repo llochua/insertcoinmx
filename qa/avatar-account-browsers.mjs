@@ -29,7 +29,7 @@ async function device(signed){
  await context.addInitScript(value=>{window.__QA_SIGNED=value},signed);
  await context.exposeFunction('__qaUser',async()=>user());
  await context.exposeFunction('__qaSave',async payload=>{assert.ok(signed);assert.deepEqual(Object.keys(payload),['data']);assert.deepEqual(Object.keys(payload.data),['icmx_avatar_id']);avatar=payload.data.icmx_avatar_id;saveCount++;return {data:{user:user()},error:null}});
- await context.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:sdk}));
+ await context.route(/cdn\.jsdelivr\.net|\/assets\/vendor\/supabase-js/,route=>route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:sdk}));
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>localStorage.setItem('icmx-album2','{"have":{"local_b":4},"seen":1}'));
  await page.goto(url,{waitUntil:'domcontentloaded'});

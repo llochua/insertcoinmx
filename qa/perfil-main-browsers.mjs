@@ -42,7 +42,7 @@ async function device(signed){
   localStorage.setItem('icmx-guest-handle-v1','qa_guest');
   localStorage.setItem('icmx-album2',JSON.stringify({ini:'TST',have:{abuket_b:3,pizza_e:2},rate:{},seen:1,sv:2,mv:2}));
  },signed);
- await context.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:sdk}));
+ await context.route(/cdn\.jsdelivr\.net|\/assets\/vendor\/supabase-js/,route=>route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:sdk}));
  await context.route('**/content/cloud-sync.mjs',route=>route.fulfill({status:200,contentType:'text/javascript',body:syncStub}));
  await context.route('**/rest/v1/rpc/icmx_player_leaderboards',route=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({pts:[],cards:[],designs:[],duplicates:[],ratings:[]})}));
  await context.route(/https:\/\/.*supabase\.co\/.*/,route=>{

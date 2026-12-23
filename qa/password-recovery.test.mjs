@@ -8,7 +8,7 @@ const raw=html.split('<script type="module">')[1]?.split('</script>')[0];
 assert.ok(raw,'Falta el script del callback');
 const runnable=raw
  .replace('import {validCloudSnapshot} from "./cloud-snapshot.mjs";','const validCloudSnapshot=()=>true;')
- .replace('await import(SDK_URL)','globalThis.__sdk');
+ .replace('await loadSdk()','globalThis.__sdk');
 
 function harness({recovery=true,session=true}={}){
  const calls={updated:[],redirects:[],history:[],storage:[],events:[]};

@@ -3746,20 +3746,31 @@ const MODES=()=>{const u=uniq(),N=NAV,r=packReady(),f=freePacksLeft();const docs
  {id:'scores',t:'Récords',k:'HIGH SCORES',s:top?'Top: '+(top.ini||'???')+' · '+top.score:'Tu identidad arcade y tus récords',img:'F_samus',rr:'full',go:'VER'}].filter(m=>m.id==='tienda'?tiendaOpen:m.id!=='event'||ngSeasonActive())};
 /* La tienda aparece en el menú solo cuando las ventas están abiertas en el servidor. */
 let tiendaOpen=false,tiendaBonus=null;
+try{tiendaOpen=localStorage.getItem('icmx-tienda-abierta')==='1'}catch(_){} // último estado conocido; el servidor lo confirma al cargar
+/* Agrega o quita solo la sección que cambió; las demás conservan su nodo y su imagen. */
+function reconcileMenu(box,modes,html,ready){
+ const old=new Map([...box.children].map(el=>[el.dataset.mode,el]));
+ modes.forEach((m,i)=>{
+  let el=old.get(m.id);old.delete(m.id);
+  if(!el){const t=document.createElement('template');t.innerHTML=html(m);el=t.content.firstElementChild;el.dataset.mode=m.id;ready?.(el)}
+  if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null);
+ });
+ for(const el of old.values())el.remove();
+}
 function renderHome(){ngDailyPopup();const u=albumUniqueTotal(),N=NAV,M=MODES(),light=menuCompact.matches;
  $('hCount').textContent=u;
  $('homePlayerCards').textContent=u;
  const identity=arcadeIdentity();
  $('homePlayerStatus').textContent=identity.handle?'@'+identity.handle+(identity.registered?'':' · invitado'):(u?'Tu colección está creciendo':'Comienza tu colección');
  mi=Math.min(mi,M.length-1);
- const fan=$('mFan');if(fan.children.length!==M.length){fan.innerHTML=M.map(m=>`<div class="mc"><div class="fx idle r-${m.rr} menu-illustration"><img src="${menuArtSrc(m)}" alt="" decoding="async"><i class="foil"></i><i class="glare"></i></div><div class="lk">${MLK}</div><div class="lab"><small></small><b></b><span></span></div></div>`).join('');
-  [...fan.children].forEach((el,i)=>el.onclick=()=>{if(mMoved)return;if(i!==mi){mi=i;beep(660,.03);renderHome()}else mEnter()})}
+ const fan=$('mFan');reconcileMenu(fan,M,m=>`<div class="mc"><div class="fx idle r-${m.rr} menu-illustration"><img src="${menuArtSrc(m)}" alt="" decoding="async"><i class="foil"></i><i class="glare"></i></div><div class="lk">${MLK}</div><div class="lab"><small></small><b></b><span></span></div></div>`,
+  el=>el.onclick=()=>{if(mMoved)return;const i=[...fan.children].indexOf(el);if(i!==mi){mi=i;beep(660,.03);renderHome()}else mEnter()});
  [...fan.children].forEach((el,i)=>{const m=M[i],pic=el.querySelector('.fx>img');menuArtLoad(pic,m);el.classList.toggle('lock',!!m.lock);el.classList.toggle('is-selected',i===mi);el.querySelector('small').textContent=m.k;el.querySelector('b').textContent=m.t;el.querySelector('.lab span').textContent=m.s;
   let d=i-mi;if(d>M.length/2)d-=M.length;if(d<-M.length/2)d+=M.length;const a=Math.abs(d);
   el.style.transform=`translate(-50%,-50%) translateX(calc(var(--fan-step) * ${d})) translateY(${a*2.5}%) rotate(${d*10}deg) scale(${1-a*.18})`;el.style.zIndex=10-a;el.style.filter=light?'':(a?`brightness(${1-a*.3})`:'');el.style.opacity=a>1?0:1;el.style.pointerEvents=a>1?'none':''});
  const tabs=$('mTabs');
- if(tabs.children.length!==M.length)tabs.innerHTML=M.map((m,i)=>`<button data-i="${i}">${m.id==='event'?'Evento':m.t.replace(' del día','')}</button>`).join('');
- [...tabs.children].forEach((tab,i)=>{tab.classList.toggle('on',i===mi);tab.classList.toggle('lock',!!M[i].lock);tab.setAttribute('aria-pressed',String(i===mi))});
+ reconcileMenu(tabs,M,m=>`<button>${m.id==='event'?'Evento':m.t.replace(' del día','')}</button>`);
+ [...tabs.children].forEach((tab,i)=>{tab.dataset.i=i;tab.classList.toggle('on',i===mi);tab.classList.toggle('lock',!!M[i].lock);tab.setAttribute('aria-pressed',String(i===mi))});
  const m=M[mi];updateHomePackCTA(m);$('mAmb').style.backgroundImage=menuArtSrc(m)?`url(${menuArtSrc(m)})`:'none';
  const d=dups();$('dupBar').classList.toggle('on',d>=TRADE_COST);$('tDup').textContent='Tienes '+d+' repetidas: cambia 15 por un sobre extra';$('tDupB').disabled=d<TRADE_COST;
  $('test').textContent=(S.test||PRUEBA)?'PRUEBA · SOBRES ILIMITADOS':''}
@@ -4683,6 +4694,13 @@ $('album').querySelector('.p1-scroll').addEventListener('scroll',()=>{
  albumScrollTimer=setTimeout(()=>{albumIsScrolling=false;flushAlbumRefresh()},140);
 },{passive:true});
 function setAlbumMarkup(node,html){if(albumMarkup.get(node)===html)return;node.innerHTML=html;albumMarkup.set(node,html)}
+// Popularidad y valor llegan después del servidor: se escriben sobre la carta ya montada, sin volver a cargarla.
+function updateAlbumFaceValue(fx,card,value){
+ if(!fx||pendingFaceCards.has(fx)||card.v==='l')return; // sin montar todavía: leerá el dato vigente al montarse
+ if(!card.ng){window.ICMX_CARD_RUNTIME?.mount(fx,card,value);return}
+ const svg=fx.querySelector(':scope > svg.icmx-data');
+ if(svg)window.ICMX_CARD_RENDERER.updateValues(svg,card.v,value);
+}
 function reconcileAlbumGrid(rows){
  const grid=$('grid'),existing=new Map([...grid.children].map(node=>[node.dataset.albumKey,node]));
  const desired=new Set(rows.map(row=>row.key));
@@ -4695,7 +4713,7 @@ function reconcileAlbumGrid(rows){
  let cursor=grid.firstElementChild;
  for(const row of rows){
   let node=existing.get(row.key),fresh=false;
-  const signature=JSON.stringify([row.html,row.card?.k||null,row.value||null]);
+  const signature=JSON.stringify([row.html,row.card?.k||null]);
   if(!node||albumRowSignatures.get(node)!==signature){
    const template=document.createElement('template');template.innerHTML=row.html;
    const next=template.content.firstElementChild;
@@ -4709,6 +4727,7 @@ function reconcileAlbumGrid(rows){
   if(node!==cursor)grid.insertBefore(node,cursor);
   cursor=node.nextElementSibling;
   if(fresh&&row.card){const fx=node.querySelector('.fx');observeAlbumMotion(fx);mountFaceValueLazy(fx,row.card);}
+  else if(row.card&&row.value)updateAlbumFaceValue(node.querySelector('.fx'),row.card,row.value);
  }
 }
 function requestAlbumRefresh(){if(albumIsScrolling){albumRefreshPending=true;return}renderAlbum()}
@@ -5726,7 +5745,7 @@ setInterval(()=>{updatePackSelector();if(!document.hidden)ngRefresh()},1000);
 
 /* ---------- arranque ---------- */
 // Popularidad: filas informativas, sin navegación.
- Promise.all([import('./content/community-ranking.mjs?v=20261130rank'),import('./content/auth-account.js?v=20261205avatars'),import('./content/player-ranking.mjs?v=20261124cardcount')]).then(([mod,auth,players])=>{
+ Promise.all([import('./content/community-ranking.mjs?v=20261130rank'),import('./content/auth-account.js?v=20261223entrada'),import('./content/player-ranking.mjs?v=20261124cardcount')]).then(([mod,auth,players])=>{
   playerRanking=players.createPlayerRanking({request:globalThis.icmxCommunityRequest,onChange:()=>{if(cur==='scores')renderScores();if(cur==='home'||cur==='title')refresh()}});
   playerRanking.refresh();
   communityRanking=mod.createCommunityRanking({request:globalThis.icmxCommunityRequest,historyRequest:()=>globalThis.icmxCommunityRequest('icmx_popularity_history'),onChange:()=>{
@@ -5754,7 +5773,7 @@ claimPend();initSound();go('home');STORE.init();
 if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
 /* Integración segura: nunca reemplaza un progreso distinto sin revisión.
    Los visitantes sin sesión continúan jugando y guardando localmente. */
-import('./content/cloud-sync.mjs?v=20261222-bonus1').then(({startCloudSync,sameProgress})=>startCloudSync({
+import('./content/cloud-sync.mjs?v=20261223-login').then(({startCloudSync,sameProgress})=>startCloudSync({
  verifiedGuests:VERIFIED_GUEST_PLAY,
  guestSession:async auth=>{
   const {ensureVerifiedGuest}=await import('./content/verified-guest.mjs?v=20261121-beta2');
@@ -5846,7 +5865,7 @@ import('./content/cloud-sync.mjs?v=20261222-bonus1').then(({startCloudSync,sameP
  cloudSync.check();
 })
 .catch(()=>{for(const id of ['cloudState','profileCloudStatus']){const e=$(id);if(e){e.dataset.sync='offline';e.textContent='NUBE NO DISPONIBLE · TU PROGRESO LOCAL SIGUE A SALVO'}}});
-</script><script type="module" src="content/auth-account.js?v=20261205avatars"></script><script type="module" src="content/avatar-profile.js?v=20261205avatars"></script><style>
+</script><link rel="stylesheet" href="content/password-toggle.css?v=20261223"><script defer src="content/password-toggle.js?v=20261223"></script><script type="module" src="content/auth-account.js?v=20261223entrada"></script><script type="module" src="content/avatar-profile.js?v=20261205avatars"></script><style>
 #tiendaFrame{flex:1;width:100%;min-height:0;border:0;background:transparent;display:block}
 @media(min-width:1000px){.crt:has(#tienda.on){width:min(1160px,calc(100vw - 64px))}}
 #home #mTabs button{min-width:0}@media(max-width:379px){#home #mTabs:has(button:nth-child(7)){gap:0;padding-inline:4px}#home #mTabs:has(button:nth-child(7)) button{font-size:10.5px;padding-inline:2px}}
@@ -5855,9 +5874,12 @@ import('./content/cloud-sync.mjs?v=20261222-bonus1').then(({startCloudSync,sameP
 /* Tienda: se carga al acercarse a ella y queda lista, para que entrar y salir no recargue el sitio. */
 (()=>{const f=document.getElementById('tiendaFrame'),view=document.getElementById('tienda');
 const load=()=>{if(!f.src)f.src=new URL('tienda/index.html',document.baseURI).href};
+/* Con ventas abiertas se prepara en segundo plano, ya pintado el menú: al tocarla, abre al momento. */
+const idle=window.requestIdleCallback||(fn=>setTimeout(fn,1200)),prepare=()=>{const run=()=>idle(load,{timeout:4000});document.readyState==='complete'?run():window.addEventListener('load',run,{once:true})};
 new MutationObserver(()=>{if(!view.classList.contains('on'))return;load();try{f.contentWindow.tiendaVisible?.()}catch{}}).observe(view,{attributes:true,attributeFilter:['class']});
 document.getElementById('mTabs').addEventListener('click',()=>{if(MODES()[mi]?.id==='tienda')load()});
-const refreshStoreGate=()=>fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_status',{method:'POST',headers:{apikey:'sb_publishable_PPGKmfFIRCeGddg91hX1QA__4TOC3HP','Content-Type':'application/json'},body:'{}',credentials:'omit'}).then(r=>r.ok?r.json():false).then(open=>{if((open===true)===tiendaOpen)return;const previous=MODES()[mi]?.id;tiendaOpen=open===true;mi=Math.max(0,MODES().findIndex(m=>m.id===previous));if(cur==='home')renderHome();if(tiendaOpen)document.dispatchEvent(new Event('icmx:tienda-abierta'));else tiendaBonus=null}).catch(()=>{});refreshStoreGate();window.addEventListener('focus',refreshStoreGate);setInterval(refreshStoreGate,60000);
+let confirmed=false;
+const refreshStoreGate=()=>fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_status',{method:'POST',headers:{apikey:'sb_publishable_PPGKmfFIRCeGddg91hX1QA__4TOC3HP','Content-Type':'application/json'},body:'{}',credentials:'omit'}).then(r=>r.ok?r.json():false).then(open=>{const changed=(open===true)!==tiendaOpen;if(confirmed&&!changed)return;confirmed=true;try{localStorage.setItem('icmx-tienda-abierta',open===true?'1':'0')}catch(_){}if(changed){const previous=MODES()[mi]?.id;tiendaOpen=open===true;mi=Math.max(0,MODES().findIndex(m=>m.id===previous));if(cur==='home')renderHome()}if(tiendaOpen)prepare();if(tiendaOpen)document.dispatchEvent(new Event('icmx:tienda-abierta'));else tiendaBonus=null}).catch(()=>{});refreshStoreGate();window.addEventListener('focus',refreshStoreGate);setInterval(refreshStoreGate,60000);
 })();
 </script>
 <script src="content/bonus-card.js?v=20261222j" defer></script>

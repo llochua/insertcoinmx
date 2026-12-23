@@ -227,13 +227,13 @@ async function run(){
   },{user,initial});
   await context.route('**/*',route=>{
    const url=route.request().url();
-   if(url==='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm')
+   if(/cdn\.jsdelivr\.net|\/assets\/vendor\/supabase-js/.test(url))
     return route.fallback();
    
    if(url.startsWith(origin+'/'))return route.continue();
    return route.abort();
   });
-  await context.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm',
+  await context.route(/cdn\.jsdelivr\.net|\/assets\/vendor\/supabase-js/,
    route=>route.fulfill({status:200,contentType:'text/javascript',
     headers:{'access-control-allow-origin':'*'},body:SDK_STUB}));
   const page=await context.newPage();

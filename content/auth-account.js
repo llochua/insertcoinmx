@@ -3,8 +3,7 @@
    sobrescriben ni sincronizan desde este módulo. */
 const SUPABASE_URL = 'https://ynugqxbtszhsupadqdkz.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_3wyMm9dwLqSb9GiYTh245Q_9TukyCLK';
-/* Versión fija para el sitio sin build ni dependencias locales. */
-const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm';
+const loadSdk = async () => (await import('./supabase-sdk.mjs?v=20261223')).loadSupabaseSdk();
 const REDIRECT_URL = location.origin + '/qa/registro/'; // ruta confirmada en el correo de laboratorio; la confirmación vuelve al juego
 const $auth = id => document.getElementById(id);
 let authClient = null;
@@ -149,24 +148,43 @@ function showMissingIdentity(ini,handle,message) {
   $auth('profileSignedHandle').value=handleOK(handle)?handle:'';
   $auth('profileSignedIdentityStatus').textContent=message||'Completa tu identidad para participar en Récords públicos.';
 }
-async function loadAccountIdentity(expectedId) {
+/* Un servidor lento no es una cuenta incompleta: cada consulta tiene límite y se reintenta en segundo plano. */
+const IDENTITY_TIMEOUT=8000,IDENTITY_RETRIES=[2000,5000,15000,30000,60000];
+const withinTime=task=>{let timer;return Promise.race([
+  Promise.resolve(task).catch(error=>({data:null,error})),
+  new Promise(done=>{timer=setTimeout(()=>done({data:null,error:Error('identity_timeout')}),IDENTITY_TIMEOUT)})
+]).finally(()=>clearTimeout(timer))};
+function retryIdentity(userId,version,attempt){
+  setTimeout(()=>{if(version===identityCheckVersion)loadAccountIdentity(userId,attempt+1)},IDENTITY_RETRIES[Math.min(attempt,IDENTITY_RETRIES.length-1)]);
+}
+async function loadAccountIdentity(expectedId,attempt=0) {
   const version=++identityCheckVersion;
   if(!authClient||!expectedId)return;
-  const {data:authData,error:authError}=await authClient.auth.getUser();
+  const {data:authData,error:authError}=await withinTime(authClient.auth.getUser());
   if(version!==identityCheckVersion)return;
+  // Sin respuesta no es lo mismo que sesión rechazada: se reintenta.
+  if(authError&&!(authError.status>=400&&authError.status<500)){retryIdentity(expectedId,version,attempt);return}
   const user=authData?.user;
   if(authError||!user||user.id!==expectedId||stageFor(user)!=='none')return;
   const meta=user.user_metadata||{};
   const draft=guestDraft();
   const wantedHandle=handleOK(meta.icmx_handle)?meta.icmx_handle.toLowerCase():'';
   let ini=iniOK(meta.icmx_initials)?meta.icmx_initials:(draft.ini||'');
-  let {data:profile,error:readError}=await authClient
-    .from('player_profiles').select('public_handle,is_public').eq('user_id',user.id).maybeSingle();
+  let {data:profile,error:readError}=await withinTime(authClient
+    .from('player_profiles').select('public_handle,is_public').eq('user_id',user.id).maybeSingle());
   if(version!==identityCheckVersion)return;
   if(profile?.public_handle&&!iniOK(meta.icmx_initials))ini=''; // Una cuenta existente no adopta iniciales ajenas del navegador.
   if(readError){
-    showMissingIdentity(ini,wantedHandle||draft.handle,'No se pudo consultar tu identidad. Tu colección sigue intacta.');
+    // Nunca pedir de nuevo una identidad que la cuenta ya registró. La sesión está verificada: se entra con
+    // la identidad guardada en la cuenta, sin marcarla pública, hasta que el servidor confirme la fila.
+    if(globalThis.icmxAccountIdentity?.userId!==user.id&&wantedHandle&&iniOK(meta.icmx_initials)){
+      globalThis.icmxAccountIdentity={userId:user.id,ini:meta.icmx_initials,handle:wantedHandle,isPublic:false};
+      $auth('profileSignedIdentityStatus').textContent='JUGADOR '+meta.icmx_initials+' · @'+wantedHandle;
+    }
+    if(globalThis.icmxAccountIdentity?.userId===user.id)$auth('profileSignedIdentityForm').hidden=true;
+    else authMessage('El servidor está tardando. Seguimos buscando tu cuenta; tu colección está a salvo.');
     document.dispatchEvent(new Event('icmx:player-identity'));
+    retryIdentity(user.id,version,attempt);
     return;
   }
   if(!profile?.public_handle&&wantedHandle){
@@ -299,7 +317,7 @@ function friendlyAuthError(error, mode) {
 }
 async function initAccount() {
   try {
-    const sdk = await import(SDK_URL);
+    const sdk = await loadSdk();
     authClient = sdk.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: {
         flowType: 'implicit',
@@ -345,7 +363,7 @@ async function initAccount() {
   } catch (_error) {
     authClient = null;
     showAuthUser(null);
-    authMessage('No se pudo conectar con Supabase. Puedes seguir jugando como invitado.', 'error');
+    authMessage('No pudimos conectar con las cuentas. Tus cartas siguen a salvo; puedes volver a intentarlo.', 'error');
   } finally {
     // Identity is confirmed (account or guest). Never reveal the default avatar before that.
     const img=document.getElementById('homePlayerAvatarImage');
@@ -355,11 +373,24 @@ async function initAccount() {
       element.style.removeProperty('visibility');
   }
 }
+/* Reintenta la conexión cuando falló al cargar la página, sin pedir recargar.
+   Devuelve false si no hay conexión o si apareció una sesión ya iniciada. */
+async function reconnectAccount() {
+  if (authClient) return true;
+  setAuthBusy(true);
+  authMessage('Reconectando…');
+  try { await initAccount(); } finally { setAuthBusy(false); }
+  if (!authClient) {
+    authMessage('No pudimos conectar. Revisa tu internet y vuelve a intentarlo.', 'error');
+    return false;
+  }
+  return guestStage === 'none' && !globalThis.icmxAvatarAuthUser;
+}
 $auth('profileAuthTabSignup').addEventListener('click', () => changeAuthMode('signup'));
 $auth('profileAuthTabLogin').addEventListener('click', () => changeAuthMode('login'));
 $auth('profileAuthForgot').addEventListener('click', async () => {
   if(authBusy||authMode!=='login'||guestStage!=='none')return;
-  if(!authClient){authMessage('No hay conexión con el servicio de cuentas. Reintenta.', 'error');return}
+  if(!await reconnectAccount())return;
   const input=$auth('profileAuthEmail'),email=input.value.trim();
   if(!input.checkValidity()||!email||email.length>254){
     authMessage('Escribe tu correo para recibir el enlace de recuperación.', 'error');
@@ -382,10 +413,7 @@ $auth('profileAuthForgot').addEventListener('click', async () => {
 $auth('profileAuthForm').addEventListener('submit', async event => {
   event.preventDefault();
   if (authBusy) return;
-  if (!authClient) {
-    authMessage('El servicio de cuentas no está disponible. Revisa tu conexión.', 'error');
-    return;
-  }
+  if (!await reconnectAccount()) return;
   const emailEl = $auth('profileAuthEmail');
   const passEl = $auth('profileAuthPassword');
   const email = emailEl.value.trim();

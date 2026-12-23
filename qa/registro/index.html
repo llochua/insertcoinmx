@@ -42,6 +42,8 @@ button:disabled{opacity:.58;cursor:default}
 .foot strong{color:#fff}
 a{color:var(--yellow)}
 </style>
+<link rel="stylesheet" href="/content/password-toggle.css?v=20261223">
+<script defer src="/content/password-toggle.js?v=20261223"></script>
 </head>
 <body>
 <main>
@@ -107,7 +109,7 @@ a{color:var(--yellow)}
 import {validCloudSnapshot} from "./cloud-snapshot.mjs";
 const URL_SUPABASE = "https://ynugqxbtszhsupadqdkz.supabase.co";
 const PUBLIC_KEY = "sb_publishable_3wyMm9dwLqSb9GiYTh245Q_9TukyCLK";
-const SDK_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm";
+const loadSdk = async () => (await import("/content/supabase-sdk.mjs?v=20261223")).loadSupabaseSdk();
 const SESSION_KEY = "icmx-auth-qa-nov2026";
 const RETURN_URL = location.origin + location.pathname;
 const fromConfirmation = /(?:^|[?&#])(?:access_token|code)=/.test(location.hash+"&"+location.search);
@@ -431,7 +433,7 @@ el("logout").addEventListener("click",async()=>{
 });
 async function init(){
  try{
-  const sdk=await import(SDK_URL);
+  const sdk=await loadSdk();
   client=sdk.createClient(URL_SUPABASE,PUBLIC_KEY,{
    auth:{flowType:"implicit",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true,storageKey:SESSION_KEY}
   });

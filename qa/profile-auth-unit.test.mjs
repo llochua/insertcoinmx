@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const code=readFileSync(new URL('../content/auth-account.js',import.meta.url),'utf8');
 const page=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 
-function harness({initialSession=null,callback=false,signUpError=null}={}){
+function harness({initialSession=null,callback=false,signUpError=null,profileReads=null,meta=null}={}){
  const ids=['profileAuthMessage','profileAuthGuest','profileAuthSigned','profileAuthUser',
   'profilePlayerName','profilePlayerState','profileAuthTabSignup','profileAuthTabLogin',
   'profileAuthSend','profileAuthForm','profileAuthPassword','profileAuthEmail',
@@ -18,8 +18,8 @@ function harness({initialSession=null,callback=false,signUpError=null}={}){
   checkValidity(){return this.id!=='profileAuthPassword'||this.value.length>=8},
   focus(){this.focused=true}
  }]));
- const calls={signup:[],signin:[],recovery:[],signout:[],avatarUpdates:[],events:[],opts:[],clicked:0,titleRemoved:0,storageWrites:[]};
- const user={id:'user-lab',email:'qa@example.test',user_metadata:{icmx_initials:'TST',icmx_handle:'qa_player'}};
+ const calls={signup:[],signin:[],recovery:[],signout:[],avatarUpdates:[],events:[],opts:[],clicked:0,titleRemoved:0,storageWrites:[],timers:[],reads:0};
+ const user={id:'user-lab',email:'qa@example.test',user_metadata:meta||{icmx_initials:'TST',icmx_handle:'qa_player'}};
  const auth={
   onAuthStateChange(fn){this.emit=fn;return {data:{subscription:{unsubscribe(){}}}};},
   async getSession(){return {data:{session:initialSession},error:null};},
@@ -43,21 +43,21 @@ function harness({initialSession=null,callback=false,signUpError=null}={}){
  };
  const ctx={console,document,location:{origin:'https://insertcoinmx.com',
   hash:callback?'#access_token=lab-token':'',search:''},
-  setTimeout(fn){fn()},Event:class{constructor(type){this.type=type}},CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts?.detail}},
+  setTimeout(fn,ms=0){if(ms)calls.timers.push({fn,ms});else fn()},clearTimeout(){},Event:class{constructor(type){this.type=type}},CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts?.detail}},
   __sdk:{createClient(_u,_key,opts){
    calls.opts.push(opts);
    return {auth,from(table){
     assert.equal(table,'player_profiles');
-    return {select(){return this},eq(){return this},async maybeSingle(){return {data:{public_handle:'qa_player',is_public:true},error:null}}};
+    return {select(){return this},eq(){return this},async maybeSingle(){const next=profileReads?.[calls.reads++];if(next)return next;return {data:{public_handle:'qa_player',is_public:true},error:null}}};
    }};
   }},
   localStorage:{setItem(...args){calls.storageWrites.push(args)}}
  };
- const runnable=code.replace('await import(SDK_URL)','globalThis.__sdk');
+ const runnable=code.replace('await loadSdk()','globalThis.__sdk');
  assert.notEqual(runnable,code,'sdk mock injection must exist');
  vm.runInNewContext(runnable,ctx,{filename:'auth-account.js',timeout:2000});
  const flush=async()=>{for(let i=0;i<7;i++)await new Promise(resolve=>setImmediate(resolve))};
- return {elements,calls,auth,flush,saveAvatar:ctx.icmxAvatarSaveForUser};
+ return {ctx,elements,calls,auth,flush,saveAvatar:ctx.icmxAvatarSaveForUser};
 }
 
 test('real profile components exist on the game without duplicate IDs',()=>{
@@ -152,4 +152,20 @@ test('Recovery rejects missing email without sending a request',async()=>{
  assert.equal(h.calls.recovery.length,0);
  assert.match(h.elements.profileAuthMessage.textContent,/Escribe tu correo/);
  assert.equal(h.elements.profileAuthEmail.focused,true);
+});
+
+const lab={id:'user-lab',email:'qa@example.test',user_metadata:{icmx_initials:'TST',icmx_handle:'qa_player'}};
+test('servidor lento: una cuenta con identidad entra y se confirma al reintentar',async()=>{
+ const h=harness({initialSession:{user:lab},profileReads:[{data:null,error:{message:'timeout'}}]});await h.flush();
+ assert.equal(h.elements.profileSignedIdentityForm.hidden,true);
+ assert.deepEqual({...h.ctx.icmxAccountIdentity},{userId:'user-lab',ini:'TST',handle:'qa_player',isPublic:false});
+ const retry=h.calls.timers.filter(t=>t.ms===2000).at(-1);assert.ok(retry);retry.fn();await h.flush();
+ assert.equal(h.ctx.icmxAccountIdentity.isPublic,true);
+ assert.equal(h.elements.profileSignedIdentityForm.hidden,true);
+});
+test('servidor lento: sin identidad guardada no se muestra el formulario por un error de consulta',async()=>{
+ const h=harness({initialSession:{user:{...lab,user_metadata:{x:1}}},meta:{x:1},profileReads:[{data:null,error:{message:'timeout'}}]});await h.flush();
+ assert.equal(h.elements.profileSignedIdentityForm.hidden,true);
+ assert.equal(h.ctx.icmxAccountIdentity,null);
+ assert.ok(h.calls.timers.some(t=>t.ms===2000));
 });

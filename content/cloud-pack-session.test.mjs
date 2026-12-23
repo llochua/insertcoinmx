@@ -8,7 +8,7 @@ import {readFileSync} from 'node:fs';
 
 const source=readFileSync(new URL('./cloud-sync.mjs',import.meta.url),'utf8');
 const gameHtml=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const needle="const sdk=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm');";
+const needle="const sdk=await (await import('./supabase-sdk.mjs?v=20261223')).loadSupabaseSdk();";
 assert.ok(source.includes(needle),'Debe mantenerse el SDK original');
 const mockSource=source.replace(needle,'const sdk=globalThis.__icmxSdkMock;');
 const {startCloudSync}=await import('data:text/javascript;base64,'+Buffer.from(mockSource).toString('base64'));
