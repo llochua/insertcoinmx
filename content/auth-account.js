@@ -149,24 +149,43 @@ function showMissingIdentity(ini,handle,message) {
   $auth('profileSignedHandle').value=handleOK(handle)?handle:'';
   $auth('profileSignedIdentityStatus').textContent=message||'Completa tu identidad para participar en Récords públicos.';
 }
-async function loadAccountIdentity(expectedId) {
+/* Un servidor lento no es una cuenta incompleta: cada consulta tiene límite y se reintenta en segundo plano. */
+const IDENTITY_TIMEOUT=8000,IDENTITY_RETRIES=[2000,5000,15000,30000,60000];
+const withinTime=task=>{let timer;return Promise.race([
+  Promise.resolve(task).catch(error=>({data:null,error})),
+  new Promise(done=>{timer=setTimeout(()=>done({data:null,error:Error('identity_timeout')}),IDENTITY_TIMEOUT)})
+]).finally(()=>clearTimeout(timer))};
+function retryIdentity(userId,version,attempt){
+  setTimeout(()=>{if(version===identityCheckVersion)loadAccountIdentity(userId,attempt+1)},IDENTITY_RETRIES[Math.min(attempt,IDENTITY_RETRIES.length-1)]);
+}
+async function loadAccountIdentity(expectedId,attempt=0) {
   const version=++identityCheckVersion;
   if(!authClient||!expectedId)return;
-  const {data:authData,error:authError}=await authClient.auth.getUser();
+  const {data:authData,error:authError}=await withinTime(authClient.auth.getUser());
   if(version!==identityCheckVersion)return;
+  // Sin respuesta no es lo mismo que sesión rechazada: se reintenta.
+  if(authError&&!(authError.status>=400&&authError.status<500)){retryIdentity(expectedId,version,attempt);return}
   const user=authData?.user;
   if(authError||!user||user.id!==expectedId||stageFor(user)!=='none')return;
   const meta=user.user_metadata||{};
   const draft=guestDraft();
   const wantedHandle=handleOK(meta.icmx_handle)?meta.icmx_handle.toLowerCase():'';
   let ini=iniOK(meta.icmx_initials)?meta.icmx_initials:(draft.ini||'');
-  let {data:profile,error:readError}=await authClient
-    .from('player_profiles').select('public_handle,is_public').eq('user_id',user.id).maybeSingle();
+  let {data:profile,error:readError}=await withinTime(authClient
+    .from('player_profiles').select('public_handle,is_public').eq('user_id',user.id).maybeSingle());
   if(version!==identityCheckVersion)return;
   if(profile?.public_handle&&!iniOK(meta.icmx_initials))ini=''; // Una cuenta existente no adopta iniciales ajenas del navegador.
   if(readError){
-    showMissingIdentity(ini,wantedHandle||draft.handle,'No se pudo consultar tu identidad. Tu colección sigue intacta.');
+    // Nunca pedir de nuevo una identidad que la cuenta ya registró. La sesión está verificada: se entra con
+    // la identidad guardada en la cuenta, sin marcarla pública, hasta que el servidor confirme la fila.
+    if(globalThis.icmxAccountIdentity?.userId!==user.id&&wantedHandle&&iniOK(meta.icmx_initials)){
+      globalThis.icmxAccountIdentity={userId:user.id,ini:meta.icmx_initials,handle:wantedHandle,isPublic:false};
+      $auth('profileSignedIdentityStatus').textContent='JUGADOR '+meta.icmx_initials+' · @'+wantedHandle;
+    }
+    if(globalThis.icmxAccountIdentity?.userId===user.id)$auth('profileSignedIdentityForm').hidden=true;
+    else authMessage('El servidor está tardando. Seguimos buscando tu cuenta; tu colección está a salvo.');
     document.dispatchEvent(new Event('icmx:player-identity'));
+    retryIdentity(user.id,version,attempt);
     return;
   }
   if(!profile?.public_handle&&wantedHandle){
