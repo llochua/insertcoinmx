@@ -3377,7 +3377,7 @@ function goty(k){const v=STORE.docs.map(d=>d.rate&&d.rate[k]).filter(x=>x!==unde
 const AUDIO_PREF_KEY='icmx-sound-muted-v1';
 let soundMuted=LS.get(AUDIO_PREF_KEY)==='1';
 const MUSIC_VOLUME=.12,FADE_MS=900;
-const MUSIC_FILES={general:'audio/vinyl-dreams.mp3',reta:'audio/pixel-showdown.mp3',event:'audio/8-bit-christmas-swing.mp3'};
+const MUSIC_FILES={general:'audio/vinyl-dreams.mp3',reta:'audio/pixel-showdown.mp3',event:'audio/8-bit-christmas-swing.mp3',tienda:'audio/grand-opening.mp3'};
 const MUSIC=Object.fromEntries(Object.entries(MUSIC_FILES).map(([key,src])=>[key,new Audio(src)]));
 for(const audio of Object.values(MUSIC)){audio.loop=true;audio.preload='none';audio.volume=0}
 let musicAllowed=false,musicFade=0,musicWanted=null;
@@ -3441,7 +3441,7 @@ function musicStop(){
 }
 function musicForScreen(){
  if(soundMuted||!musicAllowed||document.hidden||window.ICMX_LG_AUDIO?.active()){musicStop();return}
- const target=cur==='torneo'?'reta':(cur==='pack'&&ngPack)?'event':'general',next=MUSIC[target];
+ const target=cur==='torneo'?'reta':cur==='tienda'?'tienda':(cur==='pack'&&ngPack)?'event':'general',next=MUSIC[target];
  if(musicWanted===target&&!next.paused)return;
  const previousVolumes=Object.fromEntries(Object.entries(MUSIC).map(([key,a])=>[key,a.volume]));
  musicWanted=target;
