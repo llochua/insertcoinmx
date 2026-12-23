@@ -414,6 +414,12 @@ dialog::backdrop{background:#0a0932!important;backdrop-filter:none!important}dia
 #myOrdersNav{height:44px;padding:0 14px;border-radius:22px;border:1px solid #ffffff3d;background:#ffffff12;color:#fff;font:600 14px Avenir,system-ui,sans-serif;white-space:nowrap;flex:none}
 @media(max-width:359px){.top{gap:7px;padding-inline:12px}#myOrdersNav{padding:0 10px;font-size:13px}.vt{font-size:19px}}
 html.solo{background:#08072b!important}
+.shop-legal{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;padding:22px 4px 8px;border-top:1px solid var(--line);margin-top:18px;font-size:13px;color:var(--muted)}
+.shop-legal a,.legal-note a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+#cartDialog .legal-note{font-size:12px;line-height:1.5;color:var(--muted);margin:8px 0}
+#cartDialog .legal-note a{color:var(--text)}
+#cartDialog .processor-note{font-size:14px;color:var(--muted);line-height:1.5;margin:8px 0 16px}
+#cartDialog .processor-note strong{color:var(--text)}
 </style><script>if(parent===window)document.documentElement.classList.add('solo')</script></head>
 <body>
 <header class="top"><button type="button" class="vback" id="albumLink" aria-label="Menú"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h1 class="vt">Tienda</h1><span class="sim"></span><button type="button" id="myOrdersNav"><span>Mis pedidos</span></button><button id="cartOpen" type="button" class="rb" aria-label="Abrir carrito"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.3 12h11.8L22 7H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="19" cy="20" r="1.2"/></svg><span class="cart-badge" id="cartCount">0</span></button><button type="button" class="rb" id="snd" aria-label="Sonido"></button></header>
@@ -421,6 +427,7 @@ html.solo{background:#08072b!important}
 <h2 class="ask">¿Cuál es tu talla?</h2><div class="mysize" id="mysize" role="group" aria-label="Talla"></div>
 <div class="tools" hidden><label class="search"><input id="search" type="search" aria-label="Buscar diseño"></label></div>
 <p class="bonus-strip" id="bonusStrip" hidden></p><p class="results" id="results" aria-live="polite"></p><div id="scroller"><section class="grid" id="products" aria-label="Diseños disponibles"></section><div class="empty" id="empty" hidden>No encontramos diseños con esta búsqueda o talla.<br><button id="clearFilters" class="btn outline" style="margin-top:15px">Ver todos los diseños</button></div>
+<nav class="shop-legal" aria-label="Información de compra"><a href="condiciones.html#terminos" target="_blank" rel="noopener noreferrer">Términos de venta</a><a href="condiciones.html#privacidad" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a></nav>
 </div></main>
 <footer><div class="shell">Insert Coin MX</div></footer>
 <dialog id="detailDialog" aria-labelledby="detailTitle"><div class="d-top"><h2 id="detailTitle">Detalle de playera</h2><button class="close" data-close="detailDialog" aria-label="Cerrar detalle">✕</button></div><div id="detailBody" class="detail"></div><div class="mobile-detail-foot" id="mobileDetailFoot"></div></dialog>
@@ -803,7 +810,7 @@ function streetOnly(street,number){
 function renderDelivery(){
  if(!cartItems().length){renderCart();return}
  unmountCard();if(!deliveryData.email&&ShopStore.buyerEmail())deliveryData.email=ShopStore.buyerEmail();
- const body='<div class="flow-panel"><p class="lead">Ingresa la dirección donde quieres recibir tu pedido.</p><form id="deliveryForm" class="delivery-form">'+
+ const body='<div class="flow-panel"><p class="lead">Ingresa la dirección donde quieres recibir tu pedido.</p><p class="legal-note">Usamos estos datos para preparar tu entrega. Consulta el <a href="condiciones.html#privacidad" target="_blank" rel="noopener noreferrer">aviso de privacidad</a>.</p><form id="deliveryForm" class="delivery-form">'+
  '<fieldset class="field-group"><legend>Contacto</legend><div class="field-grid">'+
  deliveryField('name','Nombre completo','Ej. Ana García','autocomplete="name" required minlength="3" maxlength="30"','full')+
  deliveryField('email','Correo electrónico','correo@ejemplo.com','type="email" autocomplete="email" required maxlength="254"','contact-wide')+
@@ -865,9 +872,9 @@ function renderPaymentSelection(fresh=false){
  if(shippingEnabled&&(!chosenRate||!shippingTicket||quoteSignature!==signatureForQuote())){clearQuote();renderDelivery();return}
  const count=items.reduce((n,x)=>n+x.n,0);
  const summary='<div class="order-mini">'+photo(items[0].p,true)+'<div class="order-desc"><strong>'+safe(items[0].p.name)+(items.length>1?' y '+(items.length-1)+' más':'')+'</strong><small>'+count+' '+(count===1?'playera':'playeras')+' '+(items.length===1?'· Talla '+safe(items[0].size):'')+'</small></div></div>';
- const methods=[['card','Tarjeta de crédito o débito','Mercado Pago'],['transfer','Transferencia SPEI','BBVA · Confirmamos tu pago a mano'],['deposit','Depósito bancario','BBVA · Confirmamos tu pago a mano']];
+ const methods=[['card','Tarjeta de crédito o débito','Procesado por Mercado Pago'],['transfer','Transferencia SPEI','BBVA · Confirmamos tu pago a mano'],['deposit','Depósito bancario','BBVA · Confirmamos tu pago a mano']];
  const body='<div class="flow-panel">'+summary+'<section class="checkout-section"><div class="section-title">Entrega</div><div class="shipping-row">'+iconSvg('<path d="M3 7h12v10H3zM15 10h3l3 4v3h-6"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>')+'<div><strong>'+ (chosenRate?safe(chosenRate.carrier)+' · '+safe(chosenRate.service):'Envío pendiente de cotizar') +'</strong><span>'+ (chosenRate?safe(deliveryData.postalCode)+' · '+money(chosenRate.cost)+' MXN':'Pendiente de cotizar.') +'</span></div></div></section><section class="checkout-section" aria-label="Método de pago"><h3 style="font-size:19px">Método de pago</h3>'+methods.map(([value,label,desc])=>'<label class="payment"><input type="radio" name="pay" value="'+value+'" '+(selectedPayment===value?'checked':'')+'><span class="pay-label">'+label+'<small>'+desc+'</small></span>'+iconSvg(payIcons[value])+'</label>').join('')+'</section></div>';
- const cut=bonusCut();displayedBonus=cut?bonus.id+':'+cut:'';cartScreen('method','Finalizar compra',body,amountSummary(subtotal(),'Subtotal de playeras')+(cut?'<div class="subtotal is-cut"><span>Tu carta '+bonus.pct+'% en tu pedido</span><strong>−'+money(cut)+' MXN</strong></div>':'')+(chosenRate?amountSummary(chosenRate.cost,'Envío')+amountSummary(subtotal()-cut+chosenRate.cost,'Total'):'')+'<button class="btn wide" id="placeTestOrder">'+(selectedPayment==='card'?'Continuar al pago':'Ver datos de pago')+'</button>',true);
+ const cut=bonusCut();displayedBonus=cut?bonus.id+':'+cut:'';cartScreen('method','Finalizar compra',body,amountSummary(subtotal(),'Subtotal de playeras')+(cut?'<div class="subtotal is-cut"><span>Tu carta '+bonus.pct+'% en tu pedido</span><strong>−'+money(cut)+' MXN</strong></div>':'')+(chosenRate?amountSummary(chosenRate.cost,'Envío')+amountSummary(subtotal()-cut+chosenRate.cost,'Total'):'')+'<p class="legal-note">Al continuar, aceptas los <a href="condiciones.html#terminos" target="_blank" rel="noopener noreferrer">términos de venta</a>. Consulta el <a href="condiciones.html#privacidad" target="_blank" rel="noopener noreferrer">aviso de privacidad</a>.</p><button class="btn wide" id="placeTestOrder">'+(selectedPayment==='card'?'Continuar al pago':'Ver datos de pago')+'</button>',true);
 }
 function historyMarkup(orders){
  const states={pending:'Pendiente',confirmed:'Confirmado',shipped:'Enviado',cancelled:'Cancelado',expired:'Vencido'};
@@ -1093,7 +1100,7 @@ async function changeCardMethod(){
 async function renderCardPayment(o,known=false){
  unmountCard();activeCardOrder=o;rememberCard(o);
  const generation=cardGeneration;let ready=false;
- cartScreen('card','Pago con tarjeta','<div class="flow-panel"><div class="card-total"><span>Total</span><strong>'+money(o.total??o.subtotal)+' MXN</strong></div><p class="card-note">'+(o.shippingCost?'Incluye envío. ':'')+'Pago seguro con Mercado Pago.</p><p class="loading-line" id="mpLoading" role="status">Cargando formulario seguro…</p><div class="card-wrap" id="cardPaymentBrick_container"></div></div>');
+ cartScreen('card','Pago con tarjeta','<div class="flow-panel"><div class="card-total"><span>Total</span><strong>'+money(o.total??o.subtotal)+' MXN</strong></div><p class="card-note">'+(o.shippingCost?'Incluye envío. ':'')+'Tu pago con tarjeta es procesado por <strong>Mercado Pago</strong>.</p><p class="loading-line" id="mpLoading" role="status">Cargando formulario seguro…</p><div class="card-wrap" id="cardPaymentBrick_container"></div></div>');
  if(!known){
    try{const state=await ShopStore.card({action:'status',orderId:o.id});if(generation!==cardGeneration)return;if(state.mpState||state.status!=='pending'){cardResult(state);return}}
    catch(e){if(generation!==cardGeneration)return;cartScreen('result','Pago por verificar',resultMarkup(o,'Consulta tu reserva','No pudimos verificar el estado. Consulta el pedido antes de intentar pagar.'),'<button class="btn wide" id="cardCheck">Consultar estado</button>');return}

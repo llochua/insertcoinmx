@@ -28,6 +28,8 @@ def setup(context):
    r.fulfill(status=204,headers=headers);return
   if url.startswith(ORIGIN+'/tienda/index.html'):
    r.fulfill(status=200,content_type='text/html',path=SOURCE);return
+  if url.startswith(ORIGIN+'/tienda/condiciones.html'):
+   r.fulfill(status=200,content_type='text/html',path=ROOT/'tienda/condiciones.html');return
   if url=='https://sdk.mercadopago.com/js/v2':
    r.fulfill(status=200,content_type='application/javascript',body="""window.MercadoPago=class{bricks(){return {create:async(type,id,cfg)=>{let e=document.getElementById(id);e.textContent='SDK simulado (no se cobra)';cfg.callbacks.onReady();return {unmount(){e.replaceChildren()}}}}}};""");return
   if '/rest/v1/rpc/icmx_live_shop_catalog' in url:
@@ -94,6 +96,35 @@ with sync_playwright() as p:
   pb.locator('#myOrdersNav').click()
   expect(pb.locator('#cartDialog')).not_to_be_visible(timeout=10000)
   assert pb.locator('.history-row').count()==0
+  # Legal links and payment processor must be visible before payment on both screen sizes.
+  # Seed a fictional product and quote; this renders UI without creating an order.
+  for page in (pa,pb):
+   page.goto(ORIGIN+'/tienda/index.html',wait_until='domcontentloaded')
+   expect(page.locator('.shop-legal a')).to_have_count(2)
+   page.evaluate("""() => {
+     const p={id:'qa-shirt',name:'Playera QA',price:29900,stock:{M:1}};
+     byId[p.id]=p;cart={'qa-shirt|M':1};$('cartDialog').showModal();
+     renderDelivery();
+   }""")
+   expect(page.locator('#cartBody a[href="condiciones.html#privacidad"]')).to_be_visible()
+   page.evaluate("""() => {
+     shippingTicket='synthetic-ticket';chosenRate={rateId:'synthetic-rate',carrier:'QA',service:'QA',cost:16000};
+     quoteSignature=signatureForQuote();renderPaymentSelection(true)
+   }""")
+   expect(page.get_by_text('Procesado por Mercado Pago',exact=True)).to_be_visible()
+   expect(page.locator('#cartFoot a[href="condiciones.html#terminos"]')).to_be_visible()
+   expect(page.locator('#cartFoot a[href="condiciones.html#privacidad"]')).to_be_visible()
+   with page.expect_popup() as popup_info:
+    page.locator('#cartFoot a[href="condiciones.html#terminos"]').click()
+   legal=popup_info.value
+   expect(legal.locator('#terminos')).to_be_visible()
+   expect(legal.get_by_text('Borrador para revisión',exact=False)).to_be_visible()
+   expect(legal.locator('#privacidad')).to_be_visible()
+   legal.close()
+   expect(page.locator('#placeTestOrder')).to_be_visible()
+   page.locator('[data-close="cartDialog"]').first.click()
+  assert 'pay' not in calls and 'place' not in calls
+  print('PASS checkout legal links, privacy before delivery, payment processor on desktop and mobile; no real requests.')
   print('PASS two independent Chromium contexts (desktop/mobile viewport): transfer, deposit, card resume, review, identity switch; zero place/pay/provider requests.')
  finally:
   browser.close()
