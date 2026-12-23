@@ -15,18 +15,13 @@ const css=document.createElement('style');css.textContent=`
 .bx-halo{position:absolute;inset:-45%;pointer-events:none;background:radial-gradient(closest-side,#e8b13f 0,#a86f1c70 42%,#0000 100%);opacity:.16;transform:scale(.8)}
 .bx-pos,.bx-tilt{position:absolute;inset:0;transform-style:preserve-3d}
 .bx-tilt{transition:transform .2s ease-out}
-.bx-sheet{position:absolute;inset:0;border-radius:5.2cqw;overflow:hidden;isolation:isolate;box-shadow:0 5cqw 12cqw #000b;animation:bxOrbit 9s ease-in-out infinite;backface-visibility:visible}
+.bx-sheet{position:absolute;inset:0;border-radius:5.2cqw;overflow:hidden;isolation:isolate;box-shadow:0 5cqw 12cqw #000b;animation:bxOrbit 5s ease-in-out infinite alternate;backface-visibility:visible}
 .bx-sheet.hand{animation:none}
 .bx-sheet img{position:absolute;inset:0;width:100%;height:100%;display:block}
-/* Textura de las cartas Especial (Full) del álbum, con sus mismas medidas, en dorado. */
-.bx-t1,.bx-t2,.bx-t3{position:absolute;inset:0;pointer-events:none}
-.bx-t1,.bx-t2{mix-blend-mode:screen;-webkit-mask:radial-gradient(circle at var(--mx) var(--my),#000 0,#000c 30%,#0008 65%,#0005 100%);mask:radial-gradient(circle at var(--mx) var(--my),#000 0,#000c 30%,#0008 65%,#0005 100%)}
-.bx-t3{position:absolute;inset:0;pointer-events:none}
-.bx-t1,.bx-t2{mix-blend-mode:screen;-webkit-mask:radial-gradient(circle at var(--mx) var(--my),#000 0,#000c 30%,#0008 65%,#0005 100%);mask:radial-gradient(circle at var(--mx) var(--my),#000 0,#000c 30%,#0008 65%,#0005 100%)}
-.bx-t1{animation:bxA 1.8s ease-in-out infinite;background-size:13.3333cqw 16.25cqw;background-image:radial-gradient(.5cqw .5cqw at 12% 18%,#ffd75e,#0000),radial-gradient(.3333cqw .3333cqw at 33% 41%,#ffe9a6,#0000),radial-gradient(.625cqw .625cqw at 71% 23%,#fff0b0,#0000),radial-gradient(.375cqw .375cqw at 86% 52%,#ffc933,#0000),radial-gradient(.5cqw .5cqw at 55% 63%,#ffd75e,#0000),radial-gradient(.3333cqw .3333cqw at 22% 80%,#ffe9a6,#0000),radial-gradient(.4167cqw .4167cqw at 92% 88%,#ffc933,#0000)}
-.bx-t2{animation:bxB 2.3s ease-in-out infinite;background-size:11.25cqw 12.9167cqw;background-image:radial-gradient(.375cqw .375cqw at 6% 64%,#ffd75e,#0000),radial-gradient(.5417cqw .5417cqw at 44% 12%,#fff0b0,#0000),radial-gradient(.3333cqw .3333cqw at 63% 35%,#ffc933,#0000),radial-gradient(.4583cqw .4583cqw at 80% 76%,#ffd75e,#0000),radial-gradient(.3333cqw .3333cqw at 27% 48%,#ffe9a6,#0000),radial-gradient(.4375cqw .4375cqw at 97% 14%,#ffc933,#0000)}
-.bx-t3{mix-blend-mode:screen;background:radial-gradient(circle at var(--mx) var(--my),#d9962e8c 0,#a8661c4d 30%,#0000 66%)}
-.bx-t0{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.75;-webkit-mask:radial-gradient(circle at var(--mx) var(--my),#000 0,#000a 34%,#0003 80%),linear-gradient(#000 0 58%,#0004 64%);-webkit-mask-composite:source-in;mask:radial-gradient(circle at var(--mx) var(--my),#000 0,#000a 34%,#0003 80%),linear-gradient(#000 0 58%,#0004 64%);mask-composite:intersect;animation:bxB 3.1s ease-in-out infinite;background-size:7.1cqw 8.3cqw;background-image:radial-gradient(.36cqw .36cqw at 18% 22%,#ffd75e 0 38%,#0000),radial-gradient(.28cqw .28cqw at 64% 41%,#ffc933 0 38%,#0000),radial-gradient(.34cqw .34cqw at 38% 78%,#ffe9a6 0 38%,#0000),radial-gradient(.26cqw .26cqw at 88% 86%,#ffd75e 0 38%,#0000)}
+/* La misma capa de puntitos de las cartas Especial (.fx.r-full .foil y .glare del álbum), en dorado. */
+.bx-foil,.bx-glare{position:absolute;inset:0;pointer-events:none}
+.bx-foil{mix-blend-mode:screen;background:radial-gradient(circle,#ffd24a 0 .8px,transparent 1.4px) 0 0/13px 17px,radial-gradient(circle,#ffd24a 0 .6px,transparent 1.2px) 6px 9px/19px 23px;-webkit-mask:radial-gradient(circle at var(--mx) var(--my),#000 0,transparent 38%);mask:radial-gradient(circle at var(--mx) var(--my),#000 0,transparent 38%)}
+.bx-glare{background:radial-gradient(farthest-corner circle at var(--mx) var(--my),rgba(255,214,110,.55) 0,rgba(255,214,110,.12) 25%,rgba(0,0,0,.25) 90%);mix-blend-mode:overlay;opacity:.7;-webkit-mask:linear-gradient(#000 0,#000 55%,rgba(0,0,0,.4) 68%);mask:linear-gradient(#000 0,#000 55%,rgba(0,0,0,.4) 68%)}
 .bx-sweep{position:absolute;top:-20%;bottom:-20%;left:0;width:46%;pointer-events:none;mix-blend-mode:screen;opacity:0;background:linear-gradient(90deg,#0000,#ffcf5a55 30%,#fff3c8 50%,#ffcf5a55 70%,#0000);transform:translateX(-140%) rotate(16deg)}
 .bx-star{position:absolute;left:50%;top:50%;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0C10.8 6.5 13.5 9.2 20 10C13.5 10.8 10.8 13.5 10 20C9.2 13.5 6.5 10.8 0 10C6.5 9.2 9.2 6.5 10 0Z' fill='%23ffe08a'/%3E%3C/svg%3E") center/contain no-repeat;opacity:0}
 .bx-end{min-height:150px;width:min(340px,100%);margin-top:20px;visibility:hidden;position:relative;z-index:2}
@@ -35,8 +30,7 @@ const css=document.createElement('style');css.textContent=`
 .bx-end button{display:block;width:100%;min-height:50px;border:0;border-radius:12px;font:700 16px AV,Avenir,system-ui,sans-serif;cursor:pointer}
 #bxGo{background:#ffd400;color:#171224}#bxKeep{background:none;color:#fff;margin-top:4px}
 @keyframes bxUp{from{opacity:0;transform:translateY(14px)}}
-@keyframes bxA{0%,100%{opacity:1}50%{opacity:.25}}@keyframes bxB{0%,100%{opacity:.25}50%{opacity:1}}
-@keyframes bxOrbit{0%,100%{--mx:18%;--my:22%}25%{--mx:82%;--my:30%}50%{--mx:70%;--my:72%}75%{--mx:24%;--my:60%}}
+@keyframes bxOrbit{0%{--mx:12%;--my:24%}50%{--mx:82%;--my:40%}100%{--mx:30%;--my:48%}}
 @media(max-height:620px){.bx-say{min-height:0;margin-bottom:12px;font-size:21px}.bx-card{width:min(74vw,calc((100dvh - 232px)*.7164))}.bx-end{margin-top:12px;min-height:128px}.bx-end p{margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){#bx *{animation:none!important}}`;
 document.head.append(css);
@@ -58,7 +52,7 @@ async function reveal(b,done){
  if(busy)return;busy=true;wake();
  const pct=Number(b.pct),steps=[20,30,40].filter(x=>x<=pct),until=new Date(b.expiresAt).toLocaleDateString('es-MX',{day:'numeric',month:'long'});
  const d=document.createElement('dialog');d.id='bx';d.setAttribute('aria-labelledby','bxSay');
- d.innerHTML='<div class="bx-body"><h2 class="bx-say off" id="bxSay" tabindex="-1" aria-live="polite">Hay una carta más</h2><button type="button" class="bx-card" aria-label="Voltear la carta"><i class="bx-halo"></i><span class="bx-pos" style="opacity:0"><span class="bx-tilt"><span class="bx-sheet"><img alt=""><i class="bx-t3"></i><i class="bx-t0"></i><i class="bx-t1"></i><i class="bx-t2"></i><i class="bx-sweep"></i></span></span></span></button><div class="bx-end"><p>Vale para una playera hasta el '+until+'.<br>Se descuenta sola al pagar.</p><button type="button" id="bxGo">Elegir mi playera</button><button type="button" id="bxKeep">Guardarla y seguir</button></div></div>';
+ d.innerHTML='<div class="bx-body"><h2 class="bx-say off" id="bxSay" tabindex="-1" aria-live="polite">Hay una carta más</h2><button type="button" class="bx-card" aria-label="Voltear la carta"><i class="bx-halo"></i><span class="bx-pos" style="opacity:0"><span class="bx-tilt"><span class="bx-sheet"><img alt=""><i class="bx-foil"></i><i class="bx-glare"></i><i class="bx-sweep"></i></span></span></span></button><div class="bx-end"><p>Vale para una playera hasta el '+until+'.<br>Se descuenta sola al pagar.</p><button type="button" id="bxGo">Elegir mi playera</button><button type="button" id="bxKeep">Guardarla y seguir</button></div></div>';
  document.body.append(d);d.showModal();
  const $q=s=>d.querySelector(s),say=$q('.bx-say'),card=$q('.bx-card'),halo=$q('.bx-halo'),pos=$q('.bx-pos'),tilt=$q('.bx-tilt'),sheet=$q('.bx-sheet'),face=sheet.querySelector('img'),sweep=$q('.bx-sweep'),go=$q('#bxGo'),still=calm();
  let closed=false,won=false,ready=false,sayT=0,tipT=0;
@@ -102,7 +96,7 @@ async function reveal(b,done){
     pos.animate([{transform:'none'},{transform:'scale(.94)'}],{duration:pre-260,easing:'ease-in',fill:'none'});await wait(pre-260);if(closed)return;
     spin(ims[i+1],i===2?1150:900,i===2);await wait(260);
    }else{spin(ims[1],900,false);await wait(pre)}
-   if(closed)return;buzz(i?[45,30,90]:35);lit(last?.62+.16*i:.4,last?1.15+.15*i:1,350);stars(10+8*i,.25+.12*i);
+   if(closed)return;buzz(i?[45,30,90]:35);lit(last?.34+.08*i:.28,last?1.15+.15*i:1,350);stars(10+8*i,.25+.12*i);
    await wait(i===2?760:560);if(closed)return;shine(900);
    if(last){win();if(i===2)setTimeout(()=>{if(!closed)stars(22,.6)},500)}
   }
