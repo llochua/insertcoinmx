@@ -748,6 +748,9 @@ function renderProducts(){
  shown=list.map((p,i)=>({id:p.id,h:cards[i]}));
  $('empty').hidden=list.length!==0;
 }
+/* El aviso del álbum abre la ficha directamente; si el catálogo no ha llegado, espera. */
+let pendingDetail=null;
+function abrirPlayera(id){pendingDetail=null;if(!byId[id]){if(!catalogLoaded)pendingDetail=id;return}if(!document.querySelector('dialog[open]'))openDetail(id)}
 function openDetail(id){detail=byId[id];if(!detail)return;selected=SIZE.includes(filter)&&detail.stock[filter]?filter:null;qty=1;renderDetail();$('detailDialog').showModal()}
 function renderDetail(){if(!detail)return;const p=detail,max=selected?stockLeft(p,selected):0,mine=selected&&!max&&inCart(p,selected);qty=Math.max(1,Math.min(qty,max||1));
  $('detailBody').innerHTML=photo(p)+'<div class="detail-body"><h3>'+safe(p.name)+'</h3>'+priceHtml(p)+'<div><div class="line-label">Talla</div><div class="size-choice">'+SIZE.map(s=>'<button class="size-btn" data-size="'+s+'" aria-pressed="'+(s===selected)+'" '+(p.stock[s]?'':'disabled aria-label="'+s+' agotada"')+'>'+s+'</button>').join('')+'</div></div>'+(max>1?'<div><div class="line-label">Cantidad</div><div class="counter"><button data-detail-act="minus" aria-label="Disminuir cantidad" '+(qty<=1?'disabled':'')+'>−</button><span aria-live="polite">'+qty+'</span><button data-detail-act="plus" aria-label="Aumentar cantidad" '+(qty>=max?'disabled':'')+'>+</button></div></div>':'')+(p.mockup?'':'<p class="caption">Imagen del estampado, no de la prenda.</p>')+'</div>';
@@ -960,6 +963,7 @@ async function refreshCatalog(force=false){
   const changed=rawBefore!==JSON.stringify(cart)||(catalogLoaded&&before!==JSON.stringify(cartItems().map(x=>[x.key,x.n,salePrice(x.p)])));catalogLoaded=true;
   if(changed){cartInventoryNotice='El precio o inventario cambió. Revisa tu carrito antes de continuar.';clearQuote();}
   updateCart();
+  if(pendingDetail)abrirPlayera(pendingDetail);
   if($('detailDialog').open&&detail){detail=byId[detail.id];if(detail)renderDetail();else $('detailDialog').close()}
   if($('cartDialog').open){
     if(cartStep==='cart')renderCart();

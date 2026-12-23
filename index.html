@@ -3574,7 +3574,7 @@ let cur='home',packSelection=0;
 function go(id){
  if(id!=='home'&&!ON_PREVIEW&&needsEntryAccess()){if(onStarted)requireEntryIdentity();return}
  if(serverPackBusy&&cur==='pack')return;
- if(id!=='home'&&$('ngPopup')?.open)$('ngPopup').close();
+ if(id!=='home'){if($('ngPopup')?.open)$('ngPopup').close();window.ICMX_SHOP_POPUP?.close()}
  // El evento es una entrada directa al sobre; el álbum siempre es común.
  if(id==='event')id=ngSeasonActive()?'eventpack':'pack';
  if(id==='packs')id=packSelection===1&&ngSeasonActive()?'eventpack':'pack';
@@ -3601,7 +3601,7 @@ const ON=[
  {k:'TUS PRIMEROS SOBRES · 02 / 03',t:'¡Tienes 5 sobres para empezar!',p:'3 de bienvenida + 2 de la franja actual. Cada sobre trae 5 cartas. Recibe 2 más cada 6 horas.'},
  {k:'TU OBJETIVO · 03 / 03',t:'Completa tu álbum.',p:'Consigue 25 diseños distintos para desbloquear otros 25. Cualquier versión de un diseño cuenta.'}
 ];
-const ON_PREVIEW=new URLSearchParams(location.search).get('preview')==='onboarding';
+const PREVIEW=new URLSearchParams(location.search).get('preview'),ON_PREVIEW=PREVIEW==='onboarding'||PREVIEW==='tienda';
 const ON_COUNT_KEY='icmx-onboarding-views-v1';
 let onI=0,onMode='consult',onStarted=false;
 function needsEntryAccess(){
@@ -5718,6 +5718,7 @@ function updatePackSelector(){
  $('packTrade').textContent='Canjear 15 repetidas'+(ngPack?' del evento':'');
 }
 function ngDailyPopup(){
+ if(cur==='home'&&window.ICMX_SHOP_POPUP?.claim())return; // un solo aviso por día
  // Only announce a playable event after completing entry and obtaining server state.
  if(cur!=='home'||!onStarted||ON_PREVIEW||!ngSeasonActive()||ngRead().active!==true||needsEntryAccess())return;
  const p=$('ngPopup');if(!p||p.open||$('title')?.classList.contains('on')||$('onb')?.classList.contains('on')||!$('entryAccount').hidden||($('icmxGuestGate')&&!$('icmxGuestGate').hidden)||document.querySelector('dialog[open]'))return;
@@ -5770,7 +5771,7 @@ setInterval(()=>{updatePackSelector();if(!document.hidden)ngRefresh()},1000);
 }).catch(()=>{/* El juego sigue utilizable si el módulo de puntos no carga. */});
 if(MIGD)save(); // progreso del modelo anterior ya convertido: guardarlo
 claimPend();initSound();go('home');STORE.init();
-if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
+if(ON_PREVIEW)$('title').classList.remove('on');if(PREVIEW==='onboarding'){onMode='entry';onI=0;showOn()}
 /* Integración segura: nunca reemplaza un progreso distinto sin revisión.
    Los visitantes sin sesión continúan jugando y guardando localmente. */
 import('./content/cloud-sync.mjs?v=20261223-login').then(({startCloudSync,sameProgress})=>startCloudSync({
@@ -5883,4 +5884,5 @@ const refreshStoreGate=()=>fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/
 })();
 </script>
 <script src="content/bonus-card.js?v=20261222j" defer></script>
+<script src="content/shop-popup.js?v=20261223a" defer></script>
 </body></html>
