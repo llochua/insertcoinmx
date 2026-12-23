@@ -344,7 +344,9 @@ async function run(){
   const secondBefore=clone(cloud.get(OTHER));
   await C.page.evaluate(()=>localStorage.setItem('icmx-qa-user',"qa-sync-user-01"));
   await check(C.page);
-  assert.equal(await C.page.locator('#cloudState').getAttribute('data-sync'),'conflict');
+  // check() vuelve de inmediato si ya hay otra comprobación en curso: esperar el resultado.
+  await until(async()=>await C.page.locator('#cloudState').getAttribute('data-sync')==='conflict',
+   'debe avisar del conflicto de colecciones');
   assert.deepEqual(await read(C.page),otherBefore,'el cambio de cuenta alteró cartas locales');
   assert.deepEqual(cloud.get(USER),firstBefore,'el cambio de cuenta escribió en el primer usuario');
   assert.deepEqual(cloud.get(OTHER),secondBefore,'el cambio de cuenta escribió en el segundo usuario');
@@ -361,7 +363,9 @@ async function run(){
   const D=await device(LEGACY,{...baseState(),have:{abuket_b:4}});
   assert.equal(cloud.has(LEGACY),false,'una colección local no debe crear respaldo remoto');
   assert.equal((await read(D.page)).have.abuket_b,4);
-  assert.equal(await D.page.locator('#cloudState').getAttribute('data-sync'),'conflict');
+  // check() vuelve de inmediato si ya hay otra comprobación en curso: esperar el resultado.
+  await until(async()=>await D.page.locator('#cloudState').getAttribute('data-sync')==='conflict',
+   'debe avisar del conflicto de colecciones');
   assert.equal(await D.page.evaluate(()=>cloudSync.requiresServer()),true);
   const legacyBefore=await read(D.page);
   await D.page.evaluate(()=>openPack());
