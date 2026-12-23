@@ -3,6 +3,9 @@
 const SEEN='icmx-bonus-seen',seen=()=>{try{return localStorage.getItem(SEEN)}catch{return null}},mark=id=>{try{localStorage.setItem(SEEN,id)}catch{}};
 const base='content/bonus/',calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,quiet=()=>typeof soundMuted!=='undefined'&&soundMuted;
 const css=document.createElement('style');css.textContent=`
+@property --mx{syntax:'<percentage>';inherits:true;initial-value:50%}
+@property --my{syntax:'<percentage>';inherits:true;initial-value:50%}
+@keyframes bxLight{0%{--mx:15%;--my:20%}50%{--mx:80%;--my:45%}100%{--mx:35%;--my:85%}}
 #bx{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#060509;color:#fff;overflow:hidden;font-family:AV,Avenir,system-ui,sans-serif;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #bx::backdrop{background:#060509}
 .bx-body{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 20px max(14px,env(safe-area-inset-bottom));box-sizing:border-box}
@@ -15,6 +18,8 @@ const css=document.createElement('style');css.textContent=`
 .bx-tilt{transition:transform .2s ease-out}
 .bx-sheet{position:absolute;inset:0;border-radius:5.2cqw;overflow:hidden;isolation:isolate;box-shadow:0 5cqw 12cqw #000b;backface-visibility:visible}
 .bx-sheet img{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* Puntitos de las cartas Especial (.fx.r-full .foil), encima del arte y sin tocarlo. Misma proporción que en el álbum. */
+.bx-foil{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.5;background:radial-gradient(circle,#ffe9ad 0 .22cqw,transparent .385cqw) 0 0/3.571cqw 4.67cqw;-webkit-mask:radial-gradient(circle at var(--mx) var(--my),#000 0,#0009 30%,#0000 70%);mask:radial-gradient(circle at var(--mx) var(--my),#000 0,#0009 30%,#0000 70%);animation:bxLight 5s ease-in-out infinite alternate}
 .bx-sweep{position:absolute;top:-20%;bottom:-20%;left:0;width:46%;pointer-events:none;mix-blend-mode:screen;opacity:0;background:linear-gradient(90deg,#0000,#ffcf5a55 30%,#fff3c8 50%,#ffcf5a55 70%,#0000);transform:translateX(-140%) rotate(16deg)}
 .bx-star{position:absolute;left:50%;top:50%;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0C10.8 6.5 13.5 9.2 20 10C13.5 10.8 10.8 13.5 10 20C9.2 13.5 6.5 10.8 0 10C6.5 9.2 9.2 6.5 10 0Z' fill='%23ffe08a'/%3E%3C/svg%3E") center/contain no-repeat;opacity:0}
 .bx-end{min-height:150px;width:min(340px,100%);margin-top:20px;visibility:hidden;position:relative;z-index:2}
@@ -44,7 +49,7 @@ async function reveal(b,done){
  if(busy)return;busy=true;wake();
  const pct=Number(b.pct),steps=[20,30,40].filter(x=>x<=pct),until=new Date(b.expiresAt).toLocaleDateString('es-MX',{day:'numeric',month:'long'});
  const d=document.createElement('dialog');d.id='bx';d.setAttribute('aria-labelledby','bxSay');
- d.innerHTML='<div class="bx-body"><h2 class="bx-say off" id="bxSay" tabindex="-1" aria-live="polite">Hay una carta más</h2><button type="button" class="bx-card" aria-label="Voltear la carta"><i class="bx-halo"></i><span class="bx-pos" style="opacity:0"><span class="bx-tilt"><span class="bx-sheet"><img alt=""><i class="bx-sweep"></i></span></span></span></button><div class="bx-end"><p>Vale para una playera hasta el '+until+'.<br>Se descuenta sola al pagar.</p><button type="button" id="bxGo">Elegir mi playera</button><button type="button" id="bxKeep">Guardarla y seguir</button></div></div>';
+ d.innerHTML='<div class="bx-body"><h2 class="bx-say off" id="bxSay" tabindex="-1" aria-live="polite">Hay una carta más</h2><button type="button" class="bx-card" aria-label="Voltear la carta"><i class="bx-halo"></i><span class="bx-pos" style="opacity:0"><span class="bx-tilt"><span class="bx-sheet"><img alt=""><i class="bx-foil"></i><i class="bx-sweep"></i></span></span></span></button><div class="bx-end"><p>Vale para una playera hasta el '+until+'.<br>Se descuenta sola al pagar.</p><button type="button" id="bxGo">Elegir mi playera</button><button type="button" id="bxKeep">Guardarla y seguir</button></div></div>';
  document.body.append(d);d.showModal();
  const $q=s=>d.querySelector(s),say=$q('.bx-say'),card=$q('.bx-card'),halo=$q('.bx-halo'),pos=$q('.bx-pos'),tilt=$q('.bx-tilt'),sheet=$q('.bx-sheet'),face=sheet.querySelector('img'),sweep=$q('.bx-sweep'),go=$q('#bxGo'),still=calm();
  let closed=false,won=false,ready=false,sayT=0,tipT=0;
