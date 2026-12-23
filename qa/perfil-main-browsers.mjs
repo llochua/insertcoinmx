@@ -47,6 +47,11 @@ async function device(signed){
  await context.route('**/rest/v1/rpc/icmx_player_leaderboards',route=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({pts:[],cards:[],designs:[],duplicates:[],ratings:[]})}));
  await context.route(/https:\/\/.*supabase\.co\/.*/,route=>{
    const url=route.request().url();
+   // La consulta de disponibilidad se simula cerrada; nunca consulta la tienda real.
+   if(url==='https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_status'&&['OPTIONS','POST'].includes(route.request().method())){
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'apikey,content-type','access-control-allow-methods':'POST,OPTIONS'};
+    return route.request().method()==='OPTIONS'?route.fulfill({status:204,headers}):route.fulfill({status:200,headers,contentType:'application/json',body:'false'});
+   }
    if(url.includes('/rest/v1/rpc/icmx_player_leaderboards'))
     return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({pts:[],cards:[],designs:[],duplicates:[],ratings:[]})});
    unexpectedRemote.push(url);return route.abort();

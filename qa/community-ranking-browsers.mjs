@@ -38,6 +38,8 @@ async function open(identity,width){
   const headers={'access-control-allow-origin':'*','access-control-allow-headers':'apikey,authorization,content-type','access-control-allow-methods':'POST,OPTIONS'};
   const send=(body,status=200)=>r.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(body)});
   if(req.method()==='OPTIONS')return send(null);
+  // La consulta de disponibilidad se simula cerrada; nunca consulta la tienda real.
+  if(req.url()==='https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_status'&&req.method()==='POST')return send(false);
   if(path.endsWith('/icmx_community_aggregates'))return send(aggregates());
   if(path.endsWith('/icmx_popularity_history'))return send({day:'2026-11-29',positions:{}});
   if(path.endsWith('/icmx_player_leaderboards'))return send({pts:[],cards:[],designs:[],duplicates:[],ratings:[]});
