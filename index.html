@@ -2696,6 +2696,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
   <div class="tier-rate-grid" id="tRates" aria-label="Clasificar diseño seleccionado"></div>
  </div>
 </section>
+<section class="view" id="tienda" aria-label="Tienda"><iframe id="tiendaFrame" title="Tienda" tabindex="-1"></iframe></section>
 <section class="view" id="torneo">
  <div class="top"><button class="vback" data-home aria-label="Menú"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h1 class="vt">Reta</h1><span class="sp"></span><button type="button" id="retaReroll" class="reta-reroll" aria-label="Ver mi Top Insert" title="Ver mi Top Insert"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4ZM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/></svg><b id="retaLeft">TOP</b></button><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></div><div id="vRound" style="justify-content:center;padding:0 12px 6px"></div>
  <div class="stage" id="vStage"></div>
@@ -3724,7 +3725,7 @@ document.addEventListener('icmx:player-identity',()=>{
 function nextGoal(){return GOALS.find(g=>uniq()<g[0])}
 const MLK='<svg viewBox="0 0 8 8" fill="#fff" shape-rendering="crispEdges"><rect x="2" y="0" width="4" height="1"/><rect x="1" y="1" width="1" height="3"/><rect x="6" y="1" width="1" height="3"/><rect x="0" y="4" width="8" height="4"/></svg>';
 let mi=0;const menuCompact=window.matchMedia('(max-width:699px)');/* IC-05 · Ilustraciones editoriales desde el primer render; sin cartas provisionales. */
-const MENU_ART={pack:'menu/final/sobres.webp',album:'menu/final/album.webp',torneo:'menu/final/reta.webp',tier:'menu/final/tier.webp',scores:'menu/final/records.webp',event:'assets/eventos/navidad-gamer/menu.webp'};
+const MENU_ART={pack:'menu/final/sobres.webp',album:'menu/final/album.webp',torneo:'menu/final/reta.webp',tienda:'menu/final/tienda.webp',tier:'menu/final/tier.webp',scores:'menu/final/records.webp',event:'assets/eventos/navidad-gamer/menu.webp'};
 function menuArtSrc(m){return MENU_ART[m.id]||''}
 function menuArtLoad(img,m){
  const art=menuArtSrc(m);
@@ -3737,11 +3738,14 @@ function menuArtLoad(img,m){
 const MODES=()=>{const u=uniq(),N=NAV,r=packReady(),f=freePacksLeft();const docs=(playerRanking?.state.boards?.pts||[]).slice().sort((x,y)=>(y.score||0)-(x.score||0));const top=docs[0];
  return [
  {id:'pack',t:'Sobres',k:'TUS SOBRES',s:ngSeasonActive()?'Original · Navidad Gamer':'Colección original',img:'F_gatosamurai',rr:'full',go:'VER SOBRES',off:false},
+ {id:'tienda',t:'Tienda',k:'PLAYERAS',s:'Encuentra tu talla',img:'F_hyrule',rr:'full',go:'VER PLAYERAS'},
  {id:'event',t:'Evento',k:'EVENTO DE TEMPORADA',s:'1–31 dic · 25 cartas',img:'F_hyrule',rr:'full',go:'VER EVENTO'},
  {id:'album',t:'Álbum',k:'TU COLECCIÓN',s:albumUniqueTotal()+' cartas obtenidas',img:'F_hyrule',rr:'full',go:'VER'},
  {id:'torneo',t:'Reta',k:'HERE COMES A NEW CHALLENGER',s:'¿Con cuál farmeas más aura? Construye tu Top Insert.',img:'fatality',rr:'dorada',go:'RETAR'},
  {id:'tier',t:'Tier',k:u>=20?'TU RANKING':'BLOQUEADO',s:u>=20?'Ordena tus cartas':'Faltan '+(20-u)+' cartas',img:'nerv',rr:'holo',go:u>=20?'ORDENAR':'FALTAN '+(20-u),lock:u<20},
- {id:'scores',t:'Récords',k:'HIGH SCORES',s:top?'Top: '+(top.ini||'???')+' · '+top.score:'Tu identidad arcade y tus récords',img:'F_samus',rr:'full',go:'VER'}].filter(m=>m.id!=='event'||ngSeasonActive())};
+ {id:'scores',t:'Récords',k:'HIGH SCORES',s:top?'Top: '+(top.ini||'???')+' · '+top.score:'Tu identidad arcade y tus récords',img:'F_samus',rr:'full',go:'VER'}].filter(m=>m.id==='tienda'?tiendaOpen:m.id!=='event'||ngSeasonActive())};
+/* La tienda aparece en el menú solo cuando las ventas están abiertas en el servidor. */
+let tiendaOpen=false;
 function renderHome(){ngDailyPopup();const u=albumUniqueTotal(),N=NAV,M=MODES(),light=menuCompact.matches;
  $('hCount').textContent=u;
  $('homePlayerCards').textContent=u;
@@ -5842,4 +5846,18 @@ import('./content/cloud-sync.mjs?v=20261201-navidad1').then(({startCloudSync,sam
  cloudSync.check();
 })
 .catch(()=>{for(const id of ['cloudState','profileCloudStatus']){const e=$(id);if(e){e.dataset.sync='offline';e.textContent='NUBE NO DISPONIBLE · TU PROGRESO LOCAL SIGUE A SALVO'}}});
-</script><script type="module" src="content/auth-account.js?v=20261205avatars"></script><script type="module" src="content/avatar-profile.js?v=20261205avatars"></script></body></html>
+</script><script type="module" src="content/auth-account.js?v=20261205avatars"></script><script type="module" src="content/avatar-profile.js?v=20261205avatars"></script><style>
+#tiendaFrame{flex:1;width:100%;min-height:0;border:0;background:transparent;display:block}
+@media(min-width:1000px){.crt:has(#tienda.on){width:min(1160px,calc(100vw - 64px))}}
+#home #mTabs button{min-width:0}@media(max-width:379px){#home #mTabs:has(button:nth-child(7)){gap:0;padding-inline:4px}#home #mTabs:has(button:nth-child(7)) button{font-size:10.5px;padding-inline:2px}}
+</style>
+<script>
+/* Tienda: se carga al acercarse a ella y queda lista, para que entrar y salir no recargue el sitio. */
+(()=>{const f=document.getElementById('tiendaFrame'),view=document.getElementById('tienda');
+const load=()=>{if(!f.src)f.src=new URL('tienda/index.html',document.baseURI).href};
+new MutationObserver(()=>{if(!view.classList.contains('on'))return;load();try{f.contentWindow.tiendaVisible?.()}catch{}}).observe(view,{attributes:true,attributeFilter:['class']});
+document.getElementById('mTabs').addEventListener('click',()=>{if(MODES()[mi]?.id==='tienda')load()});
+fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_status',{method:'POST',headers:{apikey:'sb_publishable_PPGKmfFIRCeGddg91hX1QA__4TOC3HP','Content-Type':'application/json'},body:'{}',credentials:'omit'}).then(r=>r.ok?r.json():false).then(open=>{if(open!==true||tiendaOpen)return;tiendaOpen=true;if(mi>0)mi++;if(cur==='home')renderHome()}).catch(()=>{});
+})();
+</script>
+</body></html>
