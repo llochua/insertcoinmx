@@ -362,7 +362,7 @@ globalThis.ShopConfig=Object.freeze({mode:'remote',shippingEnabled:true,albumEna
    // Allow the already-opened recovery redirect only while Auth validates the session.
    const hash=new URLSearchParams(u.hash.slice(1)), token=hash.get('access_token');
    if(hash.get('type')==='recovery'&&token&&/^[\w.-]+$/.test(token))return {token};
-   throw error('El enlace no corresponde a la tienda LAB. Solicita uno nuevo.','RECOVERY_INVALID');
+   throw error('El enlace no corresponde al administrador de la tienda. Solicita uno nuevo.','RECOVERY_INVALID');
   };
   return {
    async request(){live();recoveryToken=null;await api('/auth/v1/recover',{email:target});live()},

@@ -107,8 +107,14 @@ globalThis.icmxBonusReveal=reveal;
 /* ===== Conexión con el álbum ===== */
 if(typeof finishDiscovery!=='function')return;
 let pending=null;
-async function check(){if(!tiendaOpen||!cloudSync?.myBonus)return null;const b=await cloudSync.myBonus();tiendaBonus=b;if(cur==='home')renderHome();return b&&seen()!==b.id?b:null}
-const stack0=buildStack;buildStack=function(){pending=null;const h=hand;if(!ngPack)check().then(b=>{if(hand===h)pending=b}).catch(()=>{});return stack0.apply(this,arguments)};
+let checkGeneration=0;
+async function check(){const gen=++checkGeneration,uid=cloudSync?.navidadIdentity?.();if(!tiendaOpen||!uid||!cloudSync?.myBonus){tiendaBonus=null;return null}const b=await cloudSync.myBonus();if(gen!==checkGeneration||uid!==cloudSync?.navidadIdentity?.())return null;const available=b&&!b.reserved&&Number(b.expiresAt)>Date.now()?b:null;tiendaBonus=available;if(cur==='home')renderHome();return available&&seen()!==available.id?available:null}
+window.addEventListener('focus',()=>check().catch(()=>{}));
+setInterval(()=>{if(!document.hidden&&cur==='home'&&tiendaOpen)check().catch(()=>{})},30000);
+window.addEventListener('storage',()=>{tiendaBonus=null;check().catch(()=>{})});
+const menuGo=go;go=function(id){if(id==='home')tiendaBonus=null;const result=menuGo.apply(this,arguments);if(id==='home')check().catch(()=>{});return result};
+
+const stack0=buildStack;buildStack=function(){pending=null;const h=hand;if(!ngPack)check().then(b=>{if(hand===h&&cur==='pack')pending=b}).catch(()=>{});return stack0.apply(this,arguments)};
 const finish0=finishDiscovery;finishDiscovery=function(){
  const b=pending;pending=null;if(!b||cur!=='pack')return finish0.apply(this,arguments);
  reveal(b,store=>{if(cur==='pack')finish0();if(store)go('tienda')});
