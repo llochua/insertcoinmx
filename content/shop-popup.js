@@ -1,12 +1,13 @@
-/* Aviso de la tienda: la carta que ya te salió, convertida en playera. Sale una sola vez por persona; ese día no sale el de Navidad.
-   Vista de prueba, sin contar visitas: ?preview=tienda  ·  ?preview=tienda&carta=polystation_r simula que tienes esa carta. */
+/* Tienda dentro del juego: la carta que te acaba de salir, convertida en playera.
+   · Aviso: una sola vez por persona, en el resumen del primer sobre con una carta cuya playera esté disponible.
+   · Álbum: botón «Ver playera» en la ficha de cada diseño disponible.
+   Vista de prueba, sin guardar nada: ?preview=tienda abre un sobre simulado; &carta=polystation_r elige la carta. */
 (()=>{
 const KEY='icmx-tienda-popup-v1',MASK='tienda/mockups/mascara-playera.webp';
-const RARITY={f:4,r:3,e:2,b:1},NEWCOMER=['hyrule','neo','polystation','gameover'];
-const params=new URLSearchParams(location.search),preview=params.get('preview')==='tienda',simulated=preview&&params.get('carta');
-const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}};
-const write=v=>{try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch{return false}};
-const due=()=>preview||!read().d;
+const RARITY={f:4,r:3,e:2,b:1};
+const params=new URLSearchParams(location.search),preview=params.get('preview')==='tienda';
+const seen=()=>{try{return !!localStorage.getItem(KEY)}catch{return true}};
+const mark=id=>{try{localStorage.setItem(KEY,JSON.stringify({d:today(),id}));return true}catch{return false}};
 const money=cents=>'$'+(cents/100).toLocaleString('es-MX',{maximumFractionDigits:2});
 
 const css=document.createElement('style');css.textContent=`
@@ -30,6 +31,10 @@ const css=document.createElement('style');css.textContent=`
 #shopPopup .sp-close{position:absolute;top:10px;right:10px;z-index:3;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:#120f1a;display:grid;place-items:center}
 #shopPopup button:focus-visible{outline:3px solid #120f1a;outline-offset:2px}
 #shopPopup .sp-go:focus-visible{outline-color:#fff;outline-offset:-6px}
+#fShop{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;margin:16px 0 0;padding:0 16px;box-sizing:border-box;border:1px solid #ffffff40;border-radius:12px;background:none;color:#fff;font:700 15px AV,Avenir,system-ui,sans-serif;cursor:pointer}
+#fShop[hidden]{display:none}
+#fShop span:last-child{color:#ffd400}
+#fShop:focus-visible{outline:2px solid #ffd400;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){
 #shopPopup[open] .sp-card{animation:spCard .45s cubic-bezier(.2,.8,.2,1) both}
 #shopPopup[open] .sp-shirt{animation:spShirt .7s .45s cubic-bezier(.2,.9,.25,1) both}
@@ -39,70 +44,70 @@ const css=document.createElement('style');css.textContent=`
 `;document.head.append(css);
 
 const box=document.createElement('dialog');box.id='shopPopup';box.setAttribute('aria-labelledby','shopPopupTitle');
-box.innerHTML='<div class="sp-body"><h2 id="shopPopupTitle" tabindex="-1" autofocus></h2><div class="sp-stage"><div class="sp-scene"><div class="sp-card"><div class="fx"><img alt=""><i class="foil"></i><i class="glare"></i></div></div><div class="sp-shirt"><img alt=""></div></div></div><p class="sp-info"><strong></strong><span></span></p><button type="button" class="sp-go">Ver playera</button><button type="button" class="sp-all">La tienda está abierta. Ver todas</button></div><button type="button" class="sp-close" aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m5 5 12 12M17 5 5 17"/></svg></button>';
+box.innerHTML='<div class="sp-body"><h2 id="shopPopupTitle" tabindex="-1" autofocus><span>Ya tienes la carta.</span><span>Te falta la playera.</span></h2><div class="sp-stage"><div class="sp-scene"><div class="sp-card"><div class="fx"><img alt=""><i class="foil"></i><i class="glare"></i></div></div><div class="sp-shirt"><img alt=""></div></div></div><p class="sp-info"><strong></strong><span></span></p><button type="button" class="sp-go">Ver playera</button><button type="button" class="sp-all">La tienda está abierta. Ver todas</button></div><button type="button" class="sp-close" aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m5 5 12 12M17 5 5 17"/></svg></button>';
 document.body.append(box);
 const el=q=>box.querySelector(q);
 let product=null,shownAt=0;
 const settling=()=>performance.now()-shownAt<1300; // mientras entra la playera, ningún toque lo cierra ni lo abre
 
-/* La carta más rara que ya tienes y cuya playera sigue disponible; si empatan, la de más piezas. */
-function choose(list){
- const pieces=p=>Object.values(p.stock||{}).reduce((n,x)=>n+x,0);
- const items=list.filter(p=>p.active&&p.mockup&&pieces(p)>0).map(p=>({p,design:designId(p.id)})).filter(x=>x.design);
- const has=k=>simulated?simulated===k:S.have[k]>0;
- const owned=items.flatMap(x=>Object.keys(RARITY).map(v=>({...x,v,card:CB[x.design+'_'+v]}))).filter(x=>x.card?.img&&has(x.card.k))
-  .sort((a,b)=>RARITY[b.v]-RARITY[a.v]||pieces(b.p)-pieces(a.p))[0];
- if(owned)return {...owned,owned:true};
- const pick=NEWCOMER.map(id=>items.find(x=>x.p.id===id)).find(Boolean)||items[0];
- return pick&&{...pick,card:CB[pick.design+'_b'],owned:false};
+/* Catálogo de la tienda, con cinco minutos de vigencia. */
+const pieces=p=>Object.values(p.stock||{}).reduce((n,x)=>n+x,0);
+let catalog=null,catalogAt=0;
+function available(){
+ if(catalog&&Date.now()-catalogAt<300000)return catalog;
+ catalogAt=Date.now();
+ const request=fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_catalog',{method:'POST',headers:{apikey:'sb_publishable_PPGKmfFIRCeGddg91hX1QA__4TOC3HP','Content-Type':'application/json'},body:'{}',credentials:'omit',signal:AbortSignal.timeout?.(8000)})
+  .then(r=>{if(!r.ok)throw Error('Catálogo HTTP '+r.status);return r.json()})
+  .then(list=>list.filter(p=>p.active&&pieces(p)>0&&designId(p.id)));
+ catalog=request;request.catch(()=>{if(catalog===request)catalog=null});
+ return request;
+}
+/* De las cartas de este sobre, la más rara con playera disponible y foto; si empatan, la de más piezas. */
+function choose(list,cards){
+ return cards.flatMap(card=>{const p=list.find(x=>x.mockup&&designId(x.id)===card.d);return p&&card.img?[{p,card}]:[]})
+  .sort((a,b)=>RARITY[b.card.v]-RARITY[a.card.v]||pieces(b.p)-pieces(a.p))[0];
 }
 const loaded=img=>img.decode?img.decode():Promise.resolve();
 async function fill(x){
  product=x.p;
- el('h2').innerHTML=x.owned?'<span>Ya tienes la carta.</span><span>Te falta la playera.</span>':'<span>Esta carta</span><span>también se usa.</span>';
  el('.sp-info strong').textContent=x.p.name;
  el('.sp-info span').innerHTML=money(x.p.effectivePrice)+' <small>+ envío</small>';
  const shirt=el('.sp-shirt img'),mask=new Image();shirt.alt='Playera '+x.p.name;shirt.src='tienda/'+x.p.mockup;mask.src=MASK;
  const fx=el('.fx');fx.className='fx idle r-'+x.card.r;el('.fx>img').alt='Carta '+x.p.name;
  await Promise.all([loaded(shirt),loaded(mask),mountFaceValue(fx,x.card)]);
 }
-const clear=()=>cur==='home'&&(preview||onStarted&&!ON_PREVIEW&&!needsEntryAccess())&&!$('title').classList.contains('on')&&!$('onb').classList.contains('on')&&$('entryAccount').hidden&&!($('icmxGuestGate')&&!$('icmxGuestGate').hidden)&&!document.querySelector('dialog[open]');
-
-let state='idle',since=0,timer=0; // idle → loading → ready → done
-const giveUp=()=>{state='done';if(cur==='home')ngDailyPopup()};
-async function prepare(){
- state='loading';
+/* El aviso espera a que el resumen del sobre se vea; si otra ventana lo ocupa, queda para el siguiente sobre. */
+const bonusSeen=()=>{try{return localStorage.getItem('icmx-bonus-seen')}catch{return null}};
+let lastBonus=bonusSeen();
+async function afterPack(){
+ const cards=hand,bonus=bonusSeen()!==lastBonus;lastBonus=bonusSeen();
+ if(bonus||ngPack||!tiendaOpen||(seen()&&!preview))return;
+ const still=()=>hand===cards&&cur==='pack'&&$('sum').classList.contains('on')&&!document.querySelector('dialog[open]')&&!$('uxOverlay').classList.contains('on')&&!document.hidden;
  try{
-  const r=await fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_catalog',{method:'POST',headers:{apikey:'sb_publishable_PPGKmfFIRCeGddg91hX1QA__4TOC3HP','Content-Type':'application/json'},body:'{}',credentials:'omit',signal:AbortSignal.timeout?.(8000)});
-  if(!r.ok)throw Error('Catálogo HTTP '+r.status);
-  const x=choose(await r.json());if(!x)throw Error('Sin playeras disponibles');
-  await Promise.all([fill(x),new Promise(ok=>setTimeout(ok,900))]); // deja ver el menú antes de aparecer
-  state='ready';show();
- }catch(e){console.warn('Aviso de tienda no disponible:',e);giveUp()}
+  const [list]=await Promise.all([available(),new Promise(ok=>setTimeout(ok,2500))]);
+  const x=choose(list,cards);if(!x||!still())return;
+  await fill(x);
+  if(!still()||!tiendaOpen||(!preview&&!mark(x.p.id)))return;
+  shownAt=performance.now();box.showModal();
+  try{ga('aviso_tienda',{diseno:x.card.d})}catch{}
+ }catch(e){console.warn('Aviso de tienda no disponible:',e)}
 }
-function show(){
- if(state!=='ready'||!clear())return;
- if(!tiendaOpen)return giveUp();
- if(!preview&&!write({d:today(),id:product.id}))return giveUp();
- state='done';shownAt=performance.now();box.showModal();
-}
-/* El menú pregunta aquí antes de mostrar Navidad: true = hoy le toca a la tienda. */
-function claim(){
- if(preview){tick();return true}
- if(read().d===today())return true;
- if(state==='done'||!due())return false;
- tick();return true;
-}
-function tick(){
- if(state==='ready')return show();
- if(state!=='idle'||timer||!clear())return;
- since=since||Date.now();
- const waited=Date.now()-since,restoring=globalThis.icmxAvatarAuthUser?.id&&!Object.keys(S.have).length;
- // Espera la confirmación de la tienda y, con cuenta, a que lleguen sus cartas.
- if(tiendaOpen&&(!restoring||waited>5000))return prepare();
- if(waited>6000)return giveUp();
- timer=setTimeout(()=>{timer=0;tick()},400);
-}
+document.addEventListener('icmx:avatar-reward-summary',afterPack);
+
+/* Ficha del álbum: entrada discreta y permanente a la playera de ese diseño. */
+const link=document.createElement('button');link.type='button';link.id='fShop';link.hidden=true;$('fVers').after(link);
+const drawFicha=renderFicha;
+renderFicha=function(){
+ const result=drawFicha.apply(this,arguments),id=fd,design=id&&ngDesign(id);
+ if(link.dataset.design!==id){link.hidden=true;link.dataset.design=id||''}
+ if(!design||design.ng||!tiendaOpen){link.hidden=true;return result}
+ available().then(list=>{
+  if(fd!==id)return;
+  const p=list.find(x=>designId(x.id)===design.id);link.hidden=!p;if(!p)return;
+  link.innerHTML='<span>Ver playera</span><span>'+money(p.effectivePrice)+'</span>';link.onclick=()=>{closeFicha();visit(p.id)};
+ }).catch(()=>{link.hidden=true});
+ return result;
+};
 function visit(id){
  box.close();mi=Math.max(0,MODES().findIndex(m=>m.id==='tienda'));go('tienda');if(!id)return;
  const frame=$('tiendaFrame'),open=()=>frame.contentWindow.abrirPlayera?.(id);
@@ -115,7 +120,11 @@ el('.sp-close').onclick=()=>box.close();
 // Solo se cierra con la X o con «atrás»; tocar fuera no lo quita.
 box.addEventListener('click',e=>{if(settling()){e.stopPropagation();e.preventDefault()}},true);
 box.addEventListener('cancel',e=>{if(settling())e.preventDefault()});
-window.ICMX_SHOP_POPUP={claim,close:()=>{if(box.open)box.close()}};
-if(cur==='home')ngDailyPopup();
-if(preview){document.addEventListener('icmx:tienda-abierta',tick);tick()}
+window.ICMX_SHOP_POPUP={close:()=>{if(box.open)box.close()}};
+if(preview){
+ // Sobre simulado: no consume sobres ni guarda cartas.
+ const first=CB[params.get('carta')]||CB.hyrule_f;
+ openPack=()=>{if(opening)return;hand=[CB.x_b,CB.kame_b,CB.mapa_e,CB.sonic_b,first].filter((c,i,all)=>c&&all.indexOf(c)===i);hand.forEach(c=>{c._new=true;c._prev=[];c._dnew=true;c._doneB=false});lastOpenedPack={kind:'test',number:0};opening=true;animateOpenedPack()};
+ go('pack');
+}
 })();
