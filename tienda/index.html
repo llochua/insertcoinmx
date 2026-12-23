@@ -849,7 +849,7 @@ const bonusUntil=()=>new Date(bonus.expiresAt).toLocaleDateString('es-MX',{day:'
 async function loadBonus(){
  const who=await ShopStore.ensureAlbumSession()?ShopStore.checkoutIdentityKey():'';
  try{bonus=who?(await ShopStore.myBonus()).bonus:null;bonusFor=who}catch{if(bonusFor!==who)bonus=null}
- const s=$('bonusStrip');s.hidden=!bonus;if(bonus)s.innerHTML='<b>'+bonus.pct+'%</b><span>'+(bonus.reserved?'Tu carta está apartada en un pedido pendiente.':'Tu carta vale para una playera. Vence el '+safe(bonusUntil())+'.')+'</span>';
+ const s=$('bonusStrip');s.hidden=!bonus;if(bonus)s.innerHTML='<img src="../content/bonus/'+bonus.pct+'-mini.webp" alt="" width="43" height="60"><span>'+(bonus.reserved?'Tu carta está apartada en un pedido pendiente.':'<strong>'+bonus.pct+'% en una playera</strong><br>Vence el '+safe(bonusUntil())+'.')+'</span>';
 }
 function renderPaymentSelection(fresh=false){
  if(!fresh)loadBonus().then(()=>{if(cartStep==='method'&&!placing&&$('cartDialog').open)renderPaymentSelection(true)});
