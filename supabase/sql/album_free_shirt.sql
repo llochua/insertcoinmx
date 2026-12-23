@@ -18,7 +18,7 @@ alter table private_sync.bonus_free_cards enable row level security;
 revoke all on private_sync.bonus_free_cards from public,anon,authenticated;
 
 create or replace function private_sync.bonus_free_on_pack() returns trigger language plpgsql security definer set search_path='' as $$
-declare c private_sync.bonus_config;
+declare c private_sync.bonus_config; f private_sync.bonus_free_cards; st text;
 begin
  begin
   select * into c from private_sync.bonus_config where singleton;
@@ -27,8 +27,17 @@ begin
   if not exists(select 1 from auth.users u where u.id=new.user_id and u.email_confirmed_at is not null and not coalesce(u.is_anonymous,false)) then return new;end if;
   if private_sync.bonus_designs(new.user_id)<c.free_min_designs then return new;end if;
   perform pg_advisory_xact_lock(hashtextextended('icmx-free-shirt',0));
-  -- Tope sobre TODAS las cartas emitidas: nunca se prometen más de free_cap playeras.
-  if (select count(*) from private_sync.bonus_free_cards)>=c.free_cap then return new;end if;
+  if exists(select 1 from private_sync.bonus_free_cards where user_id=new.user_id) then return new;end if;
+  -- Tope de playeras usadas o vigentes. Una carta vencida sin usar regresa a los sobres para otra persona (Jos, 23 dic).
+  if (select count(*) from private_sync.bonus_free_cards where ended_reason is distinct from 'expired')>=c.free_cap then
+   -- Cierra las vencidas de quien ya no volvió; solo si la tienda confirma que no se usó ni está apartada.
+   for f in select * from private_sync.bonus_free_cards where ended_at is null and expires_at<=now() order by expires_at for update loop
+    st:=private_sync.bonus_bridge_v25(f.id,f.user_id)->>'state';
+    if st in ('free','used') then update private_sync.bonus_free_cards set ended_at=now(),ended_reason=case st when 'used' then 'used' else 'expired' end where id=f.id;end if;
+    exit when st='free';
+   end loop;
+   if (select count(*) from private_sync.bonus_free_cards where ended_reason is distinct from 'expired')>=c.free_cap then return new;end if;
+  end if;
   insert into private_sync.bonus_free_cards(user_id,pack_id,expires_at) values(new.user_id,new.pack_id,now()+interval '30 days') on conflict(user_id) do nothing;
  exception when others then null; -- Un fallo aquí nunca debe impedir abrir un sobre.
  end;

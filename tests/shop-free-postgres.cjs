@@ -103,6 +103,17 @@ const read=p=>fs.readFileSync(path.join(base,p),'utf8');
   await assert.rejects(query("update shop_live.orders set subtotal=0,coupon_pct=20 where id=$1",[o3.id]),/orders_subtotal_check/);
   for(const r of ['anon','authenticated'])assert.equal(await one("select has_function_privilege($1,'public.icmx_live_shop_buyer_place_free(uuid,uuid,text,jsonb,integer,integer,jsonb,jsonb,uuid,bigint)','execute')",[r]),false);
   assert.equal(await one("select has_function_privilege('anon','public.icmx_my_free()','execute')"),false);
+  // Vencida sin usar: regresa para otra persona y nunca vuelve a quien la dejó ir.
+  const alive=async()=>Number(await one("select count(*) from private_sync.bonus_free_cards where ended_reason is distinct from 'expired'"));
+  assert.equal(await alive(),5);await pack(w[2]);assert.equal(await count(),6,'quien la dejó vencer no recibe otra');
+  const n1=await user();await pack(n1);assert.equal(await alive(),6);assert.equal((await free(n1)).pct,100);
+  await pack(await user());assert.equal(await alive(),6,'nunca más de seis');
+  // El dueño no volvió: vence y se libera al salir la siguiente. Con la tienda caída o apartada, no.
+  await query("update private_sync.bonus_free_cards set expires_at=now()-interval '1 second' where user_id=$1",[w[4]]);
+  await exec("update public.qa_http set mode='down'");await pack(await user());assert.equal(await count(),7);await exec("update public.qa_http set mode='ok'");
+  const n2=await user();await pack(n2);assert.equal(await alive(),6);assert.equal((await free(n2)).pct,100);
+  await query("update private_sync.bonus_free_cards set expires_at=now()-interval '1 second' where user_id=$1",[w[3]]);await pack(await user());assert.equal(await count(),8,'apartada en un pedido no se libera');
+  assert.equal(await one('select ended_reason from private_sync.bonus_free_cards where user_id=$1',[w[3]]),null);
   // Correos reales de esos pedidos: se generan y cuadran.
   const mails=await query("select event,audience,order_id from shop_live.mail_outbox");assert.ok(mails.length>0);
   const {render}=await import('../supabase/functions/shop-live-mail/template.mjs');
