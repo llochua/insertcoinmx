@@ -1,4 +1,4 @@
--- PROYECTO DE LA TIENDA. Descuento de una carta en UNA playera por pedido. Aditivo.
+-- PROYECTO DE LA TIENDA. Descuento de una carta en las playeras de UN pedido (no en el envío). Aditivo.
 begin;
 alter table shop_live.orders add column if not exists discount integer not null default 0 check(discount>=0), add column if not exists bonus_id uuid, add column if not exists coupon_pct integer check(coupon_pct in (20,30,40));
 -- Una carta solo puede estar en un pedido vivo. Si vence o se cancela, vuelve a quedar libre sola.
@@ -16,7 +16,7 @@ create or replace function shop_live.order_json(o shop_live.orders) returns json
  'createdAt',(extract(epoch from o.created_at)*1000)::bigint,'updatedAt',(extract(epoch from o.updated_at)*1000)::bigint,'expiresAt',(extract(epoch from o.expires_at)*1000)::bigint,
  'manualConfirmedAt',(extract(epoch from o.manual_confirmed_at)*1000)::bigint,'manualReference',o.manual_reference,'mpState',o.mp_state,'mpOrderId',o.mp_order_id,'trackingNumber',o.tracking_number,'trackingCarrier',o.tracking_carrier,'shippedAt',(extract(epoch from o.shipped_at)*1000)::bigint)
 $$;
--- Misma compra de siempre; el descuento se aplica en la misma transacción sobre la playera de mayor precio.
+-- Misma compra de siempre; el descuento se aplica en la misma transacción sobre el subtotal de playeras.
 create or replace function public.icmx_live_shop_buyer_place_bonus(p_user uuid,request_id uuid,p_method text,p_items jsonb,expected_subtotal integer,p_shipping_cost integer,p_shipping jsonb,p_delivery jsonb,p_bonus_id uuid,p_pct integer)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare o shop_live.orders; d integer;
@@ -29,7 +29,7 @@ begin
   return shop_live.order_json(o);
  end if;
  if o.status<>'pending' or o.mp_state is not null or o.updated_at<now() then raise exception 'Identificador ya utilizado';end if;
- select round(max((x->>'unitPrice')::integer)*p_pct/100.0)::integer into d from jsonb_array_elements(o.items) x;
+ d:=round(o.subtotal*p_pct/100.0)::integer;
  begin
   update shop_live.orders set bonus_id=p_bonus_id,coupon_pct=p_pct,discount=d,subtotal=subtotal-d where id=o.id returning * into o;
  exception when unique_violation then raise exception 'Tu carta ya está en uso en otro pedido.';end;
