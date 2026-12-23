@@ -31,7 +31,7 @@ const cloud=`export function sameProgress(){return true} export async function s
 async function open(identity,width){
  const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});contexts.push(context);
  await context.addInitScript(id=>{window.__qaIdentity=id;localStorage.setItem('icmx-guest-handle-v1','qa_guest');localStorage.setItem('icmx-album2',JSON.stringify({have:{abuket_b:2,abuket_e:1},ini:'TST',rate:{},seen:1,sv:2,mv:2}));},identity);
- await context.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:sdk}));
+ await context.route(/cdn\.jsdelivr\.net|\/assets\/vendor\/supabase-js/,r=>r.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:sdk}));
  await context.route('**/content/cloud-sync.mjs',r=>r.fulfill({status:200,contentType:'text/javascript',body:cloud}));
  await context.route(/https:\/\/.*supabase\.co\//,async r=>{
   const req=r.request(),path=new URL(req.url()).pathname;

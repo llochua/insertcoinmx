@@ -24,7 +24,7 @@ const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 try{
- await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());
+ await page.route(/cdn\.jsdelivr\.net|\/assets\/vendor\/supabase-js/,r=>r.abort());
  await page.route('**/rest/v1/rpc/icmx_popularity_history',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'null'}));
  await page.route('**/rest/v1/rpc/icmx_community_aggregates',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'[]'}));
  await page.addInitScript(()=>{
