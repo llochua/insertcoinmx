@@ -1,6 +1,6 @@
 /* Carta BONUS: sale como carta extra después de la quinta. La volteas tú; si hay más descuento, vuelve a girar. */
 (()=>{
-const SEEN='icmx-bonus-seen',seen=()=>{try{return localStorage.getItem(SEEN)}catch{return null}},mark=id=>{try{localStorage.setItem(SEEN,id)}catch{}};
+const SEEN='icmx-bonus-seen',seen=(k='')=>{try{return localStorage.getItem(SEEN+k)}catch{return null}},mark=(id,k='')=>{try{localStorage.setItem(SEEN+k,id)}catch{}};
 const base='content/bonus/',calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,quiet=()=>typeof soundMuted!=='undefined'&&soundMuted;
 const css=document.createElement('style');css.textContent=`
 @property --mx{syntax:'<percentage>';inherits:true;initial-value:50%}
@@ -47,9 +47,9 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 let busy=false;
 async function reveal(b,done){
  if(busy)return;busy=true;wake();
- const pct=Number(b.pct),steps=[20,30,40].filter(x=>x<=pct),until=new Date(b.expiresAt).toLocaleDateString('es-MX',{day:'numeric',month:'long'});
+ const pct=Number(b.pct),isFree=pct===100,steps=isFree?[100]:[20,30,40].filter(x=>x<=pct),until=new Date(b.expiresAt).toLocaleDateString('es-MX',{day:'numeric',month:'long'});
  const d=document.createElement('dialog');d.id='bx';d.setAttribute('aria-labelledby','bxSay');
- d.innerHTML='<div class="bx-body"><h2 class="bx-say off" id="bxSay" tabindex="-1" aria-live="polite">Hay una carta más</h2><button type="button" class="bx-card" aria-label="Voltear la carta"><i class="bx-halo"></i><span class="bx-pos" style="opacity:0"><span class="bx-tilt"><span class="bx-sheet"><img alt=""><i class="bx-foil"></i><i class="bx-sweep"></i></span></span></span></button><div class="bx-end"><p>Vale para un pedido hasta el '+until+'.<br>Se descuenta sola al pagar.</p><button type="button" id="bxGo">Elegir mis playeras</button><button type="button" id="bxKeep">Guardarla y seguir</button></div></div>';
+ d.innerHTML='<div class="bx-body"><h2 class="bx-say off" id="bxSay" tabindex="-1" aria-live="polite">Hay una carta más</h2><button type="button" class="bx-card" aria-label="Voltear la carta"><i class="bx-halo"></i><span class="bx-pos" style="opacity:0"><span class="bx-tilt"><span class="bx-sheet"><img alt=""><i class="bx-foil"></i><i class="bx-sweep"></i></span></span></span></button><div class="bx-end"><p>'+(isFree?'Elige la que quieras, en tu talla. Solo pagas el envío.<br>Vale hasta el '+until+'.':'Vale para un pedido hasta el '+until+'.<br>Se descuenta sola al pagar.')+'</p><button type="button" id="bxGo">'+(isFree?'Elegir mi playera':'Elegir mis playeras')+'</button><button type="button" id="bxKeep">Guardarla y seguir</button></div></div>';
  document.body.append(d);d.showModal();
  const $q=s=>d.querySelector(s),say=$q('.bx-say'),card=$q('.bx-card'),halo=$q('.bx-halo'),pos=$q('.bx-pos'),tilt=$q('.bx-tilt'),sheet=$q('.bx-sheet'),face=sheet.querySelector('img'),sweep=$q('.bx-sweep'),go=$q('#bxGo'),still=calm();
  let closed=false,won=false,ready=false,sayT=0,tipT=0;
@@ -72,10 +72,10 @@ async function reveal(b,done){
   for(let v=0;v<n;v++){const a=1-Math.pow(1-(v+.25)/n,1/3.2),z=1-Math.pow(1-(v+.75)/n,1/3.2);setTimeout(()=>sheet.style.transform='scaleX(-1)',ms*a);setTimeout(()=>sheet.style.transform='',ms*z)}
   pos.animate(k,{duration:ms,easing:'linear'});return wait(ms);
  }
- const ims=await Promise.all([image(base+'back.webp'),...steps.map(x=>image(base+x+'.webp?v=2'))]);if(closed)return;
- if(ims.some(i=>!i)){face.alt=pct+'% de descuento en tu pedido';pos.style.opacity=1;say.classList.remove('off');win();return}
+ const ims=await Promise.all([image(base+'back.webp'),...steps.map(x=>image(base+(x===100?'gratis':x)+'.webp?v=2'))]);if(closed)return;
+ if(ims.some(i=>!i)){face.alt=isFree?'Playera gratis':pct+'% de descuento en tu pedido';pos.style.opacity=1;say.classList.remove('off');win();return}
  face.src=ims[0].src;
- function win(){won=true;mark(b.id);d.classList.add('won');talk({20:'¡20% de descuento!',30:'¡Te salió el 30%!',40:'¡40%! El más alto'}[pct]);card.setAttribute('aria-label','Tu carta BONUS: '+pct+'% de descuento en tu pedido');try{ga('carta_descuento',{porcentaje:pct})}catch{}setTimeout(()=>{if(!closed)go.focus({preventScroll:true})},700)}
+ function win(){won=true;mark(b.id,isFree?'-free':'');d.classList.add('won');talk({20:'¡20% de descuento!',30:'¡Te salió el 30%!',40:'¡40%! El más alto',100:'¡Te ganaste una playera!'}[pct]);card.setAttribute('aria-label',isFree?'Tu carta Playera gratis':'Tu carta BONUS: '+pct+'% de descuento en tu pedido');try{ga('carta_descuento',{porcentaje:pct})}catch{}setTimeout(()=>{if(!closed)go.focus({preventScroll:true})},700)}
  /* 1. Cae una carta que no esperabas. */
  await wait(still?0:350);pos.style.opacity=1;
  if(!still)await pos.animate([{transform:'translateY(-95vh) rotate(-9deg)'},{transform:'translateY(0) rotate(0)',offset:.8,easing:'ease-out'},{transform:'translateY(-7px)',offset:.9},{transform:'none'}],{duration:640,easing:'cubic-bezier(.45,0,.75,.75)'}).finished.catch(()=>{});
@@ -87,7 +87,7 @@ async function reveal(b,done){
   for(let i=0;i<steps.length;i++){
    const pre=[420,850,1150][i],last=i===steps.length-1;
    if(i){await wait(620);if(closed)return;talk(i===1?'Espera…':'¡Todavía sube!')}
-   play('hit'+steps[i],i?.55:.5);
+   play('hit'+(isFree?40:steps[i]),i||isFree?.55:.5);
    if(i){ /* la luz la recorre cada vez más rápido y vuelve a girar */
     buzz([12,70,12,50,12]);lit(.75,1.15,pre);shine(pre*.55);setTimeout(()=>{if(!closed)shine(pre*.4)},pre*.5);
     pos.animate([{transform:'none'},{transform:'scale(.94)'}],{duration:pre-260,easing:'ease-in',fill:'none'});await wait(pre-260);if(closed)return;
@@ -108,7 +108,7 @@ globalThis.icmxBonusReveal=reveal;
 if(typeof finishDiscovery!=='function')return;
 let pending=null;
 let checkGeneration=0;
-async function check(){const gen=++checkGeneration,uid=cloudSync?.navidadIdentity?.();if(!tiendaOpen||!uid||!cloudSync?.myBonus){tiendaBonus=null;return null}const b=await cloudSync.myBonus();if(gen!==checkGeneration||uid!==cloudSync?.navidadIdentity?.())return null;const available=b&&!b.reserved&&Number(b.expiresAt)>Date.now()?b:null;tiendaBonus=available;if(cur==='home')renderHome();return available&&seen()!==available.id?available:null}
+async function check(){const gen=++checkGeneration,uid=cloudSync?.navidadIdentity?.();if(!tiendaOpen||!uid||!cloudSync?.myBonus){tiendaBonus=null;return null}const [b,f]=await Promise.all([cloudSync.myBonus(),cloudSync.myFree?.()??null]);if(gen!==checkGeneration||uid!==cloudSync?.navidadIdentity?.())return null;const available=b&&!b.reserved&&Number(b.expiresAt)>Date.now()?b:null;const gift=f&&!f.reserved&&Number(f.expiresAt)>Date.now()?f:null;tiendaBonus=gift||available;if(cur==='home')renderHome();if(gift&&seen('-free')!==gift.id)return gift;return available&&seen()!==available.id?available:null}
 window.addEventListener('focus',()=>check().catch(()=>{}));
 setInterval(()=>{if(!document.hidden&&cur==='home'&&tiendaOpen)check().catch(()=>{})},30000);
 window.addEventListener('storage',()=>{tiendaBonus=null;check().catch(()=>{})});
