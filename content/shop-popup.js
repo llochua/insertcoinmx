@@ -1,13 +1,12 @@
-/* Aviso de la tienda: la carta que ya te salió, convertida en playera. Sustituye ese día al aviso de Navidad.
+/* Aviso de la tienda: la carta que ya te salió, convertida en playera. Sale una sola vez por persona; ese día no sale el de Navidad.
    Vista de prueba, sin contar visitas: ?preview=tienda  ·  ?preview=tienda&carta=polystation_r simula que tienes esa carta. */
 (()=>{
-const KEY='icmx-tienda-popup-v1',SECOND='2027-01-01',MASK='tienda/mockups/mascara-playera.webp';
+const KEY='icmx-tienda-popup-v1',MASK='tienda/mockups/mascara-playera.webp';
 const RARITY={f:4,r:3,e:2,b:1},NEWCOMER=['hyrule','neo','polystation','gameover'];
 const params=new URLSearchParams(location.search),preview=params.get('preview')==='tienda',simulated=preview&&params.get('carta');
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}};
 const write=v=>{try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch{return false}};
-/* Primera vez en la próxima entrada; segunda y última desde el 1 de enero. */
-const due=()=>{if(preview)return true;const seen=read();return !seen.n||(seen.n===1&&today()>=SECOND&&seen.d<SECOND)};
+const due=()=>preview||!read().d;
 const money=cents=>'$'+(cents/100).toLocaleString('es-MX',{maximumFractionDigits:2});
 
 const css=document.createElement('style');css.textContent=`
@@ -48,11 +47,11 @@ const settling=()=>performance.now()-shownAt<1300; // mientras entra la playera,
 
 /* La carta más rara que ya tienes y cuya playera sigue disponible; si empatan, la de más piezas. */
 function choose(list){
- const pieces=p=>Object.values(p.stock||{}).reduce((n,x)=>n+x,0),last=read().id;
+ const pieces=p=>Object.values(p.stock||{}).reduce((n,x)=>n+x,0);
  const items=list.filter(p=>p.active&&p.mockup&&pieces(p)>0).map(p=>({p,design:designId(p.id)})).filter(x=>x.design);
  const has=k=>simulated?simulated===k:S.have[k]>0;
  const owned=items.flatMap(x=>Object.keys(RARITY).map(v=>({...x,v,card:CB[x.design+'_'+v]}))).filter(x=>x.card?.img&&has(x.card.k))
-  .sort((a,b)=>(a.p.id===last)-(b.p.id===last)||RARITY[b.v]-RARITY[a.v]||pieces(b.p)-pieces(a.p))[0];
+  .sort((a,b)=>RARITY[b.v]-RARITY[a.v]||pieces(b.p)-pieces(a.p))[0];
  if(owned)return {...owned,owned:true};
  const pick=NEWCOMER.map(id=>items.find(x=>x.p.id===id)).find(Boolean)||items[0];
  return pick&&{...pick,card:CB[pick.design+'_b'],owned:false};
@@ -84,7 +83,7 @@ async function prepare(){
 function show(){
  if(state!=='ready'||!clear())return;
  if(!tiendaOpen)return giveUp();
- if(!preview&&!write({n:(read().n||0)+1,d:today(),id:product.id}))return giveUp();
+ if(!preview&&!write({d:today(),id:product.id}))return giveUp();
  state='done';shownAt=performance.now();box.showModal();
 }
 /* El menú pregunta aquí antes de mostrar Navidad: true = hoy le toca a la tienda. */

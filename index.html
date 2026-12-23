@@ -5718,11 +5718,11 @@ function updatePackSelector(){
  $('packTrade').textContent='Canjear 15 repetidas'+(ngPack?' del evento':'');
 }
 function ngDailyPopup(){
- if(cur==='home'&&window.ICMX_SHOP_POPUP?.claim())return; // un solo aviso por día
+ if(cur==='home'&&window.ICMX_SHOP_POPUP?.claim())return; // nunca dos avisos el mismo día; cada uno sale una sola vez
  // Only announce a playable event after completing entry and obtaining server state.
  if(cur!=='home'||!onStarted||ON_PREVIEW||!ngSeasonActive()||ngRead().active!==true||needsEntryAccess())return;
  const p=$('ngPopup');if(!p||p.open||$('title')?.classList.contains('on')||$('onb')?.classList.contains('on')||!$('entryAccount').hidden||($('icmxGuestGate')&&!$('icmxGuestGate').hidden)||document.querySelector('dialog[open]'))return;
- const d=today();try{if(localStorage.getItem(NG_POP)===d)return;p.showModal();localStorage.setItem(NG_POP,d)}catch(_){}
+ const d=today();try{if(localStorage.getItem(NG_POP))return;p.showModal();localStorage.setItem(NG_POP,d)}catch(_){}
 }
 $('ngPopupClose').onclick=()=>$('ngPopup').close();$('ngPopupEnter').onclick=()=>{$('ngPopup').close();mi=1;go('event')};
 async function ngIssuePack(){
@@ -5884,5 +5884,5 @@ const refreshStoreGate=()=>fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/
 })();
 </script>
 <script src="content/bonus-card.js?v=20261222j" defer></script>
-<script src="content/shop-popup.js?v=20261223b" defer></script>
+<script src="content/shop-popup.js?v=20261223c" defer></script>
 </body></html>
