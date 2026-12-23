@@ -409,6 +409,8 @@ dialog::backdrop{background:#0a0932!important;backdrop-filter:none!important}dia
 #cartDialog .history-state.confirmed,#cartDialog .history-state.shipped{background:#173d2b;color:#9feaba}
 #cartDialog .history-row p{margin:0;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
 #cartDialog .history-row .btn{min-height:44px}
+.bonus-strip{display:flex;align-items:center;gap:12px;margin:10px 0 12px;padding:10px 14px;border-radius:12px;background:linear-gradient(112deg,#1d1b24 0 28%,#0d0c12 28% 61%,#24212d 61% 100%);border:1px solid #ffd40066;font-size:14px;line-height:1.35;color:#fff;flex:none}.bonus-strip[hidden]{display:none}.bonus-strip b{color:#ffd400;font-size:22px}
+.subtotal.is-cut strong,.subtotal.is-cut span{color:#ffd400}
 #myOrdersNav{height:44px;padding:0 14px;border-radius:22px;border:1px solid #ffffff3d;background:#ffffff12;color:#fff;font:600 14px Avenir,system-ui,sans-serif;white-space:nowrap;flex:none}
 @media(max-width:359px){.top{gap:7px;padding-inline:12px}#myOrdersNav{padding:0 10px;font-size:13px}.vt{font-size:19px}}
 html.solo{background:#08072b!important}
@@ -418,7 +420,7 @@ html.solo{background:#08072b!important}
 <main class="shell">
 <h2 class="ask">¿Cuál es tu talla?</h2><div class="mysize" id="mysize" role="group" aria-label="Talla"></div>
 <div class="tools" hidden><label class="search"><input id="search" type="search" aria-label="Buscar diseño"></label></div>
-<p class="results" id="results" aria-live="polite"></p><div id="scroller"><section class="grid" id="products" aria-label="Diseños disponibles"></section><div class="empty" id="empty" hidden>No encontramos diseños con esta búsqueda o talla.<br><button id="clearFilters" class="btn outline" style="margin-top:15px">Ver todos los diseños</button></div>
+<p class="bonus-strip" id="bonusStrip" hidden></p><p class="results" id="results" aria-live="polite"></p><div id="scroller"><section class="grid" id="products" aria-label="Diseños disponibles"></section><div class="empty" id="empty" hidden>No encontramos diseños con esta búsqueda o talla.<br><button id="clearFilters" class="btn outline" style="margin-top:15px">Ver todos los diseños</button></div>
 </div></main>
 <footer><div class="shell">Insert Coin MX</div></footer>
 <dialog id="detailDialog" aria-labelledby="detailTitle"><div class="d-top"><h2 id="detailTitle">Detalle de playera</h2><button class="close" data-close="detailDialog" aria-label="Cerrar detalle">✕</button></div><div id="detailBody" class="detail"></div><div class="mobile-detail-foot" id="mobileDetailFoot"></div></dialog>
@@ -625,6 +627,7 @@ globalThis.ShopConfig=Object.freeze({mode:'remote',shippingEnabled:true,albumEna
   signIn,signOut,beginRecovery,
   getCatalog:()=>rpc('catalog'),
   getAdmin:()=>rpc('admin',{},true),
+  myBonus:async()=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'bonus'},a.token,'POST',a.source)},
   myOrders:async()=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'orders'},a.token,'POST',a.source)},
   quoteShipping:async(x)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{...x,action:'quote'},a.token,'POST',a.source)},
   placeShipping:async(x)=>{const a=await checkoutAuth();const r=await api('/functions/v1/shop-live-shipping',{...x,action:'place'},a.token,'POST',a.source);channel?.postMessage('change');emit();return r},
@@ -840,7 +843,16 @@ async function renderCheckout(){
  renderPaymentSelection();
  }catch(e){if($('cartDialog').open)cartError(e.message||'No se pudo verificar la disponibilidad. Intenta nuevamente.')}finally{checkoutBusy=false;if(button?.isConnected)button.disabled=false}
 }
-function renderPaymentSelection(){
+let bonus=null,bonusFor='';
+const bonusCut=()=>bonus&&!bonus.reserved&&cartItems().length?Math.round(Math.max(...cartItems().map(x=>salePrice(x.p)))*bonus.pct/100):0;
+const bonusUntil=()=>new Date(bonus.expiresAt).toLocaleDateString('es-MX',{day:'numeric',month:'long'});
+async function loadBonus(){
+ const who=await ShopStore.ensureAlbumSession()?ShopStore.checkoutIdentityKey():'';
+ try{bonus=who?(await ShopStore.myBonus()).bonus:null;bonusFor=who}catch{if(bonusFor!==who)bonus=null}
+ const s=$('bonusStrip');s.hidden=!bonus;if(bonus)s.innerHTML='<b>'+bonus.pct+'%</b><span>'+(bonus.reserved?'Tu carta está apartada en un pedido pendiente.':'Tu carta vale para una playera. Vence el '+safe(bonusUntil())+'.')+'</span>';
+}
+function renderPaymentSelection(fresh=false){
+ if(!fresh)loadBonus().then(()=>{if(cartStep==='method'&&!placing&&$('cartDialog').open)renderPaymentSelection(true)});
  unmountCard();
  const items=cartItems();if(!items.length){renderCart();return}
  if(shippingEnabled&&(!chosenRate||!shippingTicket||quoteSignature!==signatureForQuote())){clearQuote();renderDelivery();return}
@@ -848,7 +860,7 @@ function renderPaymentSelection(){
  const summary='<div class="order-mini">'+photo(items[0].p,true)+'<div class="order-desc"><strong>'+safe(items[0].p.name)+(items.length>1?' y '+(items.length-1)+' más':'')+'</strong><small>'+count+' '+(count===1?'playera':'playeras')+' '+(items.length===1?'· Talla '+safe(items[0].size):'')+'</small></div></div>';
  const methods=[['card','Tarjeta de crédito o débito','Mercado Pago'],['transfer','Transferencia SPEI','BBVA · Confirmamos tu pago a mano'],['deposit','Depósito bancario','BBVA · Confirmamos tu pago a mano']];
  const body='<div class="flow-panel">'+summary+'<section class="checkout-section"><div class="section-title">Entrega</div><div class="shipping-row">'+iconSvg('<path d="M3 7h12v10H3zM15 10h3l3 4v3h-6"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>')+'<div><strong>'+ (chosenRate?safe(chosenRate.carrier)+' · '+safe(chosenRate.service):'Envío pendiente de cotizar') +'</strong><span>'+ (chosenRate?safe(deliveryData.postalCode)+' · '+money(chosenRate.cost)+' MXN':'Pendiente de cotizar.') +'</span></div></div></section><section class="checkout-section" aria-label="Método de pago"><h3 style="font-size:19px">Método de pago</h3>'+methods.map(([value,label,desc])=>'<label class="payment"><input type="radio" name="pay" value="'+value+'" '+(selectedPayment===value?'checked':'')+'><span class="pay-label">'+label+'<small>'+desc+'</small></span>'+iconSvg(payIcons[value])+'</label>').join('')+'</section></div>';
- cartScreen('method','Finalizar compra',body,amountSummary(subtotal(),'Subtotal de playeras')+(chosenRate?amountSummary(chosenRate.cost,'Envío')+amountSummary(subtotal()+chosenRate.cost,'Total'):'')+'<button class="btn wide" id="placeTestOrder">'+(selectedPayment==='card'?'Continuar al pago':'Ver datos de pago')+'</button>',true);
+ const cut=bonusCut();cartScreen('method','Finalizar compra',body,amountSummary(subtotal(),'Subtotal de playeras')+(cut?'<div class="subtotal is-cut"><span>Tu carta '+bonus.pct+'%, en una playera</span><strong>−'+money(cut)+' MXN</strong></div>':'')+(chosenRate?amountSummary(chosenRate.cost,'Envío')+amountSummary(subtotal()-cut+chosenRate.cost,'Total'):'')+'<button class="btn wide" id="placeTestOrder">'+(selectedPayment==='card'?'Continuar al pago':'Ver datos de pago')+'</button>',true);
 }
 function historyMarkup(orders){
  const states={pending:'Pendiente',confirmed:'Confirmado',shipped:'Enviado',cancelled:'Cancelado',expired:'Vencido'};
@@ -858,7 +870,7 @@ function historyMarkup(orders){
   const state=states[o.status]||'Por verificar',method=methods[o.method]||'Pago',ref=safe(String(o.id||'').slice(0,8).toUpperCase()),pending=o.status==='pending';
   const desc=pending?(o.method==='card'?(o.mpState?'Pago en revisión. No pagues de nuevo.':'Reserva activa, pago pendiente.'):'Esperando validación manual.'):(o.status==='expired'||o.status==='cancelled'?'No realices el pago de esta reserva.':'');
   const details=(Array.isArray(o.items)?o.items:[]).map(x=>safe(x.name||x.id)+' · '+safe(x.size)+' × '+safe(x.qty)).join('<br>');
-  return '<article class="history-row"><div class="history-heading"><strong>Pedido '+ref+'</strong><span class="history-state '+safe(o.status)+'">'+state+'</span></div><p>'+safe(new Date(o.createdAt).toLocaleDateString('es-MX'))+' · '+method+'</p><p>'+details+'</p><strong>'+money(o.total??o.subtotal)+' MXN</strong>'+(o.trackingCarrier?'<p>Paquetería: '+safe(o.trackingCarrier)+'</p>':'')+(o.trackingNumber?'<p>Rastreo: '+safe(o.trackingNumber)+'</p>':'')+(desc?'<p>'+desc+'</p>':'')+'</article>';
+  return '<article class="history-row"><div class="history-heading"><strong>Pedido '+ref+'</strong><span class="history-state '+safe(o.status)+'">'+state+'</span></div><p>'+safe(new Date(o.createdAt).toLocaleDateString('es-MX'))+' · '+method+'</p><p>'+details+'</p><strong>'+money(o.total??o.subtotal)+' MXN</strong>'+(o.discount?'<p>Usaste tu carta '+safe(o.couponPct)+'%: −'+money(o.discount)+'</p>':'')+(o.trackingCarrier?'<p>Paquetería: '+safe(o.trackingCarrier)+'</p>':'')+(o.trackingNumber?'<p>Rastreo: '+safe(o.trackingNumber)+'</p>':'')+(desc?'<p>'+desc+'</p>':'')+'</article>';
  }).join('');
 }
 async function renderMyOrders(){
@@ -898,7 +910,7 @@ function renderRecovery(){
  recoveryHandle=ShopRecovery.mount($('checkoutRecovery'),{email:lastLoginEmail,onDone:email=>{lastLoginEmail=email;renderCheckoutLogin('Contraseña actualizada. Inicia sesión para continuar.')}});
 }
 function resultMarkup(o,title,description,success=false){
- return '<div class="result-panel"><div class="result-icon '+(success?'success':'')+'">'+iconSvg(success?'<path d="m5 12 4 4L19 6"/>':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')+'</div><h3>'+safe(title)+'</h3><p>'+safe(description)+'</p><div class="order-reference"><div><span>Pedido</span><strong>'+safe(o.id.slice(0,8).toUpperCase())+'</strong></div><div><span>Subtotal</span><strong>'+money(o.subtotal)+' MXN</strong></div>'+(o.shippingCost?'<div><span>Envío</span><strong>'+money(o.shippingCost)+' MXN</strong></div><div><span>Total</span><strong>'+money(o.total)+' MXN</strong></div>':'')+''+(o.mpOrderId?'<div><span>Referencia</span><strong>'+safe(o.mpOrderId)+'</strong></div>':'')+'</div></div>';
+ return '<div class="result-panel"><div class="result-icon '+(success?'success':'')+'">'+iconSvg(success?'<path d="m5 12 4 4L19 6"/>':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')+'</div><h3>'+safe(title)+'</h3><p>'+safe(description)+'</p><div class="order-reference"><div><span>Pedido</span><strong>'+safe(o.id.slice(0,8).toUpperCase())+'</strong></div>'+(o.discount?'<div><span>Playeras</span><strong>'+money(o.subtotal+o.discount)+' MXN</strong></div><div><span>Tu carta '+safe(o.couponPct)+'%</span><strong>−'+money(o.discount)+' MXN</strong></div>':'<div><span>Subtotal</span><strong>'+money(o.subtotal)+' MXN</strong></div>')+(o.shippingCost?'<div><span>Envío</span><strong>'+money(o.shippingCost)+' MXN</strong></div><div><span>Total</span><strong>'+money(o.total)+' MXN</strong></div>':'')+''+(o.mpOrderId?'<div><span>Referencia</span><strong>'+safe(o.mpOrderId)+'</strong></div>':'')+'</div></div>';
 }
 let placing=false,requestId=null,requestSignature='',catalogRefreshId=0,catalogLoaded=false,cartInventoryNotice='',checkoutBusy=false;
 async function refreshCatalog(force=false){
@@ -932,12 +944,12 @@ async function placeTestOrder(){
   try{
   if(!await ShopStore.ensureAlbumSession()){renderCheckoutLogin();return} if(!ShopConfig.mpPublicKey||!await ShopStore.salesStatus().catch(()=>false)){renderCart();cartError('La tienda aún no está abierta.');return}
   if(shippingEnabled&&(!chosenRate||!shippingTicket||quoteSignature!==signatureForQuote())){renderDelivery();return}
-  const input={method,items:checkoutItems(),expectedSubtotal:subtotal(),...(shippingEnabled?{delivery:deliveryData,ticket:shippingTicket,rateId:chosenRate.rateId}:{})};
+  const cut=bonusCut(),input={method,items:checkoutItems(),expectedSubtotal:subtotal(),...(cut?{bonusId:bonus.id}:{}),...(shippingEnabled?{delivery:deliveryData,ticket:shippingTicket,rateId:chosenRate.rateId}:{})};
   const signature=JSON.stringify(input);
   if(signature!==requestSignature){requestSignature=signature;requestId=crypto.randomUUID()}
     btn.textContent='Guardando…';
     const o=await (shippingEnabled?ShopStore.placeShipping({...input,requestId}):ShopStore.place({...input,requestId}));
-    cart={};requestId=null;requestSignature='';clearQuote();deliveryData={};updateCart();await refreshCatalog(true).catch(()=>{});placing=false;
+    cart={};requestId=null;requestSignature='';clearQuote();deliveryData={};bonus=null;loadBonus();updateCart();await refreshCatalog(true).catch(()=>{});placing=false;
     if(method==='card'&&ShopStore.mode==='remote'&&ShopConfig.mpPublicKey){await renderCardPayment(o);return}
     if(method!=='card'){rememberManual(o.id);manualResult(o);return}
     cartScreen('result','Pedido creado',resultMarkup(o,'Pedido reservado','Las piezas se reservaron. Consulta el estado antes de intentar pagar.'),'<button class="btn wide" data-close="cartDialog">Seguir comprando</button>');
@@ -1109,7 +1121,8 @@ const host=parent!==window?parent:null;
 $('albumLink').addEventListener('click',()=>{if(host?.go){host.beep?.(440);host.go('home')}else location.href='../'});
 const hostSound=()=>host?.document.querySelector('#home [data-sound-toggle]');
 document.addEventListener('click',e=>{const l=e.target.closest('#albumLogin');if(l&&host?.go){e.preventDefault();$('cartDialog').close();host.go('profile')}});
-function tiendaVisible(){refreshCatalog().catch(()=>{});const b=hostSound();if(b){$('snd').innerHTML=b.innerHTML;$('snd').classList.toggle('off',b.classList.contains('is-muted'));$('snd').setAttribute('aria-label',b.getAttribute('aria-label'))}else $('snd').hidden=true}
+function tiendaVisible(){refreshCatalog().catch(()=>{});loadBonus();const b=hostSound();if(b){$('snd').innerHTML=b.innerHTML;$('snd').classList.toggle('off',b.classList.contains('is-muted'));$('snd').setAttribute('aria-label',b.getAttribute('aria-label'))}else $('snd').hidden=true}
 $('snd').addEventListener('click',()=>{hostSound()?.click();setTimeout(tiendaVisible)});tiendaVisible();
+if(location.hash==='#pedidos'){$('cartDialog').showModal();renderMyOrders()}
 </script>
 </body></html>

@@ -3738,14 +3738,14 @@ function menuArtLoad(img,m){
 const MODES=()=>{const u=uniq(),N=NAV,r=packReady(),f=freePacksLeft();const docs=(playerRanking?.state.boards?.pts||[]).slice().sort((x,y)=>(y.score||0)-(x.score||0));const top=docs[0];
  return [
  {id:'pack',t:'Sobres',k:'TUS SOBRES',s:ngSeasonActive()?'Original · Navidad Gamer':'Colección original',img:'F_gatosamurai',rr:'full',go:'VER SOBRES',off:false},
- {id:'tienda',t:'Tienda',k:'PLAYERAS',s:'Encuentra tu talla',img:'F_hyrule',rr:'full',go:'VER PLAYERAS'},
+ {id:'tienda',t:'Tienda',k:'PLAYERAS',s:tiendaBonus?'Tienes '+tiendaBonus.pct+'% en una playera':'Encuentra tu talla',img:'F_hyrule',rr:'full',go:'VER PLAYERAS'},
  {id:'event',t:'Evento',k:'EVENTO DE TEMPORADA',s:'1–31 dic · 25 cartas',img:'F_hyrule',rr:'full',go:'VER EVENTO'},
  {id:'album',t:'Álbum',k:'TU COLECCIÓN',s:albumUniqueTotal()+' cartas obtenidas',img:'F_hyrule',rr:'full',go:'VER'},
  {id:'torneo',t:'Reta',k:'HERE COMES A NEW CHALLENGER',s:'¿Con cuál farmeas más aura? Construye tu Top Insert.',img:'fatality',rr:'dorada',go:'RETAR'},
  {id:'tier',t:'Tier',k:u>=20?'TU RANKING':'BLOQUEADO',s:u>=20?'Ordena tus cartas':'Faltan '+(20-u)+' cartas',img:'nerv',rr:'holo',go:u>=20?'ORDENAR':'FALTAN '+(20-u),lock:u<20},
  {id:'scores',t:'Récords',k:'HIGH SCORES',s:top?'Top: '+(top.ini||'???')+' · '+top.score:'Tu identidad arcade y tus récords',img:'F_samus',rr:'full',go:'VER'}].filter(m=>m.id==='tienda'?tiendaOpen:m.id!=='event'||ngSeasonActive())};
 /* La tienda aparece en el menú solo cuando las ventas están abiertas en el servidor. */
-let tiendaOpen=false;
+let tiendaOpen=false,tiendaBonus=null;
 function renderHome(){ngDailyPopup();const u=albumUniqueTotal(),N=NAV,M=MODES(),light=menuCompact.matches;
  $('hCount').textContent=u;
  $('homePlayerCards').textContent=u;
@@ -5754,7 +5754,7 @@ claimPend();initSound();go('home');STORE.init();
 if(ON_PREVIEW){$('title').classList.remove('on');onMode='entry';onI=0;showOn()}
 /* Integración segura: nunca reemplaza un progreso distinto sin revisión.
    Los visitantes sin sesión continúan jugando y guardando localmente. */
-import('./content/cloud-sync.mjs?v=20261201-navidad1').then(({startCloudSync,sameProgress})=>startCloudSync({
+import('./content/cloud-sync.mjs?v=20261222-bonus1').then(({startCloudSync,sameProgress})=>startCloudSync({
  verifiedGuests:VERIFIED_GUEST_PLAY,
  guestSession:async auth=>{
   const {ensureVerifiedGuest}=await import('./content/verified-guest.mjs?v=20261121-beta2');
@@ -5857,7 +5857,8 @@ import('./content/cloud-sync.mjs?v=20261201-navidad1').then(({startCloudSync,sam
 const load=()=>{if(!f.src)f.src=new URL('tienda/index.html',document.baseURI).href};
 new MutationObserver(()=>{if(!view.classList.contains('on'))return;load();try{f.contentWindow.tiendaVisible?.()}catch{}}).observe(view,{attributes:true,attributeFilter:['class']});
 document.getElementById('mTabs').addEventListener('click',()=>{if(MODES()[mi]?.id==='tienda')load()});
-fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_status',{method:'POST',headers:{apikey:'sb_publishable_PPGKmfFIRCeGddg91hX1QA__4TOC3HP','Content-Type':'application/json'},body:'{}',credentials:'omit'}).then(r=>r.ok?r.json():false).then(open=>{if(open!==true||tiendaOpen)return;tiendaOpen=true;if(mi>0)mi++;if(cur==='home')renderHome()}).catch(()=>{});
+fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_status',{method:'POST',headers:{apikey:'sb_publishable_PPGKmfFIRCeGddg91hX1QA__4TOC3HP','Content-Type':'application/json'},body:'{}',credentials:'omit'}).then(r=>r.ok?r.json():false).then(open=>{if(open!==true||tiendaOpen)return;tiendaOpen=true;if(mi>0)mi++;if(cur==='home')renderHome();document.dispatchEvent(new Event('icmx:tienda-abierta'))}).catch(()=>{});
 })();
 </script>
+<script src="content/bonus-card.js?v=20261222" defer></script>
 </body></html>
