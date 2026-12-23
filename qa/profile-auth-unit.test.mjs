@@ -53,7 +53,7 @@ function harness({initialSession=null,callback=false,signUpError=null}={}){
   }},
   localStorage:{setItem(...args){calls.storageWrites.push(args)}}
  };
- const runnable=code.replace('await import(SDK_URL)','globalThis.__sdk');
+ const runnable=code.replace('await loadSdk()','globalThis.__sdk');
  assert.notEqual(runnable,code,'sdk mock injection must exist');
  vm.runInNewContext(runnable,ctx,{filename:'auth-account.js',timeout:2000});
  const flush=async()=>{for(let i=0;i<7;i++)await new Promise(resolve=>setImmediate(resolve))};
