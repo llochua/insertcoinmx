@@ -18,7 +18,7 @@ export function render(m){
  const list=(Array.isArray(o.items)?o.items:[]).map(x=>({name:String(x.name??x.id),size:String(x.size??''),qty:Number(x.qty),amount:Number(x.unitPrice)*Number(x.qty)}));
  if(!list.length||o.subtotal+o.shipping!==o.total||list.reduce((n,x)=>n+x.amount,0)-(o.discount||0)!==o.subtotal)throw Error('amount');
  const ops=m.audience==='operations',folio='#'+o.id.slice(0,8).toUpperCase(),title=c[0],lead=c[1](o);
- const sums=[...(o.discount?[['Descuento'+(o.couponPct?' '+o.couponPct+'%':''),-o.discount]]:[]),['Envío',o.shipping],['Total',o.total]];
+ const sums=[...(o.discount?[[o.couponPct===100?'Playera gratis':'Descuento'+(o.couponPct?' '+o.couponPct+'%':''),-o.discount]]:[]),['Envío',o.shipping],['Total',o.total]];
  const showMoney=!['expired','cancelled'].includes(m.event);
  const facts=[];
  if(o.tracking&&['shipped','tracking_updated'].includes(m.event))facts.push(['Paquetería',o.carrier],['Número de rastreo',o.tracking]);
