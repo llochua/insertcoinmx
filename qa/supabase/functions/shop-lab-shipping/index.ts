@@ -25,16 +25,16 @@ function streetOnly(street:string,number:string):string{
  const s=street.trim(),n=number.trim(),head=s.slice(0,s.length-n.length);
  if(!n||s.toLowerCase().slice(-n.length)!==n.toLowerCase()||!/[\s,#.]$/.test(head))return s;
  const rest=head.replace(/(?:[\s,#]|(?:^|[\s,#])(?:n[uú]mero|n[uú]m|no)\.?(?=[\s,#]|$))+$/i,'').trim();
- const generic=/^(?:calle|c\.?|avenida|av\.?|ave\.?|calzada|calz\.?|boulevard|bulevar|blvd\.?|privada|priv\.?|cerrada|cda\.?|andador|and\.?|circuito|eje|carretera|carr\.?|km\.?|kil[oó]metro|retorno|callej[oó]n|norte|sur|oriente|poniente|ote\.?|pte\.?|nte\.?)$/i;
- return !rest||rest.split(/\s+/).every((w:string)=>generic.test(w))?s:rest;
+ const generic=/^(?:calle|c\.?|avenida|av\.?|ave\.?|calzada|calz\.?|boulevard|bulevar|blvd\.?|privada|priv\.?|cerrada|cda\.?|andador|and\.?|circuito|eje|carretera|carr\.?|km\.?|kil[oó]metro|retorno|prolongaci[oó]n|prol\.?|diagonal|pasaje|paseo|callej[oó]n|norte|sur|oriente|poniente|ote\.?|pte\.?|nte\.?)$/i;
+ return !rest||rest.split(/\s+/).every((w:string)=>generic.test(w))?s:streetOnly(rest,n);
 }
 function delivery(x:any){
  const trim=(v:any)=>typeof v==='string'?v.trim():'';
- const d={...destination(x),name:trim(x.name),email:txt(x.email,254),phone:txt(x.phone,30),street:streetOnly(trim(x.street),trim(x.number)),number:trim(x.number),interior:trim(x.interior),reference:trim(x.reference)};
+ const d={...destination(x),name:trim(x.name),email:txt(x.email,254),phone:trim(x.phone).replace(/[^0-9]/g,'').replace(/^52(?=\d{10}$)/,''),street:x.streetNumberIsName==='1'||x.streetNumberIsName===true?trim(x.street):streetOnly(trim(x.street),trim(x.number)),streetNumberIsName:x.streetNumberIsName==='1'||x.streetNumberIsName===true,number:trim(x.number),interior:trim(x.interior),reference:trim(x.reference)};
  if(d.name.length<3||d.name.length>30)throw Error('Completa nombre de 3 a 30 caracteres.');
  if(!d.reference||d.reference.length>40)throw Error('Completa referencias de 1 a 40 caracteres.');
  if(!d.street||!d.number||[d.street,d.number,d.interior?'Int. '+d.interior:''].filter(Boolean).join(' ').length>45)throw Error('Completa calle y números: máximo 45 caracteres en total.');
- if(!/^\S+@\S+\.\S+$/.test(d.email)||!/^[-+()\d\s]{10,30}$/.test(d.phone))throw Error('Completa correo y teléfono de entrega.');
+ if(!/^\S+@\S+\.\S+$/.test(d.email)||!/^\d{10}$/.test(d.phone)||!/^[+()\d\s-]{10,30}$/.test(trim(x.phone)))throw Error('Completa correo y teléfono de entrega.');
  return d;
 }
 function cart(b:any){if(!Array.isArray(b.items)||b.items.length<1||b.items.length>116||!Number.isInteger(b.expectedSubtotal)||b.expectedSubtotal<100||b.expectedSubtotal>10000000)throw Error('Carrito inválido.');

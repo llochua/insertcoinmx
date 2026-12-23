@@ -13,13 +13,13 @@ function streetOnly(street:string,number:string):string{
  const s=street.trim(),n=number.trim(),head=s.slice(0,s.length-n.length);
  if(!n||s.toLowerCase().slice(-n.length)!==n.toLowerCase()||!/[\s,#.]$/.test(head))return s;
  const rest=head.replace(/(?:[\s,#]|(?:^|[\s,#])(?:n[uú]mero|n[uú]m|no)\.?(?=[\s,#]|$))+$/i,'').trim();
- const generic=/^(?:calle|c\.?|avenida|av\.?|ave\.?|calzada|calz\.?|boulevard|bulevar|blvd\.?|privada|priv\.?|cerrada|cda\.?|andador|and\.?|circuito|eje|carretera|carr\.?|km\.?|kil[oó]metro|retorno|callej[oó]n|norte|sur|oriente|poniente|ote\.?|pte\.?|nte\.?)$/i;
- return !rest||rest.split(/\s+/).every((w:string)=>generic.test(w))?s:rest;
+ const generic=/^(?:calle|c\.?|avenida|av\.?|ave\.?|calzada|calz\.?|boulevard|bulevar|blvd\.?|privada|priv\.?|cerrada|cda\.?|andador|and\.?|circuito|eje|carretera|carr\.?|km\.?|kil[oó]metro|retorno|prolongaci[oó]n|prol\.?|diagonal|pasaje|paseo|callej[oó]n|norte|sur|oriente|poniente|ote\.?|pte\.?|nte\.?)$/i;
+ return !rest||rest.split(/\s+/).every((w:string)=>generic.test(w))?s:streetOnly(rest,n);
 }
 function address(x:any,origin:boolean){
  const trim=(v:any)=>typeof v==='string'?v.trim():'';
- const name=trim(x?.name),email=text(x?.email,254),phone=text(x?.phone,30).replace(/[^0-9]/g,'').replace(/^52(?=\d{10}$)/,''),street1=origin?trim(x?.street):[streetOnly(trim(x?.street),trim(x?.number)),trim(x?.number),trim(x?.interior)?'Int. '+trim(x.interior):''].filter(Boolean).join(' '),reference=trim(x?.reference);
- if(name.length<3||name.length>30||!/^\S+@\S+\.\S+$/.test(email)||!/^\d{10}$/.test(phone)||!street1||street1.length>45||(!origin&&(!trim(x?.street)||!trim(x?.number)))||!reference||reference.length>(origin?30:40))throw Error(origin?'Completa los datos del remitente: nombre 3–30, domicilio máximo 45, referencia 1–30 y teléfono a 10 dígitos.':'Los datos del destinatario requieren revisión: nombre 3–30, domicilio máximo 45, referencia 1–40 y teléfono a 10 dígitos.');
+ const name=trim(x?.name),email=text(x?.email,254),phone=text(x?.phone,30).replace(/[^0-9]/g,'').replace(/^52(?=\d{10}$)/,''),street1=origin?trim(x?.street):[(x?.streetNumberIsName===true?trim(x?.street):streetOnly(trim(x?.street),trim(x?.number))),trim(x?.number),trim(x?.interior)?'Int. '+trim(x.interior):''].filter(Boolean).join(' '),reference=trim(x?.reference);
+ if(name.length<3||name.length>30||!/^\S+@\S+\.\S+$/.test(email)||!/^\d{10}$/.test(phone)||!/^[+()\d\s-]{10,30}$/.test(trim(x?.phone))||!street1||street1.length>45||(!origin&&(!trim(x?.street)||!trim(x?.number)))||!reference||reference.length>(origin?30:40))throw Error(origin?'Completa los datos del remitente: nombre 3–30, domicilio máximo 45, referencia 1–30 y teléfono a 10 dígitos.':'Los datos del destinatario requieren revisión: nombre 3–30, domicilio máximo 45, referencia 1–40 y teléfono a 10 dígitos.');
  return {name,company:origin?'Insert Coin MX':name,email,phone,street1,reference};
 }
 // Never persist raw provider messages, field values, request/response bodies, or tokens.
@@ -40,7 +40,9 @@ function rejection(status:number,body:any){
   }
   if(typeof v!=='string')return;
   const known=path.flatMap(x=>x.split(/[./\[\]]+/)).filter(x=>fields.includes(x));
-  const field=[...new Set(known)].join('.')||'unknown';
+  // Only allowlisted names may be inferred even when the provider embeds them in text.
+   const inferred=fields.filter(f=>new RegExp('(?:^|[^a-z_])'+f.replace('_','[ _]')+'(?:$|[^a-z_])','i').test(v));
+   const field=[...new Set(known.length?known:inferred)].join('.')||'unknown';
   const reason=/required|blank|missing|presence|obligatori|vac[ií]o|requerid/i.test(v)?'required':/too.short|minimum|min.length|muy corto|m[ií]nimo/i.test(v)?'too_short':/too.long|maximum|max.length|length|characters|caracteres|longitud/i.test(v)?'too_long':/format|invalid|inv[aá]lid/i.test(v)?'invalid':/expired|vencid|expirad/i.test(v)?'expired':/not.found|no encontr/i.test(v)?'not_found':/unsupported|not.allowed|no permit/i.test(v)?'not_allowed':'unknown';
   if(!entries.some(x=>x.field===field&&x.reason===reason))entries.push({field,reason});
  }

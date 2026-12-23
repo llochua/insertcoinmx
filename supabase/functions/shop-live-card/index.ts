@@ -43,7 +43,7 @@ Deno.serve(async(req:Request)=>{
   if(b?.action==='pay'&&source!=='album')return response({message:'Compra disponible solo con cuenta del álbum.'},403);
   if(!b||!uuid.test(b.orderId||'')||!['pay','status'].includes(b.action))return response({message:'Solicitud inválida'},400);
   let o:Obj;try{o=await rpc(uid,b.orderId,'status',null,null,source)}catch{return response({message:'Pedido de tarjeta de la tienda no disponible'},403)}
-  const publicOrder=(order:Obj)=>({id:order.id,status:order.status,mpState:order.mpState,mpOrderId:order.mpOrderId,subtotal:order.subtotal,shippingCost:order.shippingCost??0,total:order.total??order.subtotal});
+  const publicOrder=(order:Obj)=>({id:order.id,status:order.status,mpState:order.mpState,mpOrderId:order.mpOrderId,subtotal:order.subtotal,discount:order.discount??0,couponPct:order.couponPct??null,shippingCost:order.shippingCost??0,total:order.total??order.subtotal});
   if(o.status!=='pending')return response(publicOrder(o));
   if(b.action==='pay'&&!o.mpState){
    // Restrict LAB to card-only, single installment, test holder/card checks at SDK side.

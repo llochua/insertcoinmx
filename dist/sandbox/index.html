@@ -711,7 +711,10 @@ function showToast(s){clearTimeout(toastTimer);$('toast').textContent=s;$('toast
 function addCart(){if(!detail||!selected||qty>stockLeft(detail,selected))return;const key=detail.id+'|'+selected;cart[key]=(cart[key]||0)+qty;updateCart();$('detailDialog').close();showToast(detail.name+' agregada al carrito')}
 function emptyCart(){return '<div class="cart-empty"><svg class="ico" viewBox="0 0 24 24"><path d="M3 3h2l2.3 12h11.8L22 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/></svg><h3>Tu carrito está vacío</h3><p>Encuentra una playera que te guste.</p></div>'}
 let cartStep='cart', selectedPayment='card', lastLoginEmail='', loginBusy=false, resumePayment=false, resumeHistory=false, recoveryHandle=null;
-let orderHistory=[],historyGeneration=0;
+let orderHistory=[],historyGeneration=0,historyIdentity='',historyOffset=0;
+function invalidateHistory(){historyGeneration++;orderHistory=[];historyIdentity='';historyOffset=0;unmountCard();if($('cartDialog').open){$('cartBody').replaceChildren();$('cartFoot').replaceChildren();$('cartDialog').close();}}
+window.addEventListener('storage',()=>{if(historyIdentity&&historyIdentity!==ShopStore.checkoutIdentityKey())invalidateHistory()});
+window.addEventListener('focus',()=>{if(historyIdentity&&historyIdentity!==ShopStore.checkoutIdentityKey())invalidateHistory()});
 const payIcons={card:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h3"/>',transfer:'<path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/>',deposit:'<path d="m3 9 9-5 9 5M5 10v7m5-7v7m4-7v7m5-7v7M3 20h18"/>'};
 const iconSvg=p=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 function cartScreen(step,title,body,foot='',back=false){
@@ -745,9 +748,10 @@ const signatureForQuote=()=>JSON.stringify(quoteInput());
 function clearQuote(){shippingRates=[];shippingTicket=null;chosenRate=null;quoteSignature=''}
 function deliveryField(name,label,placeholder,options='',layout='',optional=false){return '<label class="field '+layout+'"><span class="field-label">'+label+(optional?' <span class="optional">(opcional)</span>':'')+'</span><input name="'+name+'" placeholder="'+safe(placeholder)+'" value="'+safe(deliveryData[name]||'')+'" '+options+'></label>'}
 function deliveryValidation(d){
- const n=String(d.name||'').trim(),r=String(d.reference||'').trim(),num=String(d.number||'').trim(),street=streetOnly(String(d.street||''),num),interior=String(d.interior||'').trim();
+ const n=String(d.name||'').trim(),r=String(d.reference||'').trim(),num=String(d.number||'').trim(),street=d.streetNumberIsName==='1'?String(d.street||'').trim():streetOnly(String(d.street||''),num),interior=String(d.interior||'').trim();
  if(n.length<3||n.length>30)return 'Nombre: escribe de 3 a 30 caracteres.';
  if(!r||r.length>40)return 'Referencias: escribe de 1 a 40 caracteres.';
+ const rawPhone=String(d.phone||'').trim();if(!/^[+()\d\s-]{10,30}$/.test(rawPhone)||!/^\d{10}$/.test(rawPhone.replace(/[^0-9]/g,'').replace(/^52(?=\d{10}$)/,'')))return 'Teléfono: escribe 10 dígitos válidos.';
  if(!street||!num||[street,num,interior?'Int. '+interior:''].filter(Boolean).join(' ').length>45)return 'Calle, número exterior e interior: máximo 45 caracteres en total.';
  return '';
 }
@@ -756,8 +760,8 @@ function streetOnly(street,number){
  const s=street.trim(),n=number.trim(),head=s.slice(0,s.length-n.length);
  if(!n||s.toLowerCase().slice(-n.length)!==n.toLowerCase()||!/[\s,#.]$/.test(head))return s;
  const rest=head.replace(/(?:[\s,#]|(?:^|[\s,#])(?:n[uú]mero|n[uú]m|no)\.?(?=[\s,#]|$))+$/i,'').trim();
- const generic=/^(?:calle|c\.?|avenida|av\.?|ave\.?|calzada|calz\.?|boulevard|bulevar|blvd\.?|privada|priv\.?|cerrada|cda\.?|andador|and\.?|circuito|eje|carretera|carr\.?|km\.?|kil[oó]metro|retorno|callej[oó]n|norte|sur|oriente|poniente|ote\.?|pte\.?|nte\.?)$/i;
- return !rest||rest.split(/\s+/).every(w=>generic.test(w))?s:rest;
+ const generic=/^(?:calle|c\.?|avenida|av\.?|ave\.?|calzada|calz\.?|boulevard|bulevar|blvd\.?|privada|priv\.?|cerrada|cda\.?|andador|and\.?|circuito|eje|carretera|carr\.?|km\.?|kil[oó]metro|retorno|prolongaci[oó]n|prol\.?|diagonal|pasaje|paseo|callej[oó]n|norte|sur|oriente|poniente|ote\.?|pte\.?|nte\.?)$/i;
+ return !rest||rest.split(/\s+/).every(w=>generic.test(w))?s:streetOnly(rest,n);
 }
 function renderDelivery(){
  if(!cartItems().length){renderCart();return}
@@ -776,12 +780,15 @@ function renderDelivery(){
  deliveryField('street','Calle (sin número)','Ej. Avenida Carranza','autocomplete="address-line1" required maxlength="45"','full')+
  deliveryField('number','Núm. exterior','Ej. 123','required maxlength="30"')+
  deliveryField('interior','Núm. interior','Ej. 2B','maxlength="30"','',true)+
- deliveryField('reference','Referencias','Ej. Portón negro','required maxlength="40"','full')+
+ '<label class="field full" style="display:block" id="streetNameNumber" hidden><input type="checkbox" name="streetNumberIsName" value="1" style="width:auto;min-height:0" '+(deliveryData.streetNumberIsName==='1'?'checked':'')+'> El número final forma parte del nombre oficial de la calle</label>'+
+  deliveryField('reference','Referencias','Ej. Portón negro','required maxlength="40"','full')+
  '<p class="caption full">Calle y números: máximo 45 caracteres en total (incluidos espacios e interior).</p></div></fieldset><p id="deliveryStatus" class="form-message" role="status"></p></form></div>';
  cartScreen('delivery','Datos de entrega',body,'<button type="submit" form="deliveryForm" class="btn wide" id="quoteShipping">Cotizar envío</button>',true);
- $('deliveryForm').addEventListener('input',e=>{if(!quoteBusy&&e.target.name)deliveryData[e.target.name]=e.target.value});
+ function updateStreetNameChoice(){const f=$('deliveryForm'),box=f.elements.streetNumberIsName,street=f.elements.street.value.trim(),num=f.elements.number.value.trim();const eligible=!!num&&street.toLowerCase().endsWith(num.toLowerCase())&&streetOnly(street,num)!==street;$('streetNameNumber').hidden=!eligible;if(!eligible){box.checked=false;deliveryData.streetNumberIsName=''}}
+ updateStreetNameChoice();
+ $('deliveryForm').addEventListener('input',e=>{if(!quoteBusy&&e.target.name){deliveryData[e.target.name]=e.target.type==='checkbox'?(e.target.checked?e.target.value:''):e.target.value;updateStreetNameChoice()}});
  $('deliveryForm').addEventListener('submit',async e=>{
-  e.preventDefault();if(quoteBusy)return;const f=e.currentTarget,b=$('quoteShipping');deliveryData=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));deliveryData.street=streetOnly(deliveryData.street||'',deliveryData.number||'');clearQuote();const problem=deliveryValidation(deliveryData);if(problem){$('deliveryStatus').textContent=problem;return}const signature=signatureForQuote();
+  e.preventDefault();if(quoteBusy)return;const f=e.currentTarget,b=$('quoteShipping');deliveryData=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));if(deliveryData.streetNumberIsName!=='1')deliveryData.street=streetOnly(deliveryData.street||'',deliveryData.number||'');clearQuote();const problem=deliveryValidation(deliveryData);if(problem){$('deliveryStatus').textContent=problem;return}const signature=signatureForQuote();
   quoteBusy=true;f.querySelectorAll('input').forEach(el=>el.disabled=true);b.disabled=true;b.textContent='Cotizando…';$('deliveryStatus').textContent='Consultando paqueterías…';
   try{const q=await ShopStore.quoteShipping(quoteInput());if(cartStep!=='delivery'||signature!==signatureForQuote())return;if(!Array.isArray(q.rates)||!q.rates.length||!q.ticket)throw Error('No se encontraron tarifas.');shippingRates=q.rates;shippingTicket=q.ticket;quoteSignature=signature;renderRates()}
   catch(err){if(cartStep==='delivery')$('deliveryStatus').textContent=err.message||'No se pudo cotizar el envío.'}
@@ -829,15 +836,18 @@ function historyMarkup(orders){
 async function renderMyOrders(){
  if(!ShopStore.hasSession()&&!((ShopStore.albumOrigin||ShopStore.albumBuyer)&&await ShopStore.ensureAlbumSession())){resumeHistory=true;resumePayment=false;renderCheckoutLogin();return}
  resumeHistory=false;unmountCard();orderHistory=[];
+ const identity=ShopStore.checkoutIdentityKey();historyIdentity=identity;
  const gen=++historyGeneration;
  cartScreen('orders','Mis pedidos','<p class="loading-line" role="status">Consultando tus pedidos…</p>','',true);
  try{
   const rows=await ShopStore.myOrders();
   if(gen!==historyGeneration||cartStep!=='orders'||!$('cartDialog').open)return;
+  if(identity!==ShopStore.checkoutIdentityKey()){invalidateHistory();return;}
   if(!Array.isArray(rows))throw Error('No pudimos consultar tus pedidos.');
   orderHistory=rows;cartScreen('orders','Mis pedidos',historyMarkup(rows),'<button type="button" class="btn wide" id="myOrdersRefresh">Actualizar pedidos</button>',true);
  }catch(e){
   if(gen!==historyGeneration||cartStep!=='orders'||!$('cartDialog').open)return;
+  if(identity!==ShopStore.checkoutIdentityKey()){invalidateHistory();return;}
   if(e.code==='AUTH_REQUIRED'){resumeHistory=true;renderCheckoutLogin();return}
   cartScreen('orders','Mis pedidos','<p class="lead" role="alert">No pudimos consultar tus pedidos. Intenta nuevamente.</p>','<button type="button" class="btn wide" id="myOrdersRefresh">Reintentar</button>',true);
  }
@@ -951,7 +961,7 @@ const labPayerEmail='test_payer@example.com';
 try{const key=pendingKey();if(key&&ShopStore.hasSession())activeCardOrder=JSON.parse(sessionStorage.getItem(key)||'null')}catch{}
 function rememberCard(o){try{const key=pendingKey();if(!key)return;if(o)sessionStorage.setItem(key,JSON.stringify({id:o.id,method:o.method,status:o.status,subtotal:o.subtotal,shippingCost:o.shippingCost,total:o.total,mpState:o.mpState,mpOrderId:o.mpOrderId,expiresAt:o.expiresAt}));else sessionStorage.removeItem(key)}catch{}}
 function unmountCard(){cardGeneration++;if(cardController){try{cardController.unmount()}catch{}cardController=null}}
-$('cartDialog').addEventListener('close',()=>{unmountCard();recoveryHandle?.dispose();recoveryHandle=null;historyGeneration++;orderHistory=[];resumeHistory=false;if(cartStep==='login')$('checkoutLogin')?.reset()});
+$('cartDialog').addEventListener('close',()=>{unmountCard();recoveryHandle?.dispose();recoveryHandle=null;historyGeneration++;orderHistory=[];historyIdentity='';historyOffset=0;resumeHistory=false;if(cartStep==='login')$('checkoutLogin')?.reset()});
 $('cartDialog').addEventListener('cancel',e=>{if(cardBusy||placing||checkoutBusy||loginBusy||quoteBusy||recoveryHandle?.busy())e.preventDefault()});
 $('cartDialog').addEventListener('change',e=>{if(e.target.name==='shipRate'){chosenRate=shippingRates.find(r=>r.rateId===e.target.value)||null;renderRates();return}if(e.target.name==='pay'){selectedPayment=e.target.value;const b=$('placeTestOrder');if(b)b.textContent=selectedPayment==='card'?'Continuar al pago':'Crear pedido de prueba'}});
 function loadMP(){

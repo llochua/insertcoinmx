@@ -21,6 +21,7 @@ const input={items:[{id:'bustfiction',size:'S',qty:2}],expectedSubtotal:59800,de
 const send=(x,auth='album-token',source='album')=>handler(new Request('https://example.test',{method:'POST',headers:{Authorization:'Bearer '+auth,'x-icmx-identity':source},body:JSON.stringify(x)}));
 (async()=>{
  assert.equal((await send({...input,action:'quote'},'other')).status,401);assert.equal((await send({...input,action:'quote'},'owner','lab')).status,403);open=false;assert.equal((await send({...input,action:'quote'})).status,403);open=true;
+ for(const phone of ['----------','123456789','12345678901','abc5555555555'])assert.equal((await send({...input,delivery:{...input.delivery,phone},action:'quote'})).status,400);
  const quote=await (await send({...input,action:'quote'})).json();assert.equal(quote.rates.length,1);assert.equal(quote.rates[0].cost,16588);assert.ok(quote.ticket);
  assert.equal(providerBody.quotation.address_from.postal_code,'78000');assert.equal(providerBody.quotation.parcels[0].weight,1);assert.equal(providerBody.quotation.parcels[0].length,28);assert.equal(providerBody.quotation.parcels[0].width,21.5);assert.equal(providerBody.quotation.parcels[0].height,2);assert.equal(providerBody.quotation.parcels[0].declared_amount,598);
  const req={...input,action:'place',ticket:quote.ticket,requestId:orderId,rateId:rid,method:'card',shippingCost:1};

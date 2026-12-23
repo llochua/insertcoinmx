@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),{stripTypeScriptTypes}=require('node:module');
-const src=fs.readFileSync(require('node:path').join(__dirname,'../supabase/functions/shop-lab-shipping/index.ts'),'utf8');
+const src=fs.readFileSync(require('node:path').join(__dirname,'../qa/supabase/functions/shop-lab-shipping/index.ts'),'utf8');
 const uid='11111111-1111-4111-8111-111111111111',qid='22222222-2222-4222-8222-222222222222',rid='33333333-3333-4333-8333-333333333333',orderId='44444444-4444-4444-8444-444444444444';
 let handler,placed,providerBody,providerCount=0,operator=true,albumGuest=false,albumLimited=false;
 const json=(x,s=200)=>new Response(JSON.stringify(x),{status:s});
@@ -13,10 +13,11 @@ const fetchMock=async(url,opt)=>{
  throw Error('unexpected URL');
 };
 vm.runInNewContext(stripTypeScriptTypes(src),{Deno:{env:{get:k=>({SUPABASE_URL:'https://ncsloozpsjhflujpwqoi.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'service',SKYDROPX_CLIENT_ID:'test-id',SKYDROPX_CLIENT_SECRET:'test-secret'})[k]},serve:f=>handler=f},fetch:fetchMock,Response,Request,AbortSignal,URLSearchParams,crypto,TextEncoder,TextDecoder,Date,JSON,Math,RegExp,Error,Number,Array,Map,btoa,atob,Uint8Array,setTimeout,encodeURIComponent});
-const input={items:[{id:'bustfiction',size:'S',qty:2}],expectedSubtotal:59800,delivery:{name:'QA sintético',email:'qa@example.test',phone:'5555555555',postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro',street:'Prueba',number:'1'}};
+const input={items:[{id:'bustfiction',size:'S',qty:2}],expectedSubtotal:59800,delivery:{name:'QA sintético',email:'qa@example.test',phone:'5555555555',postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro',street:'Prueba',number:'1',reference:'Portón QA'}};
 const send=(x,auth='owner',source='lab')=>handler(new Request('https://example.test',{method:'POST',headers:{Authorization:'Bearer '+auth,'x-icmx-identity':source},body:JSON.stringify(x)}));
 (async()=>{
  assert.equal((await send({...input,action:'quote'},'other')).status,401);operator=false;assert.equal((await send({...input,action:'quote'})).status,403);operator=true;
+ for(const phone of ['----------','123456789','12345678901','abc5555555555'])assert.equal((await send({...input,delivery:{...input.delivery,phone},action:'quote'})).status,400);
  const quote=await (await send({...input,action:'quote'})).json();assert.equal(quote.rates.length,1);assert.equal(quote.rates[0].cost,16588);assert.ok(quote.ticket);
  assert.equal(providerBody.quotation.address_from.postal_code,'78000');assert.equal(providerBody.quotation.parcels[0].weight,.6);assert.equal(providerBody.quotation.parcels[0].declared_amount,598);
  const req={...input,action:'place',ticket:quote.ticket,requestId:orderId,rateId:rid,method:'card',shippingCost:1};

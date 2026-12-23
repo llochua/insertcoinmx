@@ -1,7 +1,7 @@
 // Envía los correos pendientes de la tienda. Cualquiera puede despertarla: solo vacía la cola, no recibe ni devuelve datos.
 import {render} from './template.mjs';
 const base=Deno.env.get('SUPABASE_URL')||'',service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
-const key=Deno.env.get('SHOP_RESEND_API_KEY')||Deno.env.get('SHOP_LAB_RESEND_API_KEY')||'';
+const key=Deno.env.get('SHOP_RESEND_API_KEY')||'';
 const out=(d:unknown,status=200)=>new Response(JSON.stringify(d),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 const address=/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 async function rpc(name:string,body:unknown){
@@ -21,7 +21,7 @@ Deno.serve(async(req:Request)=>{
     const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'icmx-live-'+m.id},body:JSON.stringify({from:'Insert Coin MX <'+m.from+'>',to:[m.to],...(address.test(m.cc||'')?{cc:[m.cc]}:{}),reply_to:m.replyTo,...x}),redirect:'error',signal:AbortSignal.timeout(15000)});
     const d=await r.json().catch(()=>null);
     if(r.ok&&typeof d?.id==='string')provider=d.id;else{error='http_'+r.status;permanent=r.status===422}
-   }catch(e){error=e instanceof Error?e.message:'error';permanent=['address','event','amount'].includes(error)}
+   }catch(e){const code=e instanceof Error?e.message:'';error=['address','event','amount'].includes(code)?code:'transport_or_render_error';permanent=['address','event','amount'].includes(error)}
    if(provider)sent++;else failed++;
    await rpc('icmx_live_mail_finish',{p_id:m.id,p_provider_id:provider,p_error:provider?null:error,p_permanent:permanent});
    await new Promise(r=>setTimeout(r,550));

@@ -25,16 +25,16 @@ function streetOnly(street:string,number:string):string{
  const s=street.trim(),n=number.trim(),head=s.slice(0,s.length-n.length);
  if(!n||s.toLowerCase().slice(-n.length)!==n.toLowerCase()||!/[\s,#.]$/.test(head))return s;
  const rest=head.replace(/(?:[\s,#]|(?:^|[\s,#])(?:n[uú]mero|n[uú]m|no)\.?(?=[\s,#]|$))+$/i,'').trim();
- const generic=/^(?:calle|c\.?|avenida|av\.?|ave\.?|calzada|calz\.?|boulevard|bulevar|blvd\.?|privada|priv\.?|cerrada|cda\.?|andador|and\.?|circuito|eje|carretera|carr\.?|km\.?|kil[oó]metro|retorno|callej[oó]n|norte|sur|oriente|poniente|ote\.?|pte\.?|nte\.?)$/i;
- return !rest||rest.split(/\s+/).every((w:string)=>generic.test(w))?s:rest;
+ const generic=/^(?:calle|c\.?|avenida|av\.?|ave\.?|calzada|calz\.?|boulevard|bulevar|blvd\.?|privada|priv\.?|cerrada|cda\.?|andador|and\.?|circuito|eje|carretera|carr\.?|km\.?|kil[oó]metro|retorno|prolongaci[oó]n|prol\.?|diagonal|pasaje|paseo|callej[oó]n|norte|sur|oriente|poniente|ote\.?|pte\.?|nte\.?)$/i;
+ return !rest||rest.split(/\s+/).every((w:string)=>generic.test(w))?s:streetOnly(rest,n);
 }
 function delivery(x:any){
  const trim=(v:any)=>typeof v==='string'?v.trim():'';
- const d={...destination(x),name:trim(x.name),email:txt(x.email,254),phone:txt(x.phone,30),street:streetOnly(trim(x.street),trim(x.number)),number:trim(x.number),interior:trim(x.interior),reference:trim(x.reference)};
+ const d={...destination(x),name:trim(x.name),email:txt(x.email,254),phone:trim(x.phone).replace(/[^0-9]/g,'').replace(/^52(?=\d{10}$)/,''),street:x.streetNumberIsName==='1'||x.streetNumberIsName===true?trim(x.street):streetOnly(trim(x.street),trim(x.number)),streetNumberIsName:x.streetNumberIsName==='1'||x.streetNumberIsName===true,number:trim(x.number),interior:trim(x.interior),reference:trim(x.reference)};
  if(d.name.length<3||d.name.length>30)throw Error('Completa nombre de 3 a 30 caracteres.');
  if(!d.reference||d.reference.length>40)throw Error('Completa referencias de 1 a 40 caracteres.');
  if(!d.street||!d.number||[d.street,d.number,d.interior?'Int. '+d.interior:''].filter(Boolean).join(' ').length>45)throw Error('Completa calle y números: máximo 45 caracteres en total.');
- if(!/^\S+@\S+\.\S+$/.test(d.email)||!/^[-+()\d\s]{10,30}$/.test(d.phone))throw Error('Completa correo y teléfono de entrega.');
+ if(!/^\S+@\S+\.\S+$/.test(d.email)||!/^\d{10}$/.test(d.phone)||!/^[+()\d\s-]{10,30}$/.test(trim(x.phone)))throw Error('Completa correo y teléfono de entrega.');
  return d;
 }
 function cart(b:any){if(!Array.isArray(b.items)||b.items.length<1||b.items.length>116||!Number.isInteger(b.expectedSubtotal)||b.expectedSubtotal<100||b.expectedSubtotal>10000000)throw Error('Carrito inválido.');
@@ -60,7 +60,7 @@ Deno.serve(async(req:Request)=>{
  // Read-only history is independent of the sales gate. A verified Album account can only read its own orders.
  if(b.action==='orders'){
   if(source!=='album')return response({message:'Inicia sesión en el álbum.'},403);
-  const result=await json(base+'/rest/v1/rpc/icmx_live_shop_my_orders',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});
+  const result=await json(base+'/rest/v1/rpc/icmx_live_shop_my_orders_v25',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_offset:Number.isInteger(b.offset)&&b.offset>=0&&b.offset<=10000?b.offset:0})});
   if(!result.ok||!Array.isArray(result.d))return response({message:'No pudimos consultar tus pedidos. Intenta nuevamente.'},503);
   return response(result.d);
  }
@@ -68,9 +68,22 @@ Deno.serve(async(req:Request)=>{
   if(source!=='album')return response({bonus:null});
   const bonus=await albumBonus(auth);if(!bonus)return response({bonus:null});
   const st=await json(base+'/rest/v1/rpc/icmx_live_bonus_state',{method:'POST',headers:spHeaders,body:JSON.stringify({p_id:bonus.id})});
-  if(!st.ok||st.d==='used')return response({bonus:null});
+  if(!st.ok||!['free','reserved'].includes(st.d))return response({bonus:null});
   return response({bonus:{...bonus,reserved:st.d==='reserved'}});
  }
+ if(b.action==='cancel_card'){
+  if(source!=='album')return response({message:'Inicia sesión en el álbum.'},403);
+ if(!uuid.test(b.orderId||''))return response({message:'Pedido inválido.'},400);
+ const result=await json(base+'/rest/v1/rpc/icmx_live_shop_cancel_unpaid_card',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.orderId})});
+ return result.ok?response(result.d):response({message:'No se pudo cancelar: consulta primero el estado del pago.'},409);
+ }
+ if(b.action==='manual_status'){
+  if(source!=='album')return response({message:'Inicia sesión en el álbum.'},403);
+ if(!uuid.test(b.orderId||''))return response({message:'Pedido inválido.'},400);
+ const result=await json(base+'/rest/v1/rpc/icmx_live_shop_manual_status',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.orderId})});
+ return result.ok?response(result.d):response({message:'No se pudo consultar el pedido.'},404);
+ }
+
  const gate=await json(base+'/rest/v1/rpc/icmx_live_shop_status',{method:'POST',headers:spHeaders,body:'{}'});
  const preview=b.action==='quote_check'&&source==='lab';
  if((b.action==='readiness'||preview)&&source==='lab'){
@@ -90,16 +103,6 @@ Deno.serve(async(req:Request)=>{
  if(!access.ok||access.d!==true)return response({message:'La tienda aún no está abierta.'},403);
  }
 
- if(b.action==='cancel_card'){
- if(!uuid.test(b.orderId||''))return response({message:'Pedido inválido.'},400);
- const result=await json(base+'/rest/v1/rpc/icmx_live_shop_cancel_unpaid_card',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.orderId})});
- return result.ok?response(result.d):response({message:'No se pudo cancelar: consulta primero el estado del pago.'},409);
- }
- if(b.action==='manual_status'){
- if(!uuid.test(b.orderId||''))return response({message:'Pedido inválido.'},400);
- const result=await json(base+'/rest/v1/rpc/icmx_live_shop_manual_status',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.orderId})});
- return result.ok?response(result.d):response({message:'No se pudo consultar el pedido.'},404);
- }
  const c=preview?{count:1,subtotal:29900,items:[]}:cart(b),d=preview?{postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro'}:delivery(b.delivery);
  if(!preview&&gate.d!==true&&c.count!==1)return response({message:'La validación privada permite una sola playera.'},400);
  if(b.action==='quote'||preview){
@@ -121,8 +124,8 @@ Deno.serve(async(req:Request)=>{
  const r=q.rates.find((x:any)=>x.rateId===b.rateId);if(!r)return response({message:'Tarifa inválida.'},400);
  let bonus:any=null;
  if(b.bonusId!==undefined&&b.bonusId!==null){bonus=source==='album'?await albumBonus(auth):null;if(!bonus||bonus.id!==b.bonusId)return response({message:'Tu carta de descuento ya no está vigente. Revisa tu total.'},409)}
- const order=await json(base+'/rest/v1/rpc/'+(bonus?'icmx_live_shop_buyer_place_bonus':source==='album'?'icmx_live_shop_buyer_place':'icmx_live_shop_place_shipping'),{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,...(source==='album'?{request_id:b.requestId,p_method:b.method,p_items:c.items,expected_subtotal:c.subtotal}:{p_id:b.requestId,p_method:b.method,p_items:c.items,p_subtotal:c.subtotal}),p_shipping_cost:r.cost,p_shipping:{quoteId:q.quoteId,rateId:r.rateId,carrier:r.carrier,service:r.service,days:r.days},p_delivery:d,...(bonus?{p_bonus_id:bonus.id,p_pct:bonus.pct}:{})})});
- if(!order.ok){const reason=String(order.d?.message||'');const messages=['Ya existe una compra de validación. Consulta ese pedido.','La tienda aún no está abierta.','Tienes pedidos pendientes. Consulta su estado antes de crear otro.','El precio cambió: revisa tu carrito','Inventario cambió: revisa tu carrito','La validación privada permite una sola playera.','Tu carta ya está en uso en otro pedido.'];return response({message:messages.includes(reason)?reason:'No se pudo reservar el pedido. Revisa el inventario y vuelve a intentar.'},409)}
+ const order=await json(base+'/rest/v1/rpc/'+(bonus?'icmx_live_shop_buyer_place_bonus_v25':source==='album'?'icmx_live_shop_buyer_place':'icmx_live_shop_place_shipping'),{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,...(source==='album'?{request_id:b.requestId,p_method:b.method,p_items:c.items,expected_subtotal:c.subtotal}:{p_id:b.requestId,p_method:b.method,p_items:c.items,p_subtotal:c.subtotal}),p_shipping_cost:r.cost,p_shipping:{quoteId:q.quoteId,rateId:r.rateId,carrier:r.carrier,service:r.service,days:r.days},p_delivery:d,...(bonus?{p_bonus_id:bonus.id,p_pct:bonus.pct,p_expires_at_ms:bonus.expiresAt}:{})})});
+ if(!order.ok){const reason=String(order.d?.message||'');const messages=['Ya existe una compra de validación. Consulta ese pedido.','La tienda aún no está abierta.','Tienes pedidos pendientes. Consulta su estado antes de crear otro.','El precio cambió: revisa tu carrito','Inventario cambió: revisa tu carrito','La validación privada permite una sola playera.','Tu carta ya está en uso en otro pedido.','Tu carta de descuento ya no está vigente.','Tienes una carta reservada en otro pedido.'];return response({message:messages.includes(reason)?reason:'No se pudo reservar el pedido. Revisa el inventario y vuelve a intentar.'},409)}
  const o=order.d;delete o.delivery;delete o.manualReference;
  if(b.method!=='card'){
  const result=await json(base+'/rest/v1/rpc/icmx_live_shop_manual_status',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.requestId})});
