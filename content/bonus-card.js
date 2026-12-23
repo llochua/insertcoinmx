@@ -3,8 +3,6 @@
 const SEEN='icmx-bonus-seen',seen=()=>{try{return localStorage.getItem(SEEN)}catch{return null}},mark=id=>{try{localStorage.setItem(SEEN,id)}catch{}};
 const base='content/bonus/',calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,quiet=()=>typeof soundMuted!=='undefined'&&soundMuted;
 const css=document.createElement('style');css.textContent=`
-@property --mx{syntax:'<percentage>';inherits:true;initial-value:50%}
-@property --my{syntax:'<percentage>';inherits:true;initial-value:30%}
 #bx{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#060509;color:#fff;overflow:hidden;font-family:AV,Avenir,system-ui,sans-serif;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #bx::backdrop{background:#060509}
 .bx-body{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 20px max(14px,env(safe-area-inset-bottom));box-sizing:border-box}
@@ -15,13 +13,8 @@ const css=document.createElement('style');css.textContent=`
 .bx-halo{position:absolute;inset:-45%;pointer-events:none;background:radial-gradient(closest-side,#e8b13f 0,#a86f1c70 42%,#0000 100%);opacity:.16;transform:scale(.8)}
 .bx-pos,.bx-tilt{position:absolute;inset:0;transform-style:preserve-3d}
 .bx-tilt{transition:transform .2s ease-out}
-.bx-sheet{position:absolute;inset:0;border-radius:5.2cqw;overflow:hidden;isolation:isolate;box-shadow:0 5cqw 12cqw #000b;animation:bxOrbit 5s ease-in-out infinite alternate;backface-visibility:visible}
-.bx-sheet.hand{animation:none}
+.bx-sheet{position:absolute;inset:0;border-radius:5.2cqw;overflow:hidden;isolation:isolate;box-shadow:0 5cqw 12cqw #000b;backface-visibility:visible}
 .bx-sheet img{position:absolute;inset:0;width:100%;height:100%;display:block}
-/* La misma capa de puntitos de las cartas Especial (.fx.r-full .foil y .glare del álbum), en dorado. */
-.bx-foil,.bx-glare{position:absolute;inset:0;pointer-events:none}
-.bx-foil{mix-blend-mode:screen;background:radial-gradient(circle,#ffd24a 0 .8px,transparent 1.4px) 0 0/13px 17px,radial-gradient(circle,#ffd24a 0 .6px,transparent 1.2px) 6px 9px/19px 23px;-webkit-mask:radial-gradient(circle at var(--mx) var(--my),#000 0,transparent 38%);mask:radial-gradient(circle at var(--mx) var(--my),#000 0,transparent 38%)}
-.bx-glare{background:radial-gradient(farthest-corner circle at var(--mx) var(--my),rgba(255,214,110,.55) 0,rgba(255,214,110,.12) 25%,rgba(0,0,0,.25) 90%);mix-blend-mode:overlay;opacity:.7;-webkit-mask:linear-gradient(#000 0,#000 55%,rgba(0,0,0,.4) 68%);mask:linear-gradient(#000 0,#000 55%,rgba(0,0,0,.4) 68%)}
 .bx-sweep{position:absolute;top:-20%;bottom:-20%;left:0;width:46%;pointer-events:none;mix-blend-mode:screen;opacity:0;background:linear-gradient(90deg,#0000,#ffcf5a55 30%,#fff3c8 50%,#ffcf5a55 70%,#0000);transform:translateX(-140%) rotate(16deg)}
 .bx-star{position:absolute;left:50%;top:50%;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0C10.8 6.5 13.5 9.2 20 10C13.5 10.8 10.8 13.5 10 20C9.2 13.5 6.5 10.8 0 10C6.5 9.2 9.2 6.5 10 0Z' fill='%23ffe08a'/%3E%3C/svg%3E") center/contain no-repeat;opacity:0}
 .bx-end{min-height:150px;width:min(340px,100%);margin-top:20px;visibility:hidden;position:relative;z-index:2}
@@ -30,7 +23,6 @@ const css=document.createElement('style');css.textContent=`
 .bx-end button{display:block;width:100%;min-height:50px;border:0;border-radius:12px;font:700 16px AV,Avenir,system-ui,sans-serif;cursor:pointer}
 #bxGo{background:#ffd400;color:#171224}#bxKeep{background:none;color:#fff;margin-top:4px}
 @keyframes bxUp{from{opacity:0;transform:translateY(14px)}}
-@keyframes bxOrbit{0%{--mx:12%;--my:24%}50%{--mx:82%;--my:40%}100%{--mx:30%;--my:48%}}
 @media(max-height:620px){.bx-say{min-height:0;margin-bottom:12px;font-size:21px}.bx-card{width:min(74vw,calc((100dvh - 232px)*.7164))}.bx-end{margin-top:12px;min-height:128px}.bx-end p{margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){#bx *{animation:none!important}}`;
 document.head.append(css);
@@ -52,7 +44,7 @@ async function reveal(b,done){
  if(busy)return;busy=true;wake();
  const pct=Number(b.pct),steps=[20,30,40].filter(x=>x<=pct),until=new Date(b.expiresAt).toLocaleDateString('es-MX',{day:'numeric',month:'long'});
  const d=document.createElement('dialog');d.id='bx';d.setAttribute('aria-labelledby','bxSay');
- d.innerHTML='<div class="bx-body"><h2 class="bx-say off" id="bxSay" tabindex="-1" aria-live="polite">Hay una carta más</h2><button type="button" class="bx-card" aria-label="Voltear la carta"><i class="bx-halo"></i><span class="bx-pos" style="opacity:0"><span class="bx-tilt"><span class="bx-sheet"><img alt=""><i class="bx-foil"></i><i class="bx-glare"></i><i class="bx-sweep"></i></span></span></span></button><div class="bx-end"><p>Vale para una playera hasta el '+until+'.<br>Se descuenta sola al pagar.</p><button type="button" id="bxGo">Elegir mi playera</button><button type="button" id="bxKeep">Guardarla y seguir</button></div></div>';
+ d.innerHTML='<div class="bx-body"><h2 class="bx-say off" id="bxSay" tabindex="-1" aria-live="polite">Hay una carta más</h2><button type="button" class="bx-card" aria-label="Voltear la carta"><i class="bx-halo"></i><span class="bx-pos" style="opacity:0"><span class="bx-tilt"><span class="bx-sheet"><img alt=""><i class="bx-sweep"></i></span></span></span></button><div class="bx-end"><p>Vale para una playera hasta el '+until+'.<br>Se descuenta sola al pagar.</p><button type="button" id="bxGo">Elegir mi playera</button><button type="button" id="bxKeep">Guardarla y seguir</button></div></div>';
  document.body.append(d);d.showModal();
  const $q=s=>d.querySelector(s),say=$q('.bx-say'),card=$q('.bx-card'),halo=$q('.bx-halo'),pos=$q('.bx-pos'),tilt=$q('.bx-tilt'),sheet=$q('.bx-sheet'),face=sheet.querySelector('img'),sweep=$q('.bx-sweep'),go=$q('#bxGo'),still=calm();
  let closed=false,won=false,ready=false,sayT=0,tipT=0;
@@ -101,8 +93,8 @@ async function reveal(b,done){
    if(last){win();if(i===2)setTimeout(()=>{if(!closed)stars(22,.6)},500)}
   }
  });
- const lean=e=>{if(still)return;const r=card.getBoundingClientRect(),x=clamp((e.clientX-r.left)/r.width),y=clamp((e.clientY-r.top)/r.height);sheet.classList.add('hand');sheet.style.setProperty('--mx',x*100+'%');sheet.style.setProperty('--my',y*100+'%');if(won)tilt.style.transform='rotateY('+((x-.5)*20).toFixed(1)+'deg) rotateX('+((.5-y)*16).toFixed(1)+'deg)'};
- const rest=()=>{sheet.classList.remove('hand');sheet.style.removeProperty('--mx');sheet.style.removeProperty('--my');tilt.style.transform=''};
+ const lean=e=>{if(still)return;const r=card.getBoundingClientRect(),x=clamp((e.clientX-r.left)/r.width),y=clamp((e.clientY-r.top)/r.height);if(won)tilt.style.transform='rotateY('+((x-.5)*20).toFixed(1)+'deg) rotateX('+((.5-y)*16).toFixed(1)+'deg)'};
+ const rest=()=>{tilt.style.transform=''};
  card.addEventListener('pointermove',lean);card.addEventListener('pointerleave',rest);card.addEventListener('pointercancel',rest);
 }
 globalThis.icmxBonusReveal=reveal;
