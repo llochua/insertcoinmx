@@ -60,6 +60,7 @@ test('El historial actual de PTS se calcula mediante el motor existente',()=>{
  const seasonal={have:{}},NG_POINTS={b:10,e:25,r:50,f:100,l:250};
  const ctx={S:{have:{abuket_b:3,abuket_e:2,bonus_b:5}},CARDS:catalog,window:{},
   VL:['b','e','r','f'],NG_POINTS,ngRead:()=>seasonal,
+  lgPoints:()=>0,
   ngPoints:()=>Object.keys(seasonal.have).reduce((n,k)=>n+NG_POINTS[k.at(-1)],0)};
  vm.createContext(ctx);
  vm.runInContext(section+'\nglobalThis.testAPI={setEngine:(v)=>communityValueEngine=v,points:collectionPointsLocal,update:updateCardValueUI};',ctx);

@@ -191,3 +191,12 @@ Las variantes **Base, Holo y Dorada extienden el fondo del JPG al escenario comp
 - **Leyenda bajo la carta:** «POPULARIDAD: LIKES 35% · TIER 35% · RETA 30%»; no duplicar puntuaciones fuera de la carta.
 - **Regresión obligatoria:** comprobar Pizzcipher Base, una Holo, una Dorada y una Full ampliadas en móvil. No deben aparecer monedas o dígitos antiguos, manchas, bandas ni rectángulos en el encabezado.
 - **Validación de la biblioteca regenerada:** GitHub Actions generó y validó 126 diseños, con 0 errores de integridad; la muestra Pizzcipher Base y Abuket Full se revisó para comprobar que los valores aparecen en su espacio original. Mantener la revisión visual de Holo y Dorada como parte del control de calidad.
+
+## Legendary ★★★★ de la colección Original (23 dic 2026)
+
+- Arte: `cartas/legendary/<id>.webp` (960×1440) y `cartas/legendary/thumb/<id>.webp` (400×600). Marco y materiales: los de Navidad (`qa/design-system/legendary-lab.js` y `.css`).
+- Lista activa: `content/legendary-cards.js`; debe coincidir con `private_sync.legendary_pool`.
+- Inventario en `S.leg`, nunca en `S.have`: no cuenta para completar, desbloquear, canjear ni avatares. Suma 250 PTS.
+- Sale 1 de cada 74 Base (1 % global) y solo de diseños que la cuenta ya tenía en 4/4 antes del sobre. Sin elegibles, sigue siendo Base.
+- Servidor: `supabase/sql/legendary_original_STAGED.sql`, sin aplicar. Orden: publicar el sitio, aplicar el SQL (queda apagado), encender el interruptor.
+- Pruebas: `python3 qa/legendary-original-browsers.py` y `qa/legendary-original-db-test.sql`. Para jugarlo fuera de producción: `?legendary=lab` (1 %) o `?legendary=siempre`.

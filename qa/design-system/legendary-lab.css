@@ -117,3 +117,6 @@
 @keyframes lgFieldCharge{to{filter:brightness(1.45);transform:scale(1.045)}}
 @media(max-height:620px){.lg-reveal .lg-stage .fx{width:min(80%,38dvh,425px)}.lg-reveal .lg-back{width:min(68%,34dvh,365px)}}
 @media(prefers-reduced-motion:reduce){.lg-field,.lg-field>i,.lg-field>.lg-scene{animation:none!important}}
+
+/* Etiqueta en el resumen del sobre. */
+.dx-v.v-l{background:#47335f!important;color:#f6efff!important}
