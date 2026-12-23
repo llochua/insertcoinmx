@@ -43,7 +43,8 @@ const box=document.createElement('dialog');box.id='shopPopup';box.setAttribute('
 box.innerHTML='<div class="sp-body"><h2 id="shopPopupTitle" tabindex="-1" autofocus></h2><div class="sp-stage"><div class="sp-scene"><div class="sp-card"><div class="fx"><img alt=""><i class="foil"></i><i class="glare"></i></div></div><div class="sp-shirt"><img alt=""></div></div></div><p class="sp-info"><strong></strong><span></span></p><button type="button" class="sp-go">Ver playera</button><button type="button" class="sp-all">La tienda está abierta. Ver todas</button></div><button type="button" class="sp-close" aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m5 5 12 12M17 5 5 17"/></svg></button>';
 document.body.append(box);
 const el=q=>box.querySelector(q);
-let product=null;
+let product=null,shownAt=0;
+const settling=()=>performance.now()-shownAt<1300; // mientras entra la playera, ningún toque lo cierra ni lo abre
 
 /* La carta más rara que ya tienes y cuya playera sigue disponible; si empatan, la de más piezas. */
 function choose(list){
@@ -76,14 +77,15 @@ async function prepare(){
   const r=await fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_catalog',{method:'POST',headers:{apikey:'sb_publishable_PPGKmfFIRCeGddg91hX1QA__4TOC3HP','Content-Type':'application/json'},body:'{}',credentials:'omit',signal:AbortSignal.timeout?.(8000)});
   if(!r.ok)throw Error('Catálogo HTTP '+r.status);
   const x=choose(await r.json());if(!x)throw Error('Sin playeras disponibles');
-  await fill(x);state='ready';show();
+  await Promise.all([fill(x),new Promise(ok=>setTimeout(ok,900))]); // deja ver el menú antes de aparecer
+  state='ready';show();
  }catch(e){console.warn('Aviso de tienda no disponible:',e);giveUp()}
 }
 function show(){
  if(state!=='ready'||!clear())return;
  if(!tiendaOpen)return giveUp();
  if(!preview&&!write({n:(read().n||0)+1,d:today(),id:product.id}))return giveUp();
- state='done';box.showModal();
+ state='done';shownAt=performance.now();box.showModal();
 }
 /* El menú pregunta aquí antes de mostrar Navidad: true = hoy le toca a la tienda. */
 function claim(){
@@ -111,7 +113,9 @@ function visit(id){
 el('.sp-go').onclick=()=>visit(product.id);
 el('.sp-all').onclick=()=>visit();
 el('.sp-close').onclick=()=>box.close();
-box.addEventListener('click',e=>{if(e.target===box)box.close()});
+// Solo se cierra con la X o con «atrás»; tocar fuera no lo quita.
+box.addEventListener('click',e=>{if(settling()){e.stopPropagation();e.preventDefault()}},true);
+box.addEventListener('cancel',e=>{if(settling())e.preventDefault()});
 window.ICMX_SHOP_POPUP={claim,close:()=>{if(box.open)box.close()}};
 if(cur==='home')ngDailyPopup();
 if(preview){document.addEventListener('icmx:tienda-abierta',tick);tick()}
