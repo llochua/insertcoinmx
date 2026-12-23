@@ -49,7 +49,7 @@ async function reveal(b,done){
  if(busy)return;busy=true;wake();
  const pct=Number(b.pct),steps=[20,30,40].filter(x=>x<=pct),until=new Date(b.expiresAt).toLocaleDateString('es-MX',{day:'numeric',month:'long'});
  const d=document.createElement('dialog');d.id='bx';d.setAttribute('aria-labelledby','bxSay');
- d.innerHTML='<div class="bx-body"><h2 class="bx-say off" id="bxSay" tabindex="-1" aria-live="polite">Hay una carta más</h2><button type="button" class="bx-card" aria-label="Voltear la carta"><i class="bx-halo"></i><span class="bx-pos" style="opacity:0"><span class="bx-tilt"><span class="bx-sheet"><img alt=""><i class="bx-foil"></i><i class="bx-sweep"></i></span></span></span></button><div class="bx-end"><p>Vale para una playera hasta el '+until+'.<br>Se descuenta sola al pagar.</p><button type="button" id="bxGo">Elegir mi playera</button><button type="button" id="bxKeep">Guardarla y seguir</button></div></div>';
+ d.innerHTML='<div class="bx-body"><h2 class="bx-say off" id="bxSay" tabindex="-1" aria-live="polite">Hay una carta más</h2><button type="button" class="bx-card" aria-label="Voltear la carta"><i class="bx-halo"></i><span class="bx-pos" style="opacity:0"><span class="bx-tilt"><span class="bx-sheet"><img alt=""><i class="bx-foil"></i><i class="bx-sweep"></i></span></span></span></button><div class="bx-end"><p>Vale para un pedido hasta el '+until+'.<br>Se descuenta sola al pagar.</p><button type="button" id="bxGo">Elegir mis playeras</button><button type="button" id="bxKeep">Guardarla y seguir</button></div></div>';
  document.body.append(d);d.showModal();
  const $q=s=>d.querySelector(s),say=$q('.bx-say'),card=$q('.bx-card'),halo=$q('.bx-halo'),pos=$q('.bx-pos'),tilt=$q('.bx-tilt'),sheet=$q('.bx-sheet'),face=sheet.querySelector('img'),sweep=$q('.bx-sweep'),go=$q('#bxGo'),still=calm();
  let closed=false,won=false,ready=false,sayT=0,tipT=0;
@@ -73,9 +73,9 @@ async function reveal(b,done){
   pos.animate(k,{duration:ms,easing:'linear'});return wait(ms);
  }
  const ims=await Promise.all([image(base+'back.webp'),...steps.map(x=>image(base+x+'.webp'))]);if(closed)return;
- if(ims.some(i=>!i)){face.alt=pct+'% de descuento en una playera';pos.style.opacity=1;say.classList.remove('off');win();return}
+ if(ims.some(i=>!i)){face.alt=pct+'% de descuento en tu pedido';pos.style.opacity=1;say.classList.remove('off');win();return}
  face.src=ims[0].src;
- function win(){won=true;mark(b.id);d.classList.add('won');talk({20:'¡20% de descuento!',30:'¡Te salió el 30%!',40:'¡40%! El más alto'}[pct]);card.setAttribute('aria-label','Tu carta BONUS: '+pct+'% de descuento en una playera');try{ga('carta_descuento',{porcentaje:pct})}catch{}setTimeout(()=>{if(!closed)go.focus({preventScroll:true})},700)}
+ function win(){won=true;mark(b.id);d.classList.add('won');talk({20:'¡20% de descuento!',30:'¡Te salió el 30%!',40:'¡40%! El más alto'}[pct]);card.setAttribute('aria-label','Tu carta BONUS: '+pct+'% de descuento en tu pedido');try{ga('carta_descuento',{porcentaje:pct})}catch{}setTimeout(()=>{if(!closed)go.focus({preventScroll:true})},700)}
  /* 1. Cae una carta que no esperabas. */
  await wait(still?0:350);pos.style.opacity=1;
  if(!still)await pos.animate([{transform:'translateY(-95vh) rotate(-9deg)'},{transform:'translateY(0) rotate(0)',offset:.8,easing:'ease-out'},{transform:'translateY(-7px)',offset:.9},{transform:'none'}],{duration:640,easing:'cubic-bezier(.45,0,.75,.75)'}).finished.catch(()=>{});
