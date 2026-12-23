@@ -172,7 +172,7 @@ function persistBaseline(storage,userId,revision,backup){
  * @returns {Promise<{changed:()=>void,check:()=>void,stop:()=>void}>}
  */
 export async function startCloudSync({readLocal,restoreLocal,onStatus,verifiedGuests=false,guestSession=null}){
- const sdk=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm');
+ const sdk=await (await import('./supabase-sdk.mjs?v=20261223')).loadSupabaseSdk();
  const client=sdk.createClient(
   'https://ynugqxbtszhsupadqdkz.supabase.co',
   'sb_publishable_3wyMm9dwLqSb9GiYTh245Q_9TukyCLK',

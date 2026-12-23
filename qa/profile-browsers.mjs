@@ -30,7 +30,7 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  // La prueba visual no depende de la red ni intenta Auth real.
- await page.route('**/cdn.jsdelivr.net/**',r=>r.abort());
+ await page.route(/cdn\.jsdelivr\.net|\/assets\/vendor\/supabase-js/,r=>r.abort());
  await page.goto(url,{waitUntil:'domcontentloaded'});
  await page.locator('#title').click();
  await page.locator('#onb.on').waitFor({state:'visible'});
