@@ -1,8 +1,9 @@
 -- PROYECTO DE LA TIENDA. PENDIENTE DE AUTORIZACIÓN DE JOS. Aditivo; se puede aplicar dos veces.
 -- Transferencia o depósito: el cliente tiene 24 horas para pagar (expires_at no cambia) y la pieza se
--- conserva 72 horas más para que el administrador revise. Pagar a tiempo ya no depende de cuándo se revise.
+-- conserva 24 horas más para que el administrador revise: 48 en total (Jos, 23 dic). Después se libera y un pago hecho a tiempo
+-- todavía se puede confirmar si quedan piezas.
 begin;
-create or replace function shop_live.manual_grace() returns interval language sql immutable set search_path='' as $$select interval '72 hours'$$;
+create or replace function shop_live.manual_grace() returns interval language sql immutable set search_path='' as $$select interval '24 hours'$$;
 -- Un pedido sigue vivo mientras todavía pueda confirmarse su pago.
 create or replace function shop_live.order_alive(o shop_live.orders) returns boolean language sql stable set search_path='' as $$
  select o.status='pending' and (o.mp_state is not null or o.expires_at+case when o.method='card' then interval '0' else shop_live.manual_grace() end>now())
@@ -66,7 +67,7 @@ begin
  return result;
 end$$;
 
--- El comprador libera su propia reserva si no pagó (la conservamos hasta 96 horas y podría querer otra forma de pago).
+-- El comprador libera su propia reserva si no pagó (podría querer otra forma de pago).
 create or replace function public.icmx_live_shop_cancel_unpaid_manual(p_user uuid,p_id uuid) returns jsonb language plpgsql security definer set search_path='' as $$
 declare o shop_live.orders;x jsonb;
 begin

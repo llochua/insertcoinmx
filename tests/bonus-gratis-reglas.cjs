@@ -29,7 +29,7 @@ const assert=require('node:assert/strict'),base=require('./bonus-gratis-base.cjs
  await set('enabled=false');assert.equal((await my(t.jos,'bonus')).pct,40);const n0=await bonus();await pack(await user());assert.equal(await bonus(),n0);
  // Mejora solo si está libre.
  const z=await user({have:b(B1.slice(0,5))});await set("enabled=true,odds='[[0,1,null,null]]'");await pack(z);const z1=await my(z,'bonus');const zo=await buy(z,{bonus:z1});await set("odds='[[0,null,null,1]]'");await pack(z);assert.equal((await my(z,'bonus')).id,z1.id,'reservada no se toca');
- await age(zo.id,30);await pack(z);assert.equal((await my(z,'bonus')).id,z1.id,'en revisión tampoco');await age(zo.id,73);await one('select shop_live.expire_orders()');await pack(z);assert.equal((await my(z,'bonus')).pct,40,'ya libre, mejora');
+ await age(zo.id,20);await pack(z);assert.equal((await my(z,'bonus')).id,z1.id,'en revisión tampoco');await age(zo.id,25);await one('select shop_live.expire_orders()');await pack(z);assert.equal((await my(z,'bonus')).pct,40,'ya libre, mejora');
  // Frecuencia real.
  await exec('begin');
  const real='[[0,10,60,null],[25,10,40,150],[50,10,25,100]]';await set("odds='"+real+"'");assert.deepEqual(c0.odds,JSON.parse(real));
@@ -61,7 +61,7 @@ const assert=require('node:assert/strict'),base=require('./bonus-gratis-base.cjs
  await one('select public.icmx_live_shop_cancel_unpaid_manual($1,$2)',[g1,o1.id]);assert.equal(await owe(),2);assert.equal((await my(g1,'free')).reserved,false);
  const o1b=await buy(g1,{free:await my(g1,'free')});
  // Pago a tiempo, revisado a los 9 días del premio: no se repartió a otro.
- await query("update private_sync.bonus_free_cards set expires_at=now()-interval '2 days' where user_id=$1",[g1]);await query("update shop_live.free_prizes set expires_at=now()-interval '2 days' where album_user_id=$1",[g1]);await age(o1b.id,40);
+ await query("update private_sync.bonus_free_cards set expires_at=now()-interval '2 days' where user_id=$1",[g1]);await query("update shop_live.free_prizes set expires_at=now()-interval '2 days' where album_user_id=$1",[g1]);await age(o1b.id,20);
  const g3=await rich();await pack(g3);assert.equal(await gratis(),2);assert.equal((await review(o1b.id,'confirmed','GRATIS-1')).status,'confirmed');assert.deepEqual(await t.stock(),{on_hand:2,reserved:1});assert.equal(await my(g1,'free'),null);
  await pack(g3);assert.equal(await gratis(),2,'usada sigue contando en el tope');
  // Sin piezas libres: pausa, no cierre. Al regresar una pieza, vuelve a salir.
