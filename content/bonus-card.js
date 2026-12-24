@@ -85,7 +85,7 @@ async function reveal(b,done,more=false){
  const d=document.createElement('dialog');d.id='bx';d.classList.toggle('free',isFree);d.setAttribute('aria-labelledby','bxSay');
  d.innerHTML='<i class="bx-gold"></i><i class="bx-dim"></i><canvas class="bx-fx"></canvas><i class="bx-flash"></i><div class="bx-body"><h2 class="bx-say off" id="bxSay" tabindex="-1" aria-live="polite">Hay una carta más</h2><button type="button" class="bx-card" aria-label="Voltear la carta"><span class="bx-pos" style="opacity:0"><span class="bx-tilt"><span class="bx-aura"><i></i><i></i><i></i></span><span class="bx-sheet"><img alt=""><i class="bx-foil"></i><i class="bx-sweep"></i></span></span></span></button><div class="bx-end"><p class="bx-kind"><b>BONUS</b>'+(isFree?'La que tú escojas':'Para tu próximo pedido')+'</p><h2 class="bx-name" id="bxWin" tabindex="-1">'+(isFree?'Playera gratis':pct+'% de descuento')+'</h2><p class="bx-when">Vence el '+until+'</p><div class="bx-nav"><button type="button" id="bxKeep">'+(more?'Seguir':'Guardar')+'</button><button type="button" id="bxGo"><span>'+(isFree?'Escoger playera':'Ver playeras')+'</span><i><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></i></button></div></div></div>';
  document.body.append(d);d.showModal();
- const $q=s=>d.querySelector(s),say=$q('.bx-say'),card=$q('.bx-card'),pos=$q('.bx-pos'),tilt=$q('.bx-tilt'),sheet=$q('.bx-sheet'),aura=$q('.bx-aura'),glow=(o,f=1,ms=500)=>{aura.style.transitionDuration=ms+'ms';aura.style.opacity=o;aura.style.setProperty('--f',f)},face=sheet.querySelector('img'),sweep=$q('.bx-sweep'),go=$q('#bxGo'),still=calm();
+ const $q=s=>d.querySelector(s),say=$q('.bx-say'),card=$q('.bx-card'),pos=$q('.bx-pos'),tilt=$q('.bx-tilt'),sheet=$q('.bx-sheet'),aura=$q('.bx-aura'),glow=(o,f=1,ms=500)=>{aura.style.transitionDuration=ms+'ms';aura.style.opacity=o;aura.style.setProperty('--f',f)},art=sheet.querySelector('img'),sweep=$q('.bx-sweep'),go=$q('#bxGo'),still=calm();let face=art;const show=im=>{if(face===im)return;im.className=art.className;im.alt='';im.decoding='sync';face.replaceWith(im);face=im};
  let closed=false,won=false,ready=false,sayT=0,tipT=0;
  try{stopRevealSfx();musicStop()}catch{}
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -98,17 +98,16 @@ async function reveal(b,done,more=false){
   e.animate([{opacity:0,transform:'translate('+x*.72+'px,'+y*.72+'px) scale(.2) rotate(0)'},{opacity:1,transform:'translate('+x*.95+'px,'+y*.95+'px) scale(1) rotate(45deg)',offset:.3},{opacity:0,transform:'translate('+x*1.06+'px,'+y*1.06+'px) scale(.3) rotate(90deg)'}],{duration:900+Math.random()*900,delay:Math.random()*260,easing:'ease-out',fill:'both'}).onfinish=()=>e.remove()}}
  const shine=ms=>sweep.animate([{opacity:1,transform:'translateX(-140%) rotate(16deg)'},{opacity:1,transform:'translateX(290%) rotate(16deg)'}],{duration:ms,easing:'cubic-bezier(.4,0,.3,1)'});
  /* Un giro completo; el arte cambia cuando la carta queda de canto y no se ve. */
- function spin(im,ms,big){
-  const n=big?2:1,cut=.5*n-.25; // vuelta en la que queda de canto
-  const k=[];for(let i=0;i<=40;i++){const x=i/40,e=1-Math.pow(1-x,3.2),turn=e*n;k.push({transform:'translateZ('+(Math.sin(Math.PI*e)*(big?170:110)).toFixed(1)+'px) rotateY('+(turn*360).toFixed(1)+'deg)'})}
-  const xCut=1-Math.pow(1-cut/n,1/3.2);setTimeout(()=>{if(!closed)face.src=im.src},ms*xCut);
-  /* de espaldas el arte se vería en espejo: la hoja se compensa en ese tramo */
-  for(let v=0;v<n;v++){const a=1-Math.pow(1-(v+.25)/n,1/3.2),z=1-Math.pow(1-(v+.75)/n,1/3.2);setTimeout(()=>sheet.style.transform='scaleX(-1)',ms*a);setTimeout(()=>sheet.style.transform='',ms*z)}
-  pos.animate(k,{duration:ms,easing:'linear'});return wait(ms);
+ function spin(im,ms,big,n=big?2:1){
+  const inv=t=>1-Math.pow(1-t/n,1/3.2),k=[];for(let i=0;i<=60;i++){const x=i/60,e=1-Math.pow(1-x,3.2);k.push({transform:'translateZ('+(Math.sin(Math.PI*e)*(big?170:110)).toFixed(1)+'px) rotateY('+(e*n*360).toFixed(1)+'deg)'})}
+  setTimeout(()=>{if(!closed)show(im)},ms*inv(.5*n-.25));
+  /* De espaldas el arte se vería en espejo: se compensa en la misma línea de tiempo que el giro. */
+  const m=[{transform:'none',offset:0}];for(let v=0;v<n;v++){const a=inv(v+.25),z=inv(v+.75);m.push({transform:'none',offset:a},{transform:'scaleX(-1)',offset:a},{transform:'scaleX(-1)',offset:z},{transform:'none',offset:z})}m.push({transform:'none',offset:1});
+  const A=pos.animate(k,{duration:ms}),B=sheet.animate(m,{duration:ms});B.startTime=A.startTime=document.timeline.currentTime;return wait(ms);
  }
  const ims=await Promise.all([image(base+'back.webp'),...steps.map(x=>image(base+(x===100?'gratis':x)+'.webp?v=2'))]);if(closed)return;
  if(ims.some(i=>!i)){face.alt=isFree?'Playera gratis':pct+'% de descuento';pos.style.opacity=1;say.classList.remove('off');win();return}
- face.src=ims[0].src;
+ show(ims[0]);await ims[0].decode?.().catch(()=>{});Promise.all(ims.map(i=>i.decode?.().catch(()=>{})));
  function win(){won=true;mark(b.id,isFree?'-free':'');d.classList.add('won');clearTimeout(sayT);d.setAttribute('aria-labelledby','bxWin');card.setAttribute('aria-label',isFree?'Tu carta Playera gratis':'Tu carta BONUS: '+pct+'% de descuento');try{ga('carta_descuento',{porcentaje:pct})}catch{}setTimeout(()=>{if(!closed)$q('#bxWin').focus({preventScroll:true})},700)}
  /* 1. Aparece una carta que no esperabas. */
  await wait(still?0:350);pos.style.opacity=1;
@@ -117,7 +116,7 @@ async function reveal(b,done,more=false){
  ready=true;card.focus({preventScroll:true});tipT=setTimeout(()=>talk('Tócala'),2600);
  card.addEventListener('click',async()=>{
   if(!ready||won)return;ready=false;clearTimeout(tipT);talk('');
-  if(still){face.src=ims.at(-1).src;play(pct);win();return}
+  if(still){show(ims.at(-1));play(pct);win();return}
   if(isFree||pct===20)return blast(ims[1]);
   for(let i=0;i<steps.length;i++){
    const pre=[420,850,1150][i],last=i===steps.length-1;
@@ -158,21 +157,21 @@ async function reveal(b,done,more=false){
   talk({20:'',30:'Espera…',40:'¡Todavía sube!',100:'Espera…'}[pct]);
   // La carta late con cada golpe; el cuarto se acerca y el temblor crece entre uno y otro.
   const k=[],S=Math.round(T/20);for(let i=0;i<=S;i++){const t=i/S*T,x=t/T;let e=1;for(const b of beats)if(t>=b)e=Math.exp(-(t-b)/115);const z=1+x*.05+e*(.035+.085*x)*(.5+F*.6),a=x**2.2*9*F*(i%2?1:-1);k.push({transform:'translate('+a.toFixed(1)+'px,'+(R(-.5,.5)*x*x*9*F).toFixed(1)+'px) rotate('+(a*.18).toFixed(2)+'deg) scale('+z.toFixed(3)+')'})}
-  pos.animate(k,{duration:T,fill:'forwards'});body.animate([{transform:'scale(1)'},{transform:'scale('+(1+.09*F)+')'}],{duration:T,easing:'cubic-bezier(.6,0,.9,.6)'});
+  pos.animate(k,{duration:T,fill:'forwards'});body.animate([{transform:'scale(1)'},{transform:'scale('+(1+.09*F)+')'}],{duration:T,easing:'cubic-bezier(.6,0,.9,.6)',fill:'forwards'});
   beats.forEach((b,n)=>setTimeout(()=>{if(closed)return;const u=(n+1)/beats.length;$q('.bx-flash').animate([{opacity:.05+.2*u*F},{opacity:0}],{duration:150});ring(.35+.65*u*F);buzz(12+Math.round(26*u))},b));
   await wait(T);if(closed)return;
   // Un instante sin nada.
-  talk('');glow(0,1,70);suck=0;P.length=0;dim.animate([{opacity:1}],{duration:60,fill:'forwards'});sheet.getAnimations().forEach(a=>a.cancel());pos.animate([{transform:'scale(1.09)'},{transform:'scale(.78)'}],{duration:150,easing:'cubic-bezier(.6,0,.9,.5)',fill:'forwards'});
-  await wait(60+300*F);if(closed)return;
+  talk('');glow(0,1,70);suck=0;P.length=0;dim.animate([{opacity:1}],{duration:60,fill:'forwards'});const hush=60+300*F,from=getComputedStyle(pos).transform;pos.animate([{transform:from},{transform:'scale(.8)'}],{duration:hush,easing:'cubic-bezier(.3,0,.3,1)',fill:'forwards'});body.animate([{transform:'scale('+(1+.09*F)+')'},{transform:'scale(1)'}],{duration:hush,easing:'cubic-bezier(.3,0,.3,1)',fill:'forwards'});
+  await wait(hush);if(closed)return;
   // Revienta.
-  pos.getAnimations().forEach(a=>a.cancel());face.src=im.src;play(pct);if(isFree)play(40);glow(1,1.25,60);setTimeout(()=>{if(!closed)glow({20:.62,30:.76,40:.92,100:1}[pct],1,1100)},520);buzz([200,40,80,30,60,30,260]);
+  pos.getAnimations().forEach(a=>a.cancel());body.getAnimations().forEach(a=>a.cancel());show(im);play(pct);glow(1,1.25,60);setTimeout(()=>{if(!closed)glow({20:.62,30:.76,40:.92,100:1}[pct],1,1100)},520);buzz([200,40,80,30,60,30,260]);
   dim.animate([{opacity:1},{opacity:0}],{duration:90,fill:'forwards'});gold.animate([{opacity:F},{opacity:0}],{duration:380+420*F,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'});$q('.bx-flash').animate([{opacity:F**.5},{opacity:F**.5*.95,offset:.1},{opacity:0}],{duration:450+450*F,easing:'cubic-bezier(.3,.5,.3,1)'});
-  burst(Math.round(150*F),700+800*F);if(F>.5)setTimeout(()=>{if(!closed)burst(Math.round(90*F),1050)},260);if(F>.7)setTimeout(()=>{if(!closed)burst(Math.round(110*F),1200)},900);if(isFree){for(const t of [1700,2700,3900,5300])setTimeout(()=>{if(!closed){burst(80,1150);ring(.8);buzz(30)}},t)}
+  burst(Math.round(150*F),700+800*F);if(F>.5)setTimeout(()=>{if(!closed)burst(Math.round(90*F),1050)},260);if(F>.7)setTimeout(()=>{if(!closed)burst(Math.round(110*F),1200)},900);
   body.animate([0,-1,.9,-.75,.6,-.42,.28,-.15,.06,0].map((v,i)=>({transform:'translate('+v*22*F+'px,'+(i%2?-1:1)*v*15*F+'px)'})),{duration:640});
-  card.animate([{scale:String(1+1.1*F)},{scale:'.92',offset:.62},{scale:'1.05',offset:.8},{scale:'1'}],{duration:1150,easing:'cubic-bezier(.15,.7,.2,1)'});spin(im,1100,true);
-  await wait(900);if(closed)return;win();const name=$q('.bx-name');name.animate([{opacity:0,transform:'scale(3)'},{opacity:0,transform:'scale(3)',offset:.36},{opacity:1,transform:'scale(.9)',offset:.74},{opacity:1,transform:'scale(1)'}],{duration:560,easing:'cubic-bezier(.4,0,.2,1)'});
+  card.animate([{scale:'.8',easing:'cubic-bezier(.1,.8,.3,1)'},{scale:String(1+.42*F),offset:.2,easing:'cubic-bezier(.45,0,.2,1)'},{scale:'1'}],{duration:1250});spin(im,isFree?1300:1100,true,isFree?1:2);
+  await wait(isFree?1050:900);if(closed)return;win();const name=$q('.bx-name');name.animate([{opacity:0,transform:'scale(3)'},{opacity:0,transform:'scale(3)',offset:.36},{opacity:1,transform:'scale(.9)',offset:.74},{opacity:1,transform:'scale(1)'}],{duration:560,easing:'cubic-bezier(.4,0,.2,1)'});
   await wait(420);if(closed)return;body.animate([{transform:'none'},{transform:'translateY(9px)'},{transform:'translateY(-5px)'},{transform:'none'}],{duration:260});buzz(60);shine(900);dust=(W<700?.22:.45)*(F>.7?F*F:0);
-  pos.animate([{transform:'translateY(4px) rotate(-.6deg)'},{transform:'translateY(-6px) rotate(.6deg)'}],{duration:2100,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});const loop=setInterval(()=>{if(closed)return clearInterval(loop);if(!document.hidden)shine(1200)},3000);
+  pos.animate([{transform:'none'},{transform:'translateY(-6px) rotate(.6deg)'},{transform:'none'},{transform:'translateY(4px) rotate(-.6deg)'},{transform:'none'}],{duration:4800,iterations:Infinity,easing:'linear'});const loop=setInterval(()=>{if(closed)return clearInterval(loop);if(!document.hidden)shine(1200)},3000);
  }
  const lean=e=>{if(still)return;const r=card.getBoundingClientRect(),x=clamp((e.clientX-r.left)/r.width),y=clamp((e.clientY-r.top)/r.height);if(won)tilt.style.transform='rotateY('+((x-.5)*20).toFixed(1)+'deg) rotateX('+((.5-y)*16).toFixed(1)+'deg)'};
  const rest=()=>{tilt.style.transform=''};
