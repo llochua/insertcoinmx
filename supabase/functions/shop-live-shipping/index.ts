@@ -79,6 +79,12 @@ Deno.serve(async(req:Request)=>{
  const result=await json(base+'/rest/v1/rpc/icmx_live_shop_cancel_unpaid_card',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.orderId})});
  return result.ok?response(result.d):response({message:'No se pudo cancelar: consulta primero el estado del pago.'},409);
  }
+ if(b.action==='cancel_manual'){
+  if(source!=='album')return response({message:'Inicia sesión en el álbum.'},403);
+ if(!uuid.test(b.orderId||''))return response({message:'Pedido inválido.'},400);
+ const result=await json(base+'/rest/v1/rpc/icmx_live_shop_cancel_unpaid_manual',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.orderId})});
+ return result.ok?response(result.d):response({message:'No se pudo liberar la reserva. Consulta tu pedido.'},409);
+ }
  if(b.action==='manual_status'){
   if(source!=='album')return response({message:'Inicia sesión en el álbum.'},403);
  if(!uuid.test(b.orderId||''))return response({message:'Pedido inválido.'},400);
@@ -128,7 +134,7 @@ Deno.serve(async(req:Request)=>{
  if(b.freeId!==undefined&&b.freeId!==null){if(b.bonusId!==undefined&&b.bonusId!==null)return response({message:'Usa una sola carta por pedido.'},400);free=source==='album'?await albumFree(auth):null;if(!free||free.id!==b.freeId)return response({message:'Tu carta Playera gratis ya no está vigente. Revisa tu total.'},409)}
  if(b.bonusId!==undefined&&b.bonusId!==null){bonus=source==='album'?await albumBonus(auth):null;if(!bonus||bonus.id!==b.bonusId)return response({message:'Tu carta de descuento ya no está vigente. Revisa tu total.'},409)}
  const order=await json(base+'/rest/v1/rpc/'+(free?'icmx_live_shop_buyer_place_free':bonus?'icmx_live_shop_buyer_place_bonus_v25':source==='album'?'icmx_live_shop_buyer_place':'icmx_live_shop_place_shipping'),{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,...(source==='album'?{request_id:b.requestId,p_method:b.method,p_items:c.items,expected_subtotal:c.subtotal}:{p_id:b.requestId,p_method:b.method,p_items:c.items,p_subtotal:c.subtotal}),p_shipping_cost:r.cost,p_shipping:{quoteId:q.quoteId,rateId:r.rateId,carrier:r.carrier,service:r.service,days:r.days},p_delivery:d,...(bonus?{p_bonus_id:bonus.id,p_pct:bonus.pct,p_expires_at_ms:bonus.expiresAt}:free?{p_bonus_id:free.id,p_expires_at_ms:free.expiresAt}:{})})});
- if(!order.ok){const reason=String(order.d?.message||'');const messages=['Ya existe una compra de validación. Consulta ese pedido.','La tienda aún no está abierta.','Tienes pedidos pendientes. Consulta su estado antes de crear otro.','El precio cambió: revisa tu carrito','Inventario cambió: revisa tu carrito','La validación privada permite una sola playera.','Tu carta ya está en uso en otro pedido.','Tu carta de descuento ya no está vigente.','Tienes una carta reservada en otro pedido.'];return response({message:messages.includes(reason)?reason:'No se pudo reservar el pedido. Revisa el inventario y vuelve a intentar.'},409)}
+ if(!order.ok){const reason=String(order.d?.message||'');const messages=['Ya existe una compra de validación. Consulta ese pedido.','La tienda aún no está abierta.','Tienes pedidos pendientes. Consulta su estado antes de crear otro.','El precio cambió: revisa tu carrito','Inventario cambió: revisa tu carrito','La validación privada permite una sola playera.','Tu carta ya está en uso en otro pedido.','Tu carta de descuento ya no está vigente.','Tienes una carta reservada en otro pedido.','La Playera gratis es una por persona.'];return response({message:messages.includes(reason)?reason:'No se pudo reservar el pedido. Revisa el inventario y vuelve a intentar.'},409)}
  const o=order.d;delete o.delivery;delete o.manualReference;
  if(b.method!=='card'){
  const result=await json(base+'/rest/v1/rpc/icmx_live_shop_manual_status',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.requestId})});
