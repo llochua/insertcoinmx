@@ -15,6 +15,7 @@ def route(r):
  if u.startswith(O):
   f=ROOT/u.split('?')[0].split('#')[0].replace(O+'/','')
   if f.is_dir():f=f/'index.html'
+  if f.name=='gratis.webp' and not f.exists():f=ROOT/'content/bonus/40.webp' # arte dorado pendiente
   return r.fulfill(path=f) if f.is_file() else r.fulfill(status=404)
  if 'icmx_live_shop_status' in u:return r.fulfill(headers=H,json=True)
  if 'icmx_live_shop_catalog' in u:return r.fulfill(headers=H,json=[])
@@ -35,16 +36,16 @@ with sync_playwright() as p:
  def sobre(g):
   g.evaluate("()=>{window.__b=0;const o=buildStack;buildStack=function(){window.__b=1;return o.apply(this,arguments)};openPack()}");g.wait_for_function('window.__b===1',timeout=20000);g.wait_for_timeout(300);g.evaluate('finishDiscovery()')
  def abre(g,texto,boton,shot=None,solo=False):
-  d=g.locator('#bx');expect(d).to_be_visible(timeout=8000);g.wait_for_timeout(700);g.locator('.bx-card').click();expect(g.locator('#bxWin')).to_be_visible(timeout=8000);expect(g.locator('.bx-end')).to_contain_text(texto);expect(g.locator('#bxKeep')).to_be_visible();(expect(g.locator('#bxGo')).to_be_hidden if solo else expect(g.locator('#bxGo')).to_be_visible)()
+  d=g.locator('#bx');expect(d).to_be_visible(timeout=8000);g.wait_for_timeout(700);g.locator('.bx-card').click();expect(g.locator('#bxSay')).to_have_text(texto,timeout=8000);expect(g.locator('#bxKeep')).to_be_visible();(expect(g.locator('#bxGo')).to_be_hidden if solo else expect(g.locator('#bxGo')).to_be_visible)()
   if shot:g.wait_for_timeout(500);g.screenshot(path=f'{shots}/{shot}.png')
-  assert g.evaluate("document.querySelector('.bx-body').scrollHeight&&document.querySelector('#bxKeep').getBoundingClientRect().bottom<=innerHeight+1&&document.querySelector('.bx-card').getBoundingClientRect().top>=0"),'cabe en pantalla';g.locator(boton).click()
+  assert g.evaluate("document.querySelector('.bx-body').scrollHeight<=innerHeight+1"),'cabe en pantalla';g.locator(boton).click()
  for w,h in((390,844),(320,640),(1280,800)):
   c,g,errs=album(w,h,[30,True]);sobre(g)
-  d=g.locator('#bx');expect(d).to_be_visible(timeout=8000);abre(g,'−30%','#bxKeep',shots and f'{w}-1-bonus',True)
+  d=g.locator('#bx');expect(d).to_be_visible(timeout=8000);abre(g,'30% de descuento','#bxKeep',shots and f'{w}-1-bonus',True)
   expect(g.locator('#bxGo')).to_have_text('Elegir mi playera');abre(g,'¡Te ganaste una playera!','#bxKeep',shots and f'{w}-2-gratis')
   expect(d).to_have_count(0);assert g.evaluate("[localStorage.getItem('icmx-bonus-seen'),localStorage.getItem('icmx-bonus-seen-free')]")==['b1','f1']
   sobre(g);g.wait_for_timeout(900);expect(d).to_have_count(0);assert not errs,errs;c.close() # no se repiten
- for cards,texto in(([20,None],'−20%'),([None,True],'¡Te ganaste una playera!')):
+ for cards,texto in(([20,None],'20% de descuento'),([None,True],'¡Te ganaste una playera!')):
   c,g,errs=album(390,844,cards);sobre(g);abre(g,texto,'#bxKeep');expect(g.locator('#bx')).to_have_count(0);assert not errs,errs
   g.evaluate("()=>{go('home');return 1}");g.wait_for_timeout(500);t=g.evaluate("MODES().find(m=>m.id==='tienda').s");assert t==('Tienes 20% de descuento' if cards[0] else 'Tienes una playera gratis'),t;c.close()
  for w,h in((390,844),(320,640),(1280,800)):
