@@ -77,7 +77,7 @@ async function fill(x){
  await Promise.all([loaded(shirt),loaded(mask),mountFaceValue(fx,x.card)]);
 }
 /* El aviso espera a que el resumen del sobre se vea; si otra ventana lo ocupa, queda para el siguiente sobre. */
-const bonusSeen=()=>{try{return localStorage.getItem('icmx-bonus-seen')}catch{return null}};
+const bonusSeen=()=>{try{return localStorage.getItem('icmx-bonus-seen')+'|'+localStorage.getItem('icmx-bonus-seen-free')}catch{return null}};
 let lastBonus=bonusSeen();
 async function afterPack(){
  const cards=hand,bonus=bonusSeen()!==lastBonus;lastBonus=bonusSeen();

@@ -1,4 +1,4 @@
-"""Administrador: transferencia con plazo vencido, pedido vencido que sí se pagó. Sin red."""
+"""Administrador: transferencia con plazo vencido, pedido vencido que sí se pagó y aviso de mismo domicilio. Sin red."""
 import json,time,os
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
@@ -26,7 +26,8 @@ with sync_playwright() as p:
   cerrar=lambda:g.evaluate("[...document.querySelectorAll('dialog[open]')].forEach(d=>d.close())")
   ver(0);d=g.locator('dialog[open]');expect(d).to_contain_text('Si pagó antes, confírmalo');expect(d.get_by_role('button',name='Confirmar pago recibido')).to_be_visible()
   if shots:g.screenshot(path=f'{shots}/{w}-4-admin.png')
+  cerrar();ver(2);expect(d).to_contain_text('Revisa antes de enviar');expect(d).to_contain_text('Carta Playera gratis')
   cerrar();ver(1);d.get_by_role('button',name='Sí llegó el pago').click();m=g.locator('#manualDialog');expect(m).to_contain_text('Se confirma solo si todavía hay piezas');m.locator('input[name=reference]').fill('REF-77');m.locator('#manualSubmit').click();g.wait_for_timeout(500)
   assert sent and sent[0]['p_status']=='confirmed' and sent[0]['p_reference']=='REF-77',sent
   assert not errs,errs;c.close()
- b.close();print('PASS administrador: plazo vencido, recuperar pedido pagado; 390 y 1280.')
+ b.close();print('PASS administrador: plazo vencido, recuperar pedido pagado y aviso de mismo domicilio; 390 y 1280.')
