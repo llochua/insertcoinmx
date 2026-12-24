@@ -5882,6 +5882,6 @@ let confirmed=false;
 const refreshStoreGate=()=>fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_status',{method:'POST',headers:{apikey:'sb_publishable_PPGKmfFIRCeGddg91hX1QA__4TOC3HP','Content-Type':'application/json'},body:'{}',credentials:'omit'}).then(r=>r.ok?r.json():false).then(open=>{const changed=(open===true)!==tiendaOpen;if(confirmed&&!changed)return;confirmed=true;try{localStorage.setItem('icmx-tienda-abierta',open===true?'1':'0')}catch(_){}if(changed){const previous=MODES()[mi]?.id;tiendaOpen=open===true;mi=Math.max(0,MODES().findIndex(m=>m.id===previous));if(cur==='home')renderHome()}if(tiendaOpen)prepare();if(tiendaOpen)document.dispatchEvent(new Event('icmx:tienda-abierta'));else tiendaBonus=null}).catch(()=>{});refreshStoreGate();window.addEventListener('focus',refreshStoreGate);setInterval(refreshStoreGate,60000);
 })();
 </script>
-<script src="content/bonus-card.js?v=20261224premios" defer></script>
+<script src="content/bonus-card.js?v=20261224golpe" defer></script>
 <script src="content/shop-popup.js?v=20261224premios" defer></script>
 </body></html>
