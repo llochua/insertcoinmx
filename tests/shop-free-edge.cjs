@@ -11,6 +11,7 @@ const fetchMock=async(u,o)=>{
  if(/icmx_live_shop_(status|buyer_access|buyer_quote_guard)$/.test(u))return json(true);
  if(u.endsWith('/oauth/token'))return json({access_token:'t',expires_in:7200});
  if(u.endsWith('/quotations'))return json({id:qid,is_completed:true,rates:[{id:rid,success:true,total:'113.46',currency_code:'MXN',provider_name:'QA'}]});
+ if(u.endsWith('/icmx_live_shop_cancel_unpaid_manual')){sent={rpc:'cancel',b:JSON.parse(o.body)};return json({status:'cancelled'})}
  if(/icmx_live_shop_buyer_place(_free|_bonus_v25)?$/.test(u)){sent={rpc:u.split('/').pop(),b:JSON.parse(o.body)};return json({id:rid,method:'card',subtotal:0,discount:29900,couponPct:100,shippingCost:11346,total:11346,status:'pending'})}
  throw Error('URL inesperada '+u)};
 vm.runInNewContext(src,{Deno:{env:{get:k=>({SUPABASE_URL:'https://ncsloozpsjhflujpwqoi.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'s',SKYDROPX_LIVE_CLIENT_ID:'a',SKYDROPX_LIVE_CLIENT_SECRET:'b'})[k]},serve:f=>handler=f},fetch:fetchMock,Response,Request,AbortSignal,URLSearchParams,crypto,TextEncoder,TextDecoder,Date,JSON,Math,RegExp,Error,Number,Array,Map,Promise,btoa,atob,Uint8Array,setTimeout,encodeURIComponent});
@@ -27,5 +28,6 @@ const card=(id,p)=>({id,pct:p,packId:'p',expiresAt:Date.now()+864e5,reserved:fal
  r=await send({...p,freeId:fid});assert.equal(r.s,200);assert.equal(r.d.total,11346);assert.equal(sent.rpc,'icmx_live_shop_buyer_place_free');assert.equal(sent.b.p_bonus_id,fid);assert.equal('p_pct' in sent.b,false);
  await send({...p,bonusId:bid});assert.equal(sent.rpc,'icmx_live_shop_buyer_place_bonus_v25');
  await send(p);assert.equal(sent.rpc,'icmx_live_shop_buyer_place');
+ assert.equal((await send({action:'cancel_manual',orderId:'x'})).s,400);r=await send({action:'cancel_manual',orderId:rid});assert.equal(r.d.status,'cancelled');assert.deepEqual(sent.b,{p_user:uid,p_id:rid});
  console.log('PASS función: gratis verificada con el álbum, falsa o ajena rechazada, nunca junto con porcentaje, compras normales iguales.');
 })().catch(e=>{console.error(e);process.exitCode=1});
