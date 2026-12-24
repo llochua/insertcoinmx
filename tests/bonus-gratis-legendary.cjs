@@ -3,6 +3,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),base=require('.
 (async()=>{const t=await base(),{one,query,exec,user,cardsOf}=t;try{
  const sql=fs.readFileSync(process.env.LEGENDARY_SQL,'utf8');await exec(sql);await exec(sql);
  for(const f of ['shop_live_late_transfer','shop_live_free_prizes','album_bonus_rules'])await exec(t.read('supabase/sql/'+f+'.sql')); // también después de Legendary
+ // Los bloques de las cartas son los mismos que reparte el sobre.
+ const src=await one("select prosrc from pg_proc where proname='issue_player_pack'");
+ for(const n of [1,2])assert.deepEqual((await query('select design from private_sync.album_blocks where block=$1 order by 1',[n])).map(r=>r.design),[...src.match(new RegExp('v_level'+n+' constant text\\[\\] := ARRAY\\[([^\\]]+)'))[1].matchAll(/'([^']+)'/g)].map(m=>m[1]).sort(),'bloque '+n);
  await exec(`create function public.qa_open(u uuid,n int) returns table(cartas bigint,leg bigint,bonus bigint) language plpgsql as $$
   declare r jsonb;rv bigint;s0 jsonb;begin cartas:=0;leg:=0;bonus:=0;perform set_config('request.jwt.claim.sub',u::text,false);select state into s0 from public.player_snapshots where user_id=u;
   for i in 1..n loop update public.player_snapshots set state=s0 where user_id=u returning revision into rv;
