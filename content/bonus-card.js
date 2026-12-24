@@ -78,7 +78,7 @@ async function reveal(b,done,more=false){
  const ims=await Promise.all([image(base+'back.webp'),...steps.map(x=>image(base+(x===100?'gratis':x)+'.webp?v=2'))]);if(closed)return;
  if(ims.some(i=>!i)){face.alt=isFree?'Playera gratis':pct+'% de descuento';pos.style.opacity=1;say.classList.remove('off');win();return}
  face.src=ims[0].src;
- function win(){won=true;mark(b.id,isFree?'-free':'');d.classList.add('won');talk(isFree?'¡Te ganaste una playera!':pct+'% de descuento');card.setAttribute('aria-label',isFree?'Tu carta Playera gratis':'Tu carta BONUS: '+pct+'% de descuento');try{ga('carta_descuento',{porcentaje:pct})}catch{}setTimeout(()=>{if(!closed)(more?$q('#bxKeep'):go).focus({preventScroll:true})},700)}
+ function win(){won=true;mark(b.id,isFree?'-free':'');d.classList.add('won');talk({20:'¡20% de descuento!',30:'¡Te salió el 30%!',40:'¡40%! El más alto',100:'¡Te ganaste una playera!'}[pct]);card.setAttribute('aria-label',isFree?'Tu carta Playera gratis':'Tu carta BONUS: '+pct+'% de descuento');try{ga('carta_descuento',{porcentaje:pct})}catch{}setTimeout(()=>{if(!closed)(more?$q('#bxKeep'):go).focus({preventScroll:true})},700)}
  /* 1. Aparece una carta que no esperabas. */
  await wait(still?0:350);pos.style.opacity=1;
  if(!still)await pos.animate([{opacity:0,transform:'scale(.94)'},{opacity:1,transform:'none'}],{duration:520,easing:'cubic-bezier(.2,.7,.2,1)'}).finished.catch(()=>{});
