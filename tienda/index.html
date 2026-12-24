@@ -645,6 +645,7 @@ globalThis.ShopConfig=Object.freeze({mode:'remote',shippingEnabled:true,albumEna
   card:async(args)=>{const a=(args.action==='status'&&args.admin===true&&session)?{token:await token(),source:'lab'}:await checkoutAuth();const r=await api('/functions/v1/shop-live-card',args,a.token,'POST',a.source);channel?.postMessage('change');emit();return r},
   saveProduct:x=>mutate('save',{p_id:x.id,p_price:x.price,p_active:x.active,p_on_hand:x.onHand,p_offer_price:x.offerPrice??null}),
   cancelUnpaidCard:async(id)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'cancel_card',orderId:id},a.token,'POST',a.source)},
+  cancelManual:async(id)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'cancel_manual',orderId:id},a.token,'POST',a.source)},
   manualStatus:async(id)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'manual_status',orderId:id},a.token,'POST',a.source)},
   reviewManual:(id,status,reference)=>mutate('manual_review',{p_id:id,p_status:status,p_reference:reference||null}),
   recordShipment:(id,carrier,tracking)=>mutate('record_shipment',{p_id:id,p_carrier:carrier,p_tracking:tracking}),
@@ -886,9 +887,9 @@ function historyMarkup(orders){
  if(!orders.length)return '<div class="cart-empty"><h3>No tienes pedidos</h3><p>Aquí aparecerán tus futuras compras.</p></div>';
  return orders.map(o=>{
   const state=states[o.status]||'Por verificar',method=methods[o.method]||'Pago',ref=safe(String(o.id||'').slice(0,8).toUpperCase()),pending=o.status==='pending';
-  const desc=pending?(o.method==='card'?(o.mpState?'Pago en revisión. No pagues de nuevo.':'Reserva activa, pago pendiente.'):'Esperando validación manual.'):(o.status==='expired'||o.status==='cancelled'?'No realices el pago de esta reserva.':'');
+  const desc=pending?(o.method==='card'?(o.mpState?'Pago en revisión. No pagues de nuevo.':'Reserva activa, pago pendiente.'):o.awaitingReview?'Terminó el plazo para pagar. Si ya pagaste, lo estamos verificando; no pagues de nuevo.':'Esperando validación manual.'):(o.status==='expired'||o.status==='cancelled'?'No realices el pago de esta reserva.':'');
   const details=(Array.isArray(o.items)?o.items:[]).map(x=>safe(x.name||x.id)+' · '+safe(x.size)+' × '+safe(x.qty)).join('<br>');
-  return '<article class="history-row"><div class="history-heading"><strong>Pedido '+ref+'</strong><span class="history-state '+safe(o.status)+'">'+state+'</span></div><p>'+safe(new Date(o.createdAt).toLocaleDateString('es-MX'))+' · '+method+'</p><p>'+details+'</p><strong>'+money(o.total??o.subtotal)+' MXN</strong>'+(o.discount?'<p>Usaste tu carta '+safe(o.couponPct)+'%: −'+money(o.discount)+'</p>':'')+(o.trackingCarrier?'<p>Paquetería: '+safe(o.trackingCarrier)+'</p>':'')+(o.trackingNumber?'<p>Rastreo: '+safe(o.trackingNumber)+'</p>':'')+(desc?'<p>'+desc+'</p>':'')+(pending?'<button type="button" class="btn outline wide" data-resume-order="'+safe(o.id)+'">'+(o.method==='card'?(o.mpState?'Consultar pago':'Continuar pago'):'Ver datos de pago')+'</button>':'')+'</article>';
+  return '<article class="history-row"><div class="history-heading"><strong>Pedido '+ref+'</strong><span class="history-state '+safe(o.status)+'">'+state+'</span></div><p>'+safe(new Date(o.createdAt).toLocaleDateString('es-MX'))+' · '+method+'</p><p>'+details+'</p><strong>'+money(o.total??o.subtotal)+' MXN</strong>'+(o.discount?'<p>Usaste tu carta '+safe(o.couponPct)+'%: −'+money(o.discount)+'</p>':'')+(o.trackingCarrier?'<p>Paquetería: '+safe(o.trackingCarrier)+'</p>':'')+(o.trackingNumber?'<p>Rastreo: '+safe(o.trackingNumber)+'</p>':'')+(desc?'<p>'+desc+'</p>':'')+(pending?'<button type="button" class="btn outline wide" data-resume-order="'+safe(o.id)+'">'+(o.method==='card'?(o.mpState?'Consultar pago':'Continuar pago'):o.awaitingReview?'Ver pedido':'Ver datos de pago')+'</button>':'')+'</article>';
  }).join('');
 }
 let resumeOrderBusy=false;
@@ -1001,9 +1002,17 @@ function manualResult(o){
  const bank=o.bankInstructions,transfer=o.method==='transfer',number=transfer?bank.clabe:bank.account;
  details='<section class="checkout-section"><h3>Datos para '+(transfer?'transferencia':'depósito')+'</h3><div class="manual-bank"><div><small>Banco</small><strong>'+safe(bank.bank)+'</strong></div><div><small>Beneficiario</small><strong>'+safe(bank.beneficiary)+'</strong></div><div><small>'+(transfer?'CLABE interbancaria':'Número de cuenta')+'</small><strong class="manual-number">'+safe(number)+'</strong><button class="text-link manual-copy" type="button" data-bank-copy="'+safe(number)+'">Copiar</button></div><div><small>Concepto o referencia</small><strong>'+safe(ref)+'</strong><button class="text-link manual-copy" type="button" data-bank-copy="'+safe(ref)+'">Copiar</button></div></div></section><p class="lead">Paga el total exacto antes del '+safe(new Date(o.expiresAt).toLocaleString('es-MX'))+'. Conserva tu comprobante. Ya tenemos tu dirección y contacto; verificaremos el pago y prepararemos tu envío.</p><p class="caption">No pagues si la reserva venció.</p>';
  }
- if(pending&&!o.bankInstructions)details='<p class="lead">No pudimos cargar los datos bancarios. Consulta el estado antes de pagar.</p>';
+ if(pending&&o.awaitingReview)details='<p class="lead">Si ya pagaste antes de esa hora, no hagas nada más: tu pedido sigue apartado y te avisaremos por correo. Si no pagaste, ya no lo hagas; puedes liberar tu reserva y volver a comprar.</p>';
+ else if(pending&&!o.bankInstructions)details='<p class="lead">No pudimos cargar los datos bancarios. Consulta el estado antes de pagar.</p>';
  if(!pending)rememberManual(null);
- cartScreen('result',pending?'Pago pendiente':paid?'Pago confirmado':'Reserva terminada','<div class="flow-panel">'+resultMarkup(o,pending?'Espera de pago':paid?'Pago confirmado':'Pedido '+(o.status==='expired'?'vencido':'cancelado'),pending?'Tu pedido está reservado. No se ha realizado ningún cobro automático.':paid?'Tu pago fue validado.':'No realices el pago de esta reserva.',paid)+details+'</div>',pending?'<button class="btn wide" id="manualCheck">Consultar estado</button><button class="text-link wide" data-close="cartDialog">Cerrar</button>':'<button class="btn wide" data-close="cartDialog">Seguir comprando</button>');
+ cartScreen('result',o.awaitingReview?'Pago en revisión':pending?'Pago pendiente':paid?'Pago confirmado':'Reserva terminada','<div class="flow-panel">'+resultMarkup(o,o.awaitingReview?'Terminó el plazo para pagar':pending?'Espera de pago':paid?'Pago confirmado':'Pedido '+(o.status==='expired'?'vencido':'cancelado'),pending?(o.awaitingReview?'Venció el '+safe(new Date(o.expiresAt).toLocaleString('es-MX',{dateStyle:'long',timeStyle:'short'})):'Tu pedido está reservado. No se ha realizado ningún cobro automático.'):paid?'Tu pago fue validado.':'No realices el pago de esta reserva.',paid)+details+'</div>',pending?'<button class="btn wide" id="manualCheck">Consultar estado</button><button class="text-link wide" id="manualRelease" data-order="'+safe(o.id)+'">No pagué, liberar mi reserva</button><button class="text-link wide" data-close="cartDialog">Cerrar</button>':'<button class="btn wide" data-close="cartDialog">Seguir comprando</button>');
+}
+let releaseBusy=false;
+async function releaseManual(btn){
+ if(releaseBusy)return;
+ if(!btn.dataset.sure){btn.dataset.sure='1';btn.textContent='Confirmar: no hice ningún pago';return}
+ releaseBusy=true;btn.disabled=true;
+ try{const o=await ShopStore.cancelManual(btn.dataset.order);rememberManual(null);await refreshCatalog(true).catch(()=>{});loadBonus();manualResult(o)}catch(e){btn.disabled=false;cartError(e.message||'No se pudo liberar la reserva.')}finally{releaseBusy=false}
 }
 async function checkManual(){
  const id=manualId();if(!id){renderCart();return}
@@ -1028,6 +1037,7 @@ if(btn.dataset.detailAct){qty+=btn.dataset.detailAct==='plus'?1:-1;renderDetail(
 if(btn.id==='addCart'||btn.id==='addCartMobile'){addCart();return}
 if(btn.id==='cartOpen'||btn.id==='mobileCartOpen'){openCart();return}
 if(btn.dataset.cartAct){if(checkoutBusy||placing)return;const key=btn.dataset.key;const [id,s]=key.split('|');const n=cart[key]||0;if(btn.dataset.cartAct==='remove')delete cart[key];else if(btn.dataset.cartAct==='plus'&&n<byId[id].stock[s])cart[key]=n+1;else if(btn.dataset.cartAct==='minus'&&n>1)cart[key]=n-1;updateCart();renderCart();return}
+if(btn.id==='manualRelease'){releaseManual(btn);return}
 if(btn.dataset.resumeOrder){resumeOrder(btn.dataset.resumeOrder);return}
 if(btn.id==='myOrdersNext'||btn.id==='myOrdersPrev'){renderMyOrders(Math.max(0,historyOffset+(btn.id==='myOrdersNext'?20:-20)));return}
 if(['myOrdersNav','myOrdersTop','myOrdersCart','myOrdersRefresh'].includes(btn.id)){if(!$('cartDialog').open)$('cartDialog').showModal();renderMyOrders();return}
