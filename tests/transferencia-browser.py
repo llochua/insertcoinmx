@@ -1,0 +1,40 @@
+"""Transferencia con plazo vencido. Todo simulado: sin red, cobros ni progreso real."""
+import json,time,os
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+ROOT=Path(__file__).resolve().parents[1];O='https://insertcoinmx.com';UID='11111111-1111-4111-8111-111111111111'
+now=int(time.time()*1000);ex=now+6*864*10**5
+H={'access-control-allow-origin':O,'access-control-allow-methods':'*','access-control-allow-headers':'*'}
+S=json.dumps(dict(access_token='tok',refresh_token='r',expires_at=int(time.time())+3600,user=dict(id=UID,email='qa@example.test',email_confirmed_at='y',is_anonymous=False)))
+shots=os.environ.get('SHOTS');state={}
+OID='aaaaaaaa-0000-4000-8000-000000000001'
+def order(**k):return dict(dict(id=OID,method='transfer',status='pending',items=[dict(id='neo',name='Neo Geo',size='M',qty=1,unitPrice=29900)],subtotal=29900,discount=0,couponPct=None,shippingCost=11346,total=41246,createdAt=now-30*36*10**5,updatedAt=now,expiresAt=now-6*36*10**5,mpState=None,awaitingReview=True),**k)
+def route(r):
+ q=r.request;u=q.url
+ if q.method=='OPTIONS':return r.fulfill(status=204,headers=H)
+ if u.startswith(O):
+  f=ROOT/u.split('?')[0].split('#')[0].replace(O+'/','')
+  if f.is_dir():f=f/'index.html'
+  if f.name=='gratis.webp' and not f.exists():f=ROOT/'content/bonus/40.webp' # arte dorado pendiente
+  return r.fulfill(path=f) if f.is_file() else r.fulfill(status=404)
+ if 'icmx_live_shop_status' in u:return r.fulfill(headers=H,json=True)
+ if 'icmx_live_shop_catalog' in u:return r.fulfill(headers=H,json=[])
+ if '/functions/v1/' in u:
+  d=q.post_data_json or {};a=d.get('action');state.setdefault('acts',[]).append(a)
+  if a=='bonus':return r.fulfill(headers=H,json=dict(bonus=None,free=None))
+  if a=='orders':return r.fulfill(headers=H,json=[order(**state.get('o',{}))])
+  if a=='manual_status':return r.fulfill(headers=H,json=order(**state.get('o',{})))
+  if a=='cancel_manual':state['o']=dict(status='cancelled',awaitingReview=False);return r.fulfill(headers=H,json=order(**state['o']))
+  return r.fulfill(headers=H,json={'allowed':True})
+ r.abort()
+with sync_playwright() as p:
+ b=p.chromium.launch(args=['--no-sandbox'])
+ for w,h in((390,844),(320,640),(1280,800)):
+  state.clear();c=b.new_context(viewport=dict(width=w,height=h),service_workers='block');c.add_init_script("localStorage.setItem('icmx-auth-qa-nov2026',"+json.dumps(S)+")");c.route('**/*',route)
+  g=c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(str(e)));g.goto(O+'/tienda/index.html',wait_until='domcontentloaded');g.wait_for_timeout(600);g.evaluate("()=>{$('cartDialog').open||$('cartDialog').showModal();renderMyOrders()}")
+  expect(g.locator('.history-row')).to_contain_text('Si ya pagaste, lo estamos verificando',timeout=8000);g.get_by_role('button',name='Ver pedido').click();expect(g.locator('#cartBody')).to_contain_text('Terminó el plazo para pagar');expect(g.locator('#cartBody')).not_to_contain_text('CLABE')
+  if shots:g.wait_for_timeout(300);g.screenshot(path=f'{shots}/{w}-3-transferencia.png')
+  r=g.locator('#manualRelease');r.click();expect(r).to_have_text('Confirmar: no hice ningún pago');assert 'cancel_manual' not in state['acts'];r.click();expect(g.locator('#cartBody')).to_contain_text('Pedido cancelado',timeout=8000);assert state['acts'].count('cancel_manual')==1
+  assert g.evaluate('document.documentElement.scrollWidth<=innerWidth');assert not errs,errs;c.close()
+ b.close()
+ print('PASS transferencia vencida en la tienda; 320, 390 y 1280.')
