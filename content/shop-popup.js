@@ -140,7 +140,7 @@ if(preview){
 let prices=null,pricesAt=0;
 const until=ms=>new Date(ms).toLocaleDateString('es-MX',{day:'numeric',month:'long'});
 function menuBonus(){
- const tab=document.querySelector('#mTabs>[data-mode=tienda]'),off=tiendaBonus?(tiendaBonus.pct===100?'Gratis':'−'+tiendaBonus.pct+'%'):'';
+ const tab=document.querySelector('#mTabs>[data-mode=tienda]'),off=tiendaBonus?(tiendaBonus.pct===100?'Gratis':tiendaBonus.pct+'%'):'';
  if(tab){if(off)tab.dataset.off=off;else delete tab.dataset.off}
  const tile=document.querySelector('#mFan>[data-mode=tienda]');if(!tile)return;
  const b=tiendaBonus,free=b?.pct===100;let card=tile.querySelector('.mb-band');

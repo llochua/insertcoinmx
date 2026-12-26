@@ -27,13 +27,22 @@ with sync_playwright() as p:
   tile=lambda m:g.locator(f'#mFan>[data-mode={m}] .lab span');tab=lambda m:g.locator(f'#mTabs>[data-mode={m}]')
   expect(tile('pack')).to_contain_text('2 sobres listos');expect(tile('event')).to_contain_text('1 sobre listo');expect(tile('album')).to_contain_text('3 cartas nuevas')
   for m,v in(('pack','Sobres, 2 sobres listos'),('event','Evento, 1 sobre listo'),('album','Álbum, 3 cartas nuevas')):expect(tab(m)).to_have_attribute('aria-label',v)
-  assert g.evaluate("document.querySelectorAll('#mTabs svg').length===MODES().length&&document.querySelectorAll('#mTabs>[data-off]').length===4")
+  assert g.evaluate("document.querySelectorAll('#mTabs svg').length===MODES().length&&document.querySelectorAll('#mTabs .me-w[data-n]').length===4")
   def ver(m,n):
    g.evaluate("m=>{mi=MODES().findIndex(x=>x.id===m);renderHome()}",m);g.wait_for_timeout(550);assert g.evaluate(FIT),(w,m)
    if shots:g.screenshot(path=f'{shots}/est-{w}-{n}.png')
   for m in('pack','event','album','tienda'):ver(m,m)
   g.evaluate("()=>{S.freeUsed=1;ngRemote.state.next=Date.now()+9e6}");expect(tile('pack')).to_contain_text('1 sobre listo');expect(tile('event')).to_contain_text('Sobre en 02:')
   g.evaluate("()=>{S.freeUsed=2}");expect(tile('pack')).to_contain_text('Sobre en ');ver('pack','espera')
-  g.evaluate("go('album')");g.wait_for_timeout(200);g.evaluate("go('home')");expect(tile('album')).to_have_text('3 cartas obtenidas');expect(g.locator('#mTabs>[data-off]')).to_have_count(1)
+  n="()=>[...document.querySelectorAll('#mTabs .me-w[data-n]')].map(e=>e.parentNode.dataset.mode+':'+e.dataset.n).join()"
+  casa=lambda:(g.evaluate("go('home')"),g.wait_for_timeout(150),g.evaluate(n))[2]
+  assert g.evaluate(n)=='tienda:1,album:3',g.evaluate(n)
+  g.evaluate("go('album')");g.wait_for_timeout(150);x=casa();assert x=='tienda:1',x;expect(tile('album')).to_have_text('3 cartas obtenidas')
+  g.evaluate("go('tienda')");g.wait_for_timeout(150);x=casa();assert x=='',x
+  g.evaluate("()=>{S.freeUsed=0;ngRemote.state.next=Date.now()-5}");x=casa();assert x=='pack:2,event:1',x
+  g.evaluate("go('pack')");g.wait_for_timeout(150);x=casa();assert x=='event:1',x # entrar basta, aunque no abras
+  g.evaluate("()=>{S.freeUsed=1}");x=casa();assert x=='event:1',x;expect(tile('pack')).to_contain_text('1 sobre listo')
+  g.evaluate("()=>{S.extra=1}");x=casa();assert x=='pack:2,event:1',x # llegó un sobre nuevo
+  g.evaluate("go('event')");g.wait_for_timeout(150);x=casa();assert x=='pack:2',x
   assert g.evaluate('document.documentElement.scrollWidth<=innerWidth');assert not errs,errs;c.close()
  b.close();print('PASS estado: listos, uno, espera, nuevas y vistas; cuatro pantallas.')

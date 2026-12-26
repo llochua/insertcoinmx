@@ -29,7 +29,7 @@ with sync_playwright() as p:
    if shots and name in('20','gratis','nada'):g.screenshot(path=f'{shots}/menu-{w}-{name}.png')
    if name!='nada':
     assert g.evaluate("()=>{const i=document.querySelector('.mb-band'),l=document.querySelector('.has-bonus .lab');return i.scrollWidth<=i.clientWidth+1&&l.scrollWidth<=l.clientWidth+1}"),(w,name,g.evaluate("()=>{const l=document.querySelector('.has-bonus .lab');return [l.scrollWidth,l.clientWidth,l.innerText,getComputedStyle(l.querySelector('.mb-price')).fontSize]}"))
-    g.evaluate("mi=0;renderHome()");expect(g.locator("#mTabs>[data-mode=tienda]")).to_have_attribute("data-off","Gratis" if free else f"−{bonus}%");g.wait_for_timeout(450)
+    g.evaluate("mi=0;renderHome()");expect(g.locator("#mTabs>[data-mode=tienda]")).to_have_attribute("data-off","Gratis" if free else f"{bonus}%");g.wait_for_timeout(450)
     if shots and name=='20':g.screenshot(path=f'{shots}/menu-{w}-inicio.png')
     g.evaluate("()=>{cloudSync.myBonus=async()=>null;cloudSync.myFree=async()=>null;go('home')}");expect(t.locator('.mb-band')).to_have_count(0);expect(t.locator('.lab span')).to_have_text('Encuentra tu talla');expect(g.locator('#mTabs>[data-off]')).to_have_count(0)
    assert g.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,name);assert not errs,errs;c.close()
