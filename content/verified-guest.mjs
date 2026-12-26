@@ -43,7 +43,7 @@ export async function ensureVerifiedGuest({auth,storage,exclusive,captchaToken})
   return verified.user;
  });
 }
-export async function beginGuestUpgrade({auth,expectedUid,email,ini,handle,redirectTo}){
+export async function beginGuestUpgrade({auth,expectedUid,email,ini,handle,redirectTo,legalVersion}){
  const {data:before,error}=await auth.getUser();
  if(error)throw error;
  if(!expectedUid||before?.user?.id!==expectedUid||before.user.is_anonymous!==true)
@@ -53,13 +53,13 @@ export async function beginGuestUpgrade({auth,expectedUid,email,ini,handle,redir
  // Supabase requiere verificar el correo primero. No usar signUp aquí:
  // crearía un UID distinto y perdería el vínculo con todos los sobres.
  const {data,error:updateError}=await auth.updateUser({
-  email,data:{icmx_initials:ini,icmx_handle:handle,icmx_guest_upgrade:true,icmx_guest_password_set:false}
+  email,data:{icmx_initials:ini,icmx_handle:handle,icmx_guest_upgrade:true,icmx_guest_password_set:false,...(legalVersion?{icmx_legal_version:legalVersion}:{})}
  },{emailRedirectTo:redirectTo});
  if(updateError)throw updateError;
  if(data?.user?.id!==expectedUid)throw fail('guest_identity_changed');
  return data.user;
 }
-export async function finishGuestUpgrade({auth,expectedUid,password}){
+export async function finishGuestUpgrade({auth,expectedUid,password,legalVersion}){
  const {data:before,error}=await auth.getUser();
  if(error)throw error;
  const user=before?.user;
@@ -67,7 +67,7 @@ export async function finishGuestUpgrade({auth,expectedUid,password}){
     !user.email_confirmed_at||upgradeStage(user)!=='password')throw fail('guest_email_not_verified');
  if(typeof password!=='string'||password.length<8)throw fail('weak_password');
  const {data,error:updateError}=await auth.updateUser({
-  password,data:{icmx_guest_password_set:true}
+  password,data:{icmx_guest_password_set:true,...(legalVersion?{icmx_legal_version:legalVersion}:{})}
  });
  if(updateError)throw updateError;
  if(data?.user?.id!==expectedUid||data.user.is_anonymous!==false)
