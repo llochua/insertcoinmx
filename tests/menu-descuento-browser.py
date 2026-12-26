@@ -28,8 +28,8 @@ with sync_playwright() as p:
    g.wait_for_timeout(500)
    if shots and name in('20','gratis','nada'):g.screenshot(path=f'{shots}/menu-{w}-{name}.png')
    if name!='nada':
-    m=g.evaluate("()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),c=r('#mFan>[data-mode=tienda] .mb-card'),l=r('#mFan>[data-mode=tienda] .lab small'),h=r('#homePlayerCards').bottom;return [c.right<=innerWidth,innerHeight<500||c.bottom<=l.top+2,document.querySelector('.mb-card').naturalWidth>0,Math.round(c.top),Math.round(h),Math.round(c.bottom),Math.round(l.top)]}");assert all(m[:3]),(w,name,m)
-    g.evaluate("mi=0;renderHome()");expect(g.locator("#mTabs>[data-mode=tienda]")).to_have_attribute("data-off","Gratis" if free else f"−{bonus}%");g.wait_for_timeout(450)
+    m=g.evaluate("()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),c=r('#mFan>[data-mode=tienda] .mb-card'),l=r('#mFan>[data-mode=tienda] .lab small'),h=r('#homePlayerCards').bottom;return [c.right<=innerWidth,innerHeight<500||(()=>{const p=document.querySelector('.mb-price'),k=document.createRange();k.selectNodeContents(p.firstChild.nodeType===3?p:p.querySelector('s')||p);const b=document.querySelector('#mFan>[data-mode=tienda] .lab b'),x=document.createRange();x.selectNodeContents(b);return c.left>=x.getBoundingClientRect().right&&c.bottom<=p.getBoundingClientRect().top+4})(),document.querySelector('.mb-card').naturalWidth>0,Math.round(c.top),Math.round(h),Math.round(c.bottom),Math.round(l.top)]}");assert all(m[:3]),(w,name,m)
+    g.evaluate("mi=0;renderHome()");expect(g.locator("#mTabs>[data-mode=tienda]")).to_have_attribute("data-off","Gratis" if free else f"{bonus}%");g.wait_for_timeout(450)
     if shots and name=='20':g.screenshot(path=f'{shots}/menu-{w}-inicio.png')
     g.evaluate("()=>{cloudSync.myBonus=async()=>null;cloudSync.myFree=async()=>null;go('home')}");expect(t.locator('.mb-card')).to_have_count(0);expect(t.locator('.lab span')).to_have_text('Encuentra tu talla');expect(g.locator('#mTabs>[data-off]')).to_have_count(0)
    assert g.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,name);assert not errs,errs;c.close()
