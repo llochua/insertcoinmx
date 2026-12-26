@@ -15,7 +15,8 @@ const css=document.createElement('style');css.textContent=`
 #home #mTabs button[data-off]:not(.on){color:#ffffffb8}
 #home #mTabs button.on{color:#ffd400;background:none;box-shadow:none}
 #home #mTabs .me-w[data-n]::after{content:attr(data-n);position:absolute;left:calc(50% + 5px);top:3px;box-sizing:border-box;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e8212e;color:#fff;box-shadow:0 0 0 2px #0b0930;font-size:11px;line-height:17px;font-weight:700;letter-spacing:0;text-align:center;white-space:nowrap}
-@media(min-height:561px){#home #mTabs [data-mode=tienda] .me-w[data-n$='%']::after{left:50%;padding:0 3px;font-size:10px}}
+#home #mTabs [data-mode=tienda] .me-w[data-n$='%']::after{left:50%;padding:0 3px;font-size:10px}
+@media(max-height:560px){#home #mTabs [data-mode=tienda] .me-w[data-n$='%']::after{left:calc(100% - 3px)}}
 @media(max-width:379px){#home .mtabs{padding-inline:4px!important}#home #mTabs button{font-size:10px!important}}
 @media(max-height:560px){#home .mtabs{padding:0 10px 4px}#home #mTabs button{flex-direction:row;gap:5px;min-height:32px;padding:0}#home #mTabs button svg{width:18px;height:18px}#home #mTabs .me-w{position:relative}#home #mTabs .me-w[data-n]::after{left:calc(100% + 3px);top:-7px}}
 @media(prefers-reduced-motion:no-preference){#home #mTabs .me-w[data-n]::after{animation:mePop .35s cubic-bezier(.2,.9,.3,1.4)}}
