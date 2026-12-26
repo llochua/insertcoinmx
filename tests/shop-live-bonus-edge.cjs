@@ -4,11 +4,14 @@ const uid='11111111-1111-4111-8111-111111111111',qid='22222222-2222-4222-8222-22
 let handler,placed,providerBody,providerCount=0,operator=true,albumGuest=false,albumLimited=false,open=true;
 const json=(x,s=200)=>new Response(JSON.stringify(x),{status:s});
 let album=null,state='free',bonusBody=null;
+let freeReads=0;
 const fetchMock=async(url,opt)=>{
+ if(url.endsWith('/icmx_shop_buyer_kind'))return json(albumGuest?'guest':null);
+ if(url.endsWith('/icmx_my_free')){freeReads++;return json(null)}
  if(url==='https://ynugqxbtszhsupadqdkz.supabase.co/rest/v1/rpc/icmx_my_bonus'){assert.equal(opt.headers.Authorization,'Bearer album-token');return json(album)}
  if(url.endsWith('/icmx_live_bonus_state')){assert.equal(opt.headers.Authorization,'Bearer service');return json(state)}
  if(url.endsWith('/icmx_live_shop_buyer_place_bonus_v25')){bonusBody=JSON.parse(opt.body);return json({id:orderId,method:'card',subtotal:47840,discount:11960,couponPct:20,shippingCost:bonusBody.p_shipping_cost,total:47840+bonusBody.p_shipping_cost,status:'pending'})}
- if(url.endsWith('/auth/v1/user')){if(url.startsWith('https://ynugqxbtszhsupadqdkz.supabase.co'))return opt.headers.Authorization==='Bearer album-token'?json({id:uid,email_confirmed_at:'yes',is_anonymous:albumGuest}):json({},401);return opt.headers.Authorization==='Bearer owner'?json({id:uid,email_confirmed_at:'yes'}):json({},401)}
+ if(url.endsWith('/auth/v1/user')){if(url.startsWith('https://ynugqxbtszhsupadqdkz.supabase.co'))return opt.headers.Authorization==='Bearer album-token'?json({id:uid,email_confirmed_at:albumGuest?null:'yes',is_anonymous:albumGuest}):json({},401);return opt.headers.Authorization==='Bearer owner'?json({id:uid,email_confirmed_at:'yes'}):json({},401)}
  if(url.endsWith('/icmx_live_shop_status'))return json(open);
  if(url.endsWith('/icmx_live_shop_buyer_access'))return json(open);
  if(url.endsWith('/icmx_live_shop_buyer_quote_guard'))return json(!albumLimited);
@@ -35,5 +38,6 @@ const card={id:'eeeeeeee-0000-4000-8000-000000000001',pct:20,packId:'p',expiresA
  album=card;const o=await (await send({...req,bonusId:card.id,pct:99})).json();
  assert.equal(o.total,47840+16588);assert.equal(o.discount,11960);assert.equal(o.couponPct,20);assert.equal(bonusBody.p_pct,20);assert.equal(bonusBody.p_bonus_id,card.id);assert.equal(bonusBody.p_expires_at_ms,card.expiresAt);assert.equal(bonusBody.expected_subtotal,59800);
  await send(req);assert.ok(placed);
+ albumGuest=true;const before=freeReads;for(const pct of [20,30,40]){album={...card,pct};assert.equal((await get()).pct,pct)}assert.equal(freeReads,before);album=card;const guestQuote=await (await send({...input,action:'quote'})).json();const guestReq={...req,ticket:guestQuote.ticket};assert.equal((await send({...guestReq,bonusId:card.id})).status,200);assert.equal(bonusBody.p_user,uid);assert.equal((await send({...guestReq,freeId:card.id})).status,409);assert.equal(freeReads,before);
  console.log('PASS: discount card verified against album, server percentage only, forged/expired/used cards rejected before reserving (mocked).');
 })().catch(e=>{console.error(e);process.exitCode=1});
