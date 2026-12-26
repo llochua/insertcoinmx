@@ -3771,9 +3771,23 @@ function renderHome(){ngDailyPopup();const u=albumUniqueTotal(),N=NAV,M=MODES(),
  const tabs=$('mTabs');
  reconcileMenu(tabs,M,m=>`<button>${m.id==='event'?'Evento':m.t.replace(' del día','')}</button>`);
  [...tabs.children].forEach((tab,i)=>{tab.dataset.i=i;tab.classList.toggle('on',i===mi);tab.classList.toggle('lock',!!M[i].lock);tab.setAttribute('aria-pressed',String(i===mi))});
+ menuCounts();
  const m=M[mi];updateHomePackCTA(m);$('mAmb').style.backgroundImage=menuArtSrc(m)?`url(${menuArtSrc(m)})`:'none';
  const d=dups();$('dupBar').classList.toggle('on',d>=TRADE_COST);$('tDup').textContent='Tienes '+d+' repetidas: cambia 15 por un sobre extra';$('tDupB').disabled=d<TRADE_COST;
  $('test').textContent=(S.test||PRUEBA)?'PRUEBA · SOBRES ILIMITADOS':''}
+/* Pestañas del menú: solo llevan número si hay algo que hacer ahí. Sobres y Evento, los que puedes abrir; Álbum, las cartas nuevas desde tu última visita. */
+const albumSeenKey=()=>'icmx-album-visto-'+(cloudSync?.navidadIdentity?.()||'local');
+function albumSeen(save){if(cloudSync?.navidadIdentity?.()&&!ngRemote)return 0;try{const n=albumUniqueTotal(),k=albumSeenKey(),old=localStorage.getItem(k);if(save||old===null||+old>n)localStorage.setItem(k,n);return save||old===null?0:Math.max(0,n-old)}catch{return 0}}
+function menuCounts(){
+ const packs=event=>{const st=packSelectorState(event);return st.ready&&!st.unlimited?(st.pending?Math.max(1,st.count):st.count):0};
+ const counts={pack:[packs(false),'por abrir'],event:[ngSeasonActive()?packs(true):0,'por abrir'],album:[albumSeen(),'nuevas']};
+ for(const [id,[n,label]] of Object.entries(counts)){
+  const tab=document.querySelector('#mTabs>[data-mode='+id+']');if(!tab)continue;
+  const v=n>99?'99+':n>0?String(n):'';if((tab.dataset.count||'')===v)continue;
+  if(v){tab.dataset.count=v;tab.setAttribute('aria-label',tab.textContent+', '+v+' '+label)}else{delete tab.dataset.count;tab.removeAttribute('aria-label')}
+ }
+}
+setInterval(()=>{if(cur==='home'&&!document.hidden)menuCounts()},2000);
 function updateHomePackCTA(m=MODES()[mi]){
  const button=$('mGo'),waiting=m.id==='pack'&&m.off;
  if(waiting){
@@ -4731,7 +4745,7 @@ function reconcileAlbumGrid(rows){
  }
 }
 function requestAlbumRefresh(){if(albumIsScrolling){albumRefreshPending=true;return}renderAlbum()}
-function renderAlbum(){
+function renderAlbum(){albumSeen(true);
  if(!fd&&!$('zoom').open&&!$('editorialStoryReader').open)albumRefreshPending=false;
  document.querySelector('#album .vt').textContent='Álbum';
  $('album').classList.remove('ng-collection');
@@ -5868,6 +5882,8 @@ import('./content/cloud-sync.mjs?v=20261224-premios').then(({startCloudSync,same
 </script><link rel="stylesheet" href="content/password-toggle.css?v=20261223"><script defer src="content/password-toggle.js?v=20261223"></script><script type="module" src="content/auth-account.js?v=20261223entrada"></script><script type="module" src="content/avatar-profile.js?v=20261205avatars"></script><style>
 #tiendaFrame{flex:1;width:100%;min-height:0;border:0;background:transparent;display:block}
 @media(min-width:1000px){.crt:has(#tienda.on){width:min(1160px,calc(100vw - 64px))}}
+#home #mTabs button[data-count]{color:#ffffffd9}#home #mTabs button.on[data-count]{color:#fff7d5}
+#home #mTabs button[data-count]::before{content:attr(data-count);position:absolute;left:50%;top:-14px;transform:translateX(-50%);box-sizing:border-box;min-width:18px;height:18px;padding:3px 5px;border-radius:9px;background:#120f1a;color:#fff;box-shadow:0 0 0 1.5px #ffffff80;font-size:12px;line-height:1;font-weight:700;letter-spacing:0;text-align:center}
 #home #mTabs button{min-width:0}@media(max-width:379px){#home #mTabs:has(button:nth-child(7)){gap:0;padding-inline:4px}#home #mTabs:has(button:nth-child(7)) button{font-size:10.5px;padding-inline:2px}}
 </style>
 <script>
