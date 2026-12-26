@@ -26,13 +26,13 @@ with sync_playwright() as p:
   g.goto(O+'/index.html?preview=tienda&carta=hyrule_f',wait_until='load');g.wait_for_function("typeof icmxBonusReveal==='function'&&cur==='pack'&&ngCollection",timeout=30000);g.evaluate(MOCK)
   tile=lambda m:g.locator(f'#mFan>[data-mode={m}] .lab span');tab=lambda m:g.locator(f'#mTabs>[data-mode={m}]')
   expect(tile('pack')).to_contain_text('2 sobres listos');expect(tile('event')).to_contain_text('1 sobre listo');expect(tile('album')).to_contain_text('3 cartas nuevas')
-  for m,v in(('pack','2'),('tienda','−20%'),('event','1'),('album','3')):expect(tab(m)).to_have_attribute('data-off',v)
-  assert g.evaluate("document.querySelectorAll('#mTabs>[data-off]').length")==4
+  for m,v in(('pack','Sobres, 2 sobres listos'),('event','Evento, 1 sobre listo'),('album','Álbum, 3 cartas nuevas')):expect(tab(m)).to_have_attribute('aria-label',v)
+  assert g.evaluate("[...document.querySelectorAll('#mTabs>*')].every(b=>getComputedStyle(b,'::before').content==='none')")
   def ver(m,n):
    g.evaluate("m=>{mi=MODES().findIndex(x=>x.id===m);renderHome()}",m);g.wait_for_timeout(550);assert g.evaluate(FIT),(w,m)
    if shots:g.screenshot(path=f'{shots}/est-{w}-{n}.png')
-  for m in('pack','event','album'):ver(m,m)
-  g.evaluate("()=>{S.freeUsed=1;ngRemote.state.next=Date.now()+9e6}");expect(tile('pack')).to_contain_text('1 sobre listo');expect(tile('event')).to_contain_text('Sobre en 02:');expect(tab('event')).not_to_have_attribute('data-off','1')
+  for m in('pack','event','album','tienda'):ver(m,m)
+  g.evaluate("()=>{S.freeUsed=1;ngRemote.state.next=Date.now()+9e6}");expect(tile('pack')).to_contain_text('1 sobre listo');expect(tile('event')).to_contain_text('Sobre en 02:')
   g.evaluate("()=>{S.freeUsed=2}");expect(tile('pack')).to_contain_text('Sobre en ');ver('pack','espera')
   g.evaluate("go('album')");g.wait_for_timeout(200);g.evaluate("go('home')");expect(tile('album')).to_have_text('3 cartas obtenidas');expect(g.locator('#mTabs>[data-off]')).to_have_count(1)
   assert g.evaluate('document.documentElement.scrollWidth<=innerWidth');assert not errs,errs;c.close()

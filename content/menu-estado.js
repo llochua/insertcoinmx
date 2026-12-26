@@ -1,4 +1,4 @@
-/* Menú: qué te espera en Sobres, Evento y Álbum. Usa el renglón de texto de cada carta y la misma etiqueta de la pestaña Tienda.
+/* Menú: qué te espera en Sobres, Evento y Álbum. Se dice con palabras en la carta; las pestañas quedan limpias.
    Con sobres: cuántos. Sin sobres: cuánto falta. Álbum: cartas nuevas desde tu última visita en este navegador. */
 (()=>{
 const css=document.createElement('style');css.textContent=`
@@ -34,7 +34,7 @@ function draw(){
   if(!['pack','event','album'].includes(m.id))continue;
   const st=state(m.id),tile=document.querySelector('#mFan>[data-mode='+m.id+']'),tab=document.querySelector('#mTabs>[data-mode='+m.id+']'),line=tile?.querySelector('.lab span');
   if(line){tile.classList.toggle('has-state',!!st);line.classList.toggle('me-line',!!st);if(st){if(line.dataset.h!==st.html||line.textContent===m.s){line.dataset.h=st.html;line.innerHTML=st.html}}else if(line.textContent!==m.s)line.textContent=m.s}
-  if(tab){const v=st?.n?(st.n>99?'99+':String(st.n)):'';if((tab.dataset.off||'')!==v){if(v){tab.dataset.off=v;tab.setAttribute('aria-label',m.t+', '+st.say)}else{delete tab.dataset.off;tab.removeAttribute('aria-label')}}}
+  if(tab){if(st?.n)tab.setAttribute('aria-label',m.t+', '+st.say);else tab.removeAttribute('aria-label')}
  }
 }
 const home0=renderHome;renderHome=function(){const r=home0.apply(this,arguments);draw();return r};
