@@ -57,7 +57,10 @@ Deno.serve(async(req:Request)=>{
  const auth=req.headers.get('Authorization')||'';if(!/^Bearer [\w.-]+$/.test(auth))return response({message:'Inicia sesión en la tienda.'},401);
  try{
  const source=req.headers.get('x-icmx-identity')==='album'?'album':'lab';
- const u=await json((source==='album'?albumBase:base)+'/auth/v1/user',{headers:{apikey:source==='album'?albumKey:service,Authorization:auth}});if(!u.ok||!uuid.test(u.d?.id||'')||!u.d?.email_confirmed_at||u.d?.is_anonymous===true||(source==='album'&&u.d?.user_metadata?.icmx_guest_upgrade===true&&u.d?.user_metadata?.icmx_guest_password_set!==true))return response({message:'Sesión inválida.'},401);
+ const u=await json((source==='album'?albumBase:base)+'/auth/v1/user',{headers:{apikey:source==='album'?albumKey:service,Authorization:auth}});if(!u.ok||!uuid.test(u.d?.id||''))return response({message:'Sesión inválida.'},401);
+ const guest=source==='album'&&u.d?.is_anonymous===true;
+ if(guest){const allowed=await json(albumBase+'/rest/v1/rpc/icmx_shop_buyer_kind',{method:'POST',headers:{apikey:albumKey,Authorization:auth,'Content-Type':'application/json'},body:'{}'});if(!allowed.ok||allowed.d!=='guest')return response({message:'Sesión de invitado inválida.'},401)}
+ else if(!u.d?.email_confirmed_at||u.d?.is_anonymous===true||(source==='album'&&u.d?.user_metadata?.icmx_guest_upgrade===true&&u.d?.user_metadata?.icmx_guest_password_set!==true))return response({message:'Sesión inválida.'},401);
  const raw=await req.text();if(raw.length>24000)return response({message:'Solicitud demasiado larga.'},400);const b=JSON.parse(raw);
  // Read-only history is independent of the sales gate. A verified Album account can only read its own orders.
  if(b.action==='orders'){
@@ -68,7 +71,7 @@ Deno.serve(async(req:Request)=>{
  }
  if(b.action==='bonus'){
   if(source!=='album')return response({bonus:null,free:null});
-  const [bonus,free]=await Promise.all([albumBonus(auth).catch(()=>null),albumFree(auth)]);if(!bonus)return response({bonus:null,free});
+  const [bonus,free]=await Promise.all([albumBonus(auth).catch(()=>null),guest?null:albumFree(auth)]);if(!bonus)return response({bonus:null,free});
   const st=await json(base+'/rest/v1/rpc/icmx_live_bonus_state',{method:'POST',headers:spHeaders,body:JSON.stringify({p_id:bonus.id})});
   if(!st.ok||!['free','reserved'].includes(st.d))return response({bonus:null,free});
   return response({bonus:{...bonus,reserved:st.d==='reserved'},free});
@@ -114,14 +117,28 @@ Deno.serve(async(req:Request)=>{
  const c=preview?{count:1,subtotal:29900,items:[]}:cart(b),d=preview?{postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro'}:delivery(b.delivery);
  if(!preview&&gate.d!==true&&c.count!==1)return response({message:'La validación privada permite una sola playera.'},400);
  if(b.action==='quote'||preview){
- if(source==='album'||preview){const limit=await json(base+'/rest/v1/rpc/icmx_live_shop_buyer_quote_guard',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});if(!limit.ok||limit.d!==true)return response({message:'Has alcanzado el límite temporal de cotizaciones. Intenta más tarde.'},429);}
+ // Retoma la misma cotización si Skydropx seguía trabajando: no crea otra ni gasta otro intento.
+ let resumeId='';
+ if(!preview&&b.resume!==undefined){const w=await verify(b.resume);if(w.kind!=='resume'||w.uid!==u.d.id||w.source!==source||JSON.stringify(w.cart)!==JSON.stringify(c)||JSON.stringify(w.destination)!==JSON.stringify(destination(d)))return response({message:'La compra cambió. Vuelve a cotizar.'},409);resumeId=w.quoteId}
+ if(!resumeId&&(source==='album'||preview)){const limit=await json(base+'/rest/v1/rpc/icmx_live_shop_buyer_quote_guard',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});if(!limit.ok||limit.d!==true)return response({message:'Has alcanzado el límite temporal de cotizaciones. Intenta más tarde.'},429);}
  // Quote one parcel per order using provisional envelope footprint and 0.3 kg per shirt.
  const t=await token(),headers={Authorization:'Bearer '+t,'Content-Type':'application/json'};
- const q=await json(sky+'/api/v1/quotations',{method:'POST',headers,body:JSON.stringify({quotation:{address_from:{country_code:'MX',postal_code:'78000',area_level1:'San Luis Potosí',area_level2:'San Luis Potosí',area_level3:'Centro'},address_to:{country_code:'MX',postal_code:d.postalCode,area_level1:d.state,area_level2:d.city,area_level3:d.colony},parcels:[{length:28,width:21.5,height:Math.max(1,c.count),weight:Math.max(1,Math.round(30*c.count)/100),declared_amount:c.subtotal/100}]}})});
- if(!q.ok||!uuid.test(q.d?.id||''))return response({message:'Skydropx no pudo cotizar ese domicilio. Revisa código postal, estado, municipio y colonia.'},422);
- let x=q.d;for(let i=0;i<12&&!x.is_completed;i++){await new Promise(r=>setTimeout(r,900));const p=await json(sky+'/api/v1/quotations/'+encodeURIComponent(q.d.id),{headers});if(p.ok&&p.d)x=p.d}
- if(!x.is_completed)return response({message:'La cotización aún no termina. Intenta nuevamente.'},503);
- const rates=cleanRates(x);if(!rates.length)return response({message:'No hay tarifas disponibles para el domicilio indicado.'},422);
+ const started=Date.now();
+ const q=resumeId?await json(sky+'/api/v1/quotations/'+encodeURIComponent(resumeId),{headers}):await json(sky+'/api/v1/quotations',{method:'POST',headers,body:JSON.stringify({quotation:{address_from:{country_code:'MX',postal_code:'78000',area_level1:'San Luis Potosí',area_level2:'San Luis Potosí',area_level3:'Centro'},address_to:{country_code:'MX',postal_code:d.postalCode,area_level1:d.state,area_level2:d.city,area_level3:d.colony},parcels:[{length:28,width:21.5,height:Math.max(1,c.count),weight:Math.max(1,Math.round(30*c.count)/100),declared_amount:c.subtotal/100}]}})});
+ if(resumeId&&(!q.ok||q.d?.id!==resumeId))q.d={id:resumeId,is_completed:false,rates:[]};
+ else if(!q.ok||!uuid.test(q.d?.id||''))return response({message:'Skydropx no pudo cotizar ese domicilio. Revisa código postal, estado, municipio y colonia.'},422);
+ let x=q.d,failedPolls=0;for(let i=0;i<12&&!x.is_completed;i++){
+  // Tras unos 6 segundos basta con las tarifas que ya llegaron; no se espera a la paquetería más lenta.
+  if(i>=6&&cleanRates(x).length)break;
+  await new Promise(r=>setTimeout(r,900));const p=await json(sky+'/api/v1/quotations/'+encodeURIComponent(q.d.id),{headers}).catch(()=>null);if(p?.ok&&p.d)x=p.d;else failedPolls++}
+ const rates=cleanRates(x);
+ // Diagnóstico sin datos personales.
+ if(!x.is_completed||!rates.length)console.log(JSON.stringify({event:'quote_slow',completed:x.is_completed===true,resumed:!!resumeId,usable:rates.length,total:Array.isArray(x.rates)?x.rates.length:0,failedPolls,ms:Date.now()-started}));
+ if(!rates.length&&!x.is_completed){
+  if(preview)return response({message:'La cotización aún no termina. Intenta nuevamente.'},503);
+  return response({pending:true,resume:await sign({kind:'resume',uid:u.d.id,source,expires:Date.now()+3*60*1000,cart:c,destination:destination(d),quoteId:q.d.id})},202);
+ }
+ if(!rates.length)return response({message:'No hay tarifas disponibles para el domicilio indicado.'},422);
  if(preview)return response({rates,origin:'78000',destination:'64000',parcel:{length:28,width:21.5,height:1,weight:1}});
  const ticket=await sign({uid:u.d.id,source,expires:Date.now()+15*60*1000,cart:c,destination:destination(d),quoteId:q.d.id,rates});
  return response({rates,ticket});
@@ -129,9 +146,9 @@ Deno.serve(async(req:Request)=>{
  if(b.action==='place'){
  if(!uuid.test(b.requestId||'')||!['card','transfer','deposit'].includes(b.method))return response({message:'Pedido inválido.'},400);
  const q=await verify(b.ticket);if(q.uid!==u.d.id||q.source!==source||JSON.stringify(q.cart)!==JSON.stringify(c)||JSON.stringify(q.destination)!==JSON.stringify(destination(d)))return response({message:'La compra cambió. Vuelve a cotizar.'},409);
- const r=q.rates.find((x:any)=>x.rateId===b.rateId);if(!r)return response({message:'Tarifa inválida.'},400);
+ const r=(Array.isArray(q.rates)?q.rates:[]).find((x:any)=>x.rateId===b.rateId);if(!r)return response({message:'Tarifa inválida.'},400);
  let bonus:any=null,free:any=null;
- if(b.freeId!==undefined&&b.freeId!==null){if(b.bonusId!==undefined&&b.bonusId!==null)return response({message:'Usa una sola carta por pedido.'},400);free=source==='album'?await albumFree(auth):null;if(!free||free.id!==b.freeId)return response({message:'Tu carta Playera gratis ya no está vigente. Revisa tu total.'},409)}
+ if(b.freeId!==undefined&&b.freeId!==null){if(b.bonusId!==undefined&&b.bonusId!==null)return response({message:'Usa una sola carta por pedido.'},400);free=source==='album'&&!guest?await albumFree(auth):null;if(!free||free.id!==b.freeId)return response({message:'Tu carta Playera gratis ya no está vigente. Revisa tu total.'},409)}
  if(b.bonusId!==undefined&&b.bonusId!==null){bonus=source==='album'?await albumBonus(auth):null;if(!bonus||bonus.id!==b.bonusId)return response({message:'Tu carta de descuento ya no está vigente. Revisa tu total.'},409)}
  const order=await json(base+'/rest/v1/rpc/'+(free?'icmx_live_shop_buyer_place_free':bonus?'icmx_live_shop_buyer_place_bonus_v25':source==='album'?'icmx_live_shop_buyer_place':'icmx_live_shop_place_shipping'),{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,...(source==='album'?{request_id:b.requestId,p_method:b.method,p_items:c.items,expected_subtotal:c.subtotal}:{p_id:b.requestId,p_method:b.method,p_items:c.items,p_subtotal:c.subtotal}),p_shipping_cost:r.cost,p_shipping:{quoteId:q.quoteId,rateId:r.rateId,carrier:r.carrier,service:r.service,days:r.days},p_delivery:d,...(bonus?{p_bonus_id:bonus.id,p_pct:bonus.pct,p_expires_at_ms:bonus.expiresAt}:free?{p_bonus_id:free.id,p_expires_at_ms:free.expiresAt}:{})})});
  if(!order.ok){const reason=String(order.d?.message||'');const messages=['Ya existe una compra de validación. Consulta ese pedido.','La tienda aún no está abierta.','Tienes pedidos pendientes. Consulta su estado antes de crear otro.','El precio cambió: revisa tu carrito','Inventario cambió: revisa tu carrito','La validación privada permite una sola playera.','Tu carta ya está en uso en otro pedido.','Tu carta de descuento ya no está vigente.','Tienes una carta reservada en otro pedido.','La Playera gratis es una por persona.'];return response({message:messages.includes(reason)?reason:'No se pudo reservar el pedido. Revisa el inventario y vuelve a intentar.'},409)}
