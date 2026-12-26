@@ -36,13 +36,13 @@ with sync_playwright() as p:
   g.evaluate("()=>{S.freeUsed=2}");expect(tile('pack')).to_contain_text('Sobre en ');ver('pack','espera')
   n="()=>[...document.querySelectorAll('#mTabs .me-w[data-n]')].map(e=>e.parentNode.dataset.mode+':'+e.dataset.n).join()"
   casa=lambda:(g.evaluate("go('home')"),g.wait_for_timeout(150),g.evaluate(n))[2]
-  assert g.evaluate(n)=='tienda:1,album:3',g.evaluate(n)
-  g.evaluate("go('album')");g.wait_for_timeout(150);x=casa();assert x=='tienda:1',x;expect(tile('album')).to_have_text('3 cartas obtenidas')
-  g.evaluate("go('tienda')");g.wait_for_timeout(150);x=casa();assert x=='',x
-  g.evaluate("()=>{S.freeUsed=0;ngRemote.state.next=Date.now()-5}");x=casa();assert x=='pack:2,event:1',x
-  g.evaluate("go('pack')");g.wait_for_timeout(150);x=casa();assert x=='event:1',x # entrar basta, aunque no abras
-  g.evaluate("()=>{S.freeUsed=1}");x=casa();assert x=='event:1',x;expect(tile('pack')).to_contain_text('1 sobre listo')
-  g.evaluate("()=>{S.extra=1}");x=casa();assert x=='pack:2,event:1',x # llegó un sobre nuevo
-  g.evaluate("go('event')");g.wait_for_timeout(150);x=casa();assert x=='pack:2',x
+  assert g.evaluate(n)=='tienda:20%,album:3',g.evaluate(n)
+  g.evaluate("go('album')");g.wait_for_timeout(150);x=casa();assert x=='tienda:20%',x;expect(tile('album')).to_have_text('3 cartas obtenidas')
+  g.evaluate("go('tienda')");g.wait_for_timeout(150);x=casa();assert x=='tienda:20%',x
+  g.evaluate("()=>{S.freeUsed=0;ngRemote.state.next=Date.now()-5}");x=casa();assert x=='pack:2,tienda:20%,event:1',x
+  g.evaluate("go('pack')");g.wait_for_timeout(150);x=casa();assert x=='tienda:20%,event:1',x # entrar basta, aunque no abras
+  g.evaluate("()=>{S.freeUsed=1}");x=casa();assert x=='tienda:20%,event:1',x;expect(tile('pack')).to_contain_text('1 sobre listo')
+  g.evaluate("()=>{S.extra=1}");x=casa();assert x=='pack:2,tienda:20%,event:1',x # llegó un sobre nuevo
+  g.evaluate("go('event')");g.wait_for_timeout(150);x=casa();assert x=='pack:2,tienda:20%',x
   assert g.evaluate('document.documentElement.scrollWidth<=innerWidth');assert not errs,errs;c.close()
  b.close();print('PASS estado: listos, uno, espera, nuevas y vistas; cuatro pantallas.')

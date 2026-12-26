@@ -20,7 +20,7 @@ SET="""([b,f])=>{cloudSync={...(cloudSync||{}),navidadIdentity:()=>'qa',myBonus:
 with sync_playwright() as p:
  b=p.chromium.launch(args=['--no-sandbox'])
  for w,h in((844,390),(390,844),(320,640),(891,1093),(1280,800)):
-  for name,bonus,free,c0,text in(('20',20,None,cat(),'$299$239.20Por playera'),('40',40,None,cat(),'$299$179.40Por playera'),('desde',20,None,cat(23900),'Desde $299$191.20'),('sinred',30,None,None,'En todas las playeras'),('gratis',20,True,cat(),'$0Solo pagas envío'),('nada',None,None,cat(),'Encuentra tu talla')):
+  for name,bonus,free,c0,text in(('20',20,None,cat(),'$299$239.20Tienes hasta el'),('40',40,None,cat(),'$299$179.40Tienes hasta el'),('desde',20,None,cat(23900),'Desde $299$191.20'),('sinred',30,None,None,'En todas las playeras'),('gratis',20,True,cat(),'$0Solo pagas envío'),('nada',None,None,cat(),'Encuentra tu talla')):
    state['cat']=c0;c=b.new_context(viewport=dict(width=w,height=h),service_workers='block',reduced_motion='reduce');c.route('**/*',route);g=c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(str(e)))
    g.goto(O+'/index.html?preview=tienda&carta=hyrule_f',wait_until='load');g.wait_for_function("typeof icmxBonusReveal==='function'&&cur==='pack'",timeout=30000);g.evaluate(SET,[bonus,free])
    t=g.locator('#mFan>[data-mode=tienda]');expect(t.locator('.lab span')).to_contain_text(text,timeout=8000);expect(t.locator('.mb-band')).to_have_count(1 if name!='nada' else 0)
@@ -43,6 +43,16 @@ with sync_playwright() as p:
     g.evaluate("()=>{[cloudSync.myBonus,cloudSync.myFree]=__m.map(f=>async()=>{const x=await f();return x&&{...x,reserved:true}});cur='tienda';new BroadcastChannel('icmx-shop-live-remote-'+ 'https://ncsloozpsjhflujpwqoi.supabase.co').postMessage('change')}");g.wait_for_function('tiendaBonus===null',timeout=5000)
     assert g.evaluate("()=>{go('home');return !document.querySelector('.mb-band')}"),(w,name,'carta usada')
     g.evaluate(SET,[bonus,free]);expect(t.locator('.mb-band')).to_have_count(1)
+    # Entrar a la tienda no quita el aviso de la pestaña.
+    g.evaluate("go('tienda')");g.wait_for_timeout(100);g.evaluate("()=>{go('home');mi=0;renderHome()}");expect(g.locator('#mTabs>[data-mode=tienda] .me-w')).to_have_attribute('data-n','1' if free else f'{bonus}%')
+    # Recargar: sale desde el primer momento, aunque el servidor no conteste y sin repetir la consulta. Otra sesión, o una carta vencida, no la ve.
+    pct=100 if free else bonus
+    def recarga(user,vence,visible):
+     g.evaluate("([u,p,x])=>{const c={id:'b1',pct:p,expiresAt:x,reserved:false};localStorage.setItem('icmx-tienda-abierta','1');localStorage.setItem('icmx-cloud-active-account-v1','qa');localStorage.setItem('icmx-auth-qa-nov2026',JSON.stringify({access_token:'x.y.z',refresh_token:'r',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+36000,user:{id:u}}));localStorage.setItem('icmx-carta-vigente',JSON.stringify({uid:'qa',known:p===100?[null,c]:[c,null]}))}",[user,pct,vence])
+     g.goto(O+'/index.html',wait_until='load');g.wait_for_function("typeof icmxBonusReveal==='function'");assert g.evaluate('tiendaBonus?.pct??null')==(pct if visible else None),(w,name,user,vence)
+    recarga('qa',ex,True);g.evaluate("go('home')");g.wait_for_timeout(1500);expect(t.locator('.mb-band')).to_have_count(1)
+    recarga('otra',ex,False);recarga('qa',1000,False)
+    g.evaluate("localStorage.clear()");g.goto(O+'/index.html?preview=tienda&carta=hyrule_f',wait_until='load');g.wait_for_function("typeof icmxBonusReveal==='function'&&cur==='pack'",timeout=30000);g.evaluate(SET,[bonus,free]);expect(t.locator('.mb-band')).to_have_count(1)
     g.evaluate("()=>{cloudSync.myBonus=async()=>null;cloudSync.myFree=async()=>null;go('home')}");expect(t.locator('.mb-band')).to_have_count(0);expect(t.locator('.lab span')).to_have_text('Encuentra tu talla');expect(g.locator('#mTabs>[data-off]')).to_have_count(0)
    assert g.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,name);assert not errs,errs;c.close()
  b.close();print('PASS menú: 20, 40, precios distintos, sin catálogo, gratis y sin carta; cinco pantallas.')

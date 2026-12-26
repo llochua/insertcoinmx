@@ -152,9 +152,10 @@ function menuBonus(){
  const line=tile.querySelector('.lab span');line.className='mb-price';
  const ends='vence '+until(b.expiresAt).replace(/ de (\w{3})\w*$/,' $1');
  if(free){line.innerHTML='$0<em>Solo pagas envío · '+ends+'</em>';return}
- if(!prices?.length){line.innerHTML='<i>En todas las playeras</i><em>V'+ends.slice(1)+'</em>';return}
+ if(!prices?.length){line.innerHTML='<i>En todas las playeras</i><em>Tienes hasta el '+until(b.expiresAt)+'</em>';return}
  const low=prices.reduce((a,x)=>x[1]<a[1]?x:a),same=prices.every(x=>x[1]===low[1]);
- line.innerHTML=(same?'':'<i>Desde</i> ')+'<s>'+money(low[0])+'</s>'+money(low[1]-Math.round(low[1]*b.pct/100))+'<em>Por playera · '+ends+'</em>';
+ line.innerHTML=(same?'':'<i>Desde</i> ')+'<s>'+money(low[0])+'</s>'+money(low[1]-Math.round(low[1]*b.pct/100))+'<em>Tienes hasta el '+until(b.expiresAt)+'</em>';
 }
 const home0=renderHome;renderHome=function(){const r=home0.apply(this,arguments);document.querySelector('#mFan>[data-mode=tienda] .lab span')?.classList.remove('mb-price');menuBonus();return r};
+if(cur==='home'&&tiendaBonus)renderHome(); // carta recordada: la oferta sale desde el primer momento
 })();

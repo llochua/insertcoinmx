@@ -194,11 +194,16 @@ globalThis.icmxBonusReveal=reveal;
 if(typeof finishDiscovery!=='function')return;
 let pending=[];
 let checkGeneration=0,bonusOwner=null,known=[null,null];
-// Al volver al menú se conserva la última carta confirmada mientras el servidor responde; solo se quita si cambió la cuenta o ya venció.
-const keepBonus=()=>{if(tiendaBonus&&(bonusOwner!==cloudSync?.navidadIdentity?.()||Number(tiendaBonus.expiresAt)<=Date.now()))tiendaBonus=null};
+// El descuento se ve siempre: solo se quita si se usó, venció o cambió la cuenta. La última carta confirmada se recuerda en este navegador y vale mientras la sesión y el servidor responden.
+const LAST='icmx-carta-vigente';
+const owner=()=>{const uid=cloudSync?.navidadIdentity?.();if(uid)return uid;try{const id=JSON.parse(localStorage.getItem('icmx-auth-qa-nov2026'))?.user?.id;return id&&id===localStorage.getItem('icmx-cloud-active-account-v1')?id:null}catch{return null}};
+const usable=x=>x&&!x.reserved&&Number(x.expiresAt)>Date.now()?x:null;
+const remember=()=>{try{const v=JSON.stringify({uid:bonusOwner,known});if(localStorage.getItem(LAST)!==v)localStorage.setItem(LAST,v)}catch{}};
+const keepBonus=()=>{if(tiendaBonus&&(bonusOwner!==owner()||!usable(tiendaBonus)))tiendaBonus=null};
+try{const last=JSON.parse(localStorage.getItem(LAST));if(tiendaOpen&&last?.uid&&last.uid===owner()&&Array.isArray(last.known)){bonusOwner=last.uid;known=last.known;tiendaBonus=usable(known[1])||usable(known[0])}}catch{}
 // Devuelve las cartas que aún no se han mostrado, en orden: BONUS y después la dorada.
-async function check(){const gen=++checkGeneration,uid=cloudSync?.navidadIdentity?.();if(!tiendaOpen||!uid||!cloudSync?.myBonus){tiendaBonus=null;return []}const [b,f]=await Promise.all([cloudSync.myBonus(),cloudSync.myFree?cloudSync.myFree():null]);if(gen!==checkGeneration||uid!==cloudSync?.navidadIdentity?.())return [];known=[b,f].map((x,i)=>x===undefined?(bonusOwner===uid?known[i]:null):x); // sin respuesta, vale lo último confirmado
- const ok=x=>x&&!x.reserved&&Number(x.expiresAt)>Date.now()?x:null,bonus=ok(known[0]),gift=ok(known[1]);tiendaBonus=gift||bonus;bonusOwner=uid;if(cur==='home')renderHome();return [bonus&&seen()!==bonus.id?bonus:null,gift&&seen('-free')!==gift.id?gift:null].filter(Boolean)}
+async function check(){const gen=++checkGeneration,uid=cloudSync?.navidadIdentity?.();if(!tiendaOpen||!uid||!cloudSync?.myBonus){if(tiendaOpen)keepBonus();else tiendaBonus=null;return []}const [b,f]=await Promise.all([cloudSync.myBonus(),cloudSync.myFree?cloudSync.myFree():null]);if(gen!==checkGeneration||uid!==cloudSync?.navidadIdentity?.())return [];known=[b,f].map((x,i)=>x===undefined?(bonusOwner===uid?known[i]:null):x); // sin respuesta, vale lo último confirmado
+ const bonus=usable(known[0]),gift=usable(known[1]);tiendaBonus=gift||bonus;bonusOwner=uid;remember();if(cur==='home')renderHome();return [bonus&&seen()!==bonus.id?bonus:null,gift&&seen('-free')!==gift.id?gift:null].filter(Boolean)}
 window.addEventListener('focus',()=>check().catch(()=>{}));
 setInterval(()=>{if(!document.hidden&&cur==='home'&&tiendaOpen)check().catch(()=>{})},30000);
 // La tienda avisa cuando cambia un pedido: así la carta usada ya no está en el menú al regresar.
