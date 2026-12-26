@@ -62,9 +62,11 @@ function draw(){
   const word=tab?.querySelector('.me-w');if(word){const v=notice(m.id,st);if((word.dataset.n||'')!==(v?.[0]||'')){if(v){word.dataset.n=v[0];tab.setAttribute('aria-label',m.t+', '+v[1])}else{delete word.dataset.n;tab.removeAttribute('aria-label')}}}
  }
 }
-const home0=renderHome;renderHome=function(){const r=home0.apply(this,arguments);draw();return r};
-const go0=go;go=function(id){const at={pack:'pack',packs:packSelection===1&&ngSeasonActive()?'event':'pack',event:'event',eventpack:'event',tienda:'tienda'}[id],v=at&&current(at),ready=at&&(at==='tienda'?v.c:state(at)?.n);const out=go0.apply(this,arguments);if(ready)saveVisit(at,v);return out};
+// Es solo informativo: si algo falla aquí, el menú y la navegación siguen igual.
+const safeDraw=()=>{try{draw()}catch(e){console.warn('Avisos del menú no disponibles:',e)}};
+const home0=renderHome;renderHome=function(){const r=home0.apply(this,arguments);safeDraw();return r};
+const go0=go;go=function(id){let at,v,ready;try{at={pack:'pack',packs:packSelection===1&&ngSeasonActive()?'event':'pack',event:'event',eventpack:'event',tienda:'tienda'}[id];v=at&&current(at);ready=at&&(at==='tienda'?v.c:state(at)?.n)}catch{}const out=go0.apply(this,arguments);if(ready)saveVisit(at,v);return out};
 const album0=renderAlbum;renderAlbum=function(){markSeen();newsKey='';return album0.apply(this,arguments)};
-setInterval(()=>{if(cur==='home'&&!document.hidden)draw()},1000);
-if(cur==='home')draw();
+setInterval(()=>{if(cur==='home'&&!document.hidden)safeDraw()},1000);
+if(cur==='home')safeDraw();
 })();
