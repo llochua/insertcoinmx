@@ -1,5 +1,5 @@
 /**
- * QA visual del perfil integrado: 12 avatares, sesión simulada, persistencia y
+ * QA visual del perfil integrado: avatares base y recompensas, sesión simulada, persistencia y
  * protección del álbum. No abre sobres ni realiza llamadas reales a Supabase.
  */
 import {createServer} from 'node:http';
@@ -32,13 +32,13 @@ const sdk=[
  'async getUser(){await new Promise(done=>setTimeout(done,220));return {data:{user:window.__qaSigned?mockUser():null},error:null}},',
  'async updateUser({data}){if(!window.__qaSigned)throw Error("Guest cannot update");window.__qaAvatar=data.icmx_avatar_id;sessionStorage.setItem("icmx-qa-avatar",window.__qaAvatar);return {data:{user:mockUser()},error:null}},',
  'async signOut(){window.__qaSigned=false;return {error:null}}',
- '},from(table){if(table!=="player_profiles")throw Error("Unexpected table");return {select(){return this},eq(){return this},async maybeSingle(){return {data:{public_handle:"qa_player",is_public:true},error:null}}}}}}'
+ '},from(table){if(table!=="player_profiles"&&table!=="player_avatar_rewards")throw Error("Unexpected table");return {select(){return this},eq(){return this},async maybeSingle(){return {data:table==="player_profiles"?{public_handle:"qa_player",is_public:true}:window.__qaRewards,error:null}}}},async rpc(name,args){if(name!=="icmx_ack_avatar_reward")throw Error("Unexpected RPC");if(window.__qaRewards.owned.includes(args.p_avatar)&&!window.__qaRewards.seen.includes(args.p_avatar))window.__qaRewards.seen.push(args.p_avatar);sessionStorage.setItem("icmx-qa-rewards",JSON.stringify(window.__qaRewards));return {error:null}}}}'
 ].join('\n');
 const syncStub='export function sameProgress(){return true} export async function startCloudSync({onStatus}){onStatus("synced","NUBE AL DÍA · QA SIMULADA");return {check(){},changed(){},requiresServer(){return false},isAccount(){return false},stop(){},canImport(){return false}}}';
 async function device(signed){
  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
  await context.addInitScript(value=>{
-  window.__qaSigned=value;window.__qaAvatar=sessionStorage.getItem('icmx-qa-avatar')||'jos';
+  window.__qaSigned=value;window.__qaAvatar=sessionStorage.getItem('icmx-qa-avatar')||'jos';window.__qaRewards=JSON.parse(sessionStorage.getItem('icmx-qa-rewards')||'{"owned":[],"seen":[]}');
   localStorage.setItem('icmx-guest-handle-v1','qa_guest');
   localStorage.setItem('icmx-album2',JSON.stringify({ini:'TST',have:{abuket_b:3,pizza_e:2},rate:{},seen:1,sv:2,mv:2}));
  },signed);
@@ -63,6 +63,8 @@ async function device(signed){
   assert.equal(avatarProbe.computed,'hidden','avatar must stay hidden while identity is loading');
  await page.waitForFunction(()=>document.documentElement.dataset.icmxAvatarReady==='true');
  await page.locator('#homePlayerAvatarImage').waitFor({state:'visible'});
+ // Avatar readiness precedes the asynchronous account identity query. Wait for the actual gate prerequisite.
+ if(signed)await page.waitForFunction(()=>window.icmxAccountIdentity?.handle==='qa_player');
  // El juego siempre abre en su pantalla START; entrar primero como jugador real.
  await page.locator('#title .tstart').click();
  await page.locator('#title.on').waitFor({state:'hidden'});
@@ -101,6 +103,18 @@ try {
  await signed.page.reload({waitUntil:'domcontentloaded'});
  await signed.page.waitForFunction(()=>document.documentElement.dataset.icmxAvatarReady==='true');
  assert.equal(await signed.page.locator('#homePlayerAvatarImage').getAttribute('src'),'assets/avatars/pizza-128.webp','account avatar survives page reload');
+ // The account has earned a reward on the server; the real browser receives the summary event.
+ await signed.page.evaluate(()=>{window.__qaRewards={owned:['cd-pirata'],seen:[]};sessionStorage.setItem('icmx-qa-rewards',JSON.stringify(window.__qaRewards));document.querySelector('#title')?.classList.remove('on');document.querySelectorAll('.screen.on').forEach(el=>el.classList.remove('on'));document.getElementById('pack').classList.add('on');document.getElementById('sum').classList.add('on');document.dispatchEvent(new Event('icmx:avatar-reward-summary'))});
+ await signed.page.locator('#icmxAvatarReward[open]').waitFor({state:'visible'});
+ assert.match(await signed.page.locator('#icmxAvatarReward .icmx-reward-name').innerText(),/CD pirata/);
+ assert.equal(await signed.page.locator('#icmxAvatarReward .icmx-reward-img').getAttribute('src'),'assets/avatars/cd-pirata-320.webp');
+ await signed.page.locator('#icmxAvatarReward .icmx-reward-use').click();
+ await signed.page.locator('#icmxAvatarReward[open]').waitFor({state:'hidden'});
+ assert.equal(await signed.page.locator('#homePlayerAvatarImage').getAttribute('src'),'assets/avatars/cd-pirata-320.webp');
+ assert.deepEqual(await signed.page.evaluate(()=>window.__qaRewards.seen),['cd-pirata']);
+ await signed.page.reload({waitUntil:'domcontentloaded'});
+ await signed.page.waitForFunction(()=>document.getElementById('homePlayerAvatarImage')?.getAttribute('src')==='assets/avatars/cd-pirata-320.webp');
+ assert.deepEqual(await signed.page.evaluate(()=>JSON.parse(localStorage.getItem('icmx-album2')).have),original,'reward avatar must not change the album');
  if(unexpectedRemote.length)console.error('Unexpected remote QA calls',JSON.stringify(unexpectedRemote));
  assert.equal(unexpectedRemote.length,0,'no real Supabase requests');
  assert.deepEqual(errors,[],'no browser script errors');
