@@ -29,3 +29,16 @@
 - [ ] El propietario autorizó explícitamente la fusión de este PR.
 
 **No activar auto-merge, no fusionar y no reiniciar nada por defecto.**
+
+## Cierre de desarrollo (después del merge)
+
+Protocolo: [AGENTS.md](../AGENTS.md).
+
+- [ ] Se reutilizó la rama de la funcionalidad o se justificó crear una nueva.
+- [ ] Se verificó el SHA publicado y el resultado de QA/despliegue.
+- [ ] La PR integrada figura como merged.
+- [ ] Se cerraron las PR sustituidas con referencia a la versión publicada.
+- [ ] Se revisaron dependencias, respaldo y trabajo único de las ramas temporales.
+- [ ] Se retiraron solo las ramas autorizadas o se registraron las candidatas pendientes; main y LAB permanente se conservan.
+
+**Evidencia de cierre:** SHA / despliegue / PR cerradas / ramas retiradas o conservadas / pendientes.
