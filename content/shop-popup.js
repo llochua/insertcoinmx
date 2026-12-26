@@ -1,7 +1,7 @@
 /* Tienda dentro del juego: la carta que te acaba de salir, convertida en playera.
    · Aviso: una sola vez por persona, en el resumen del primer sobre con una carta cuya playera esté disponible.
    · Álbum: botón «Ver playera» en la ficha de cada diseño disponible.
-   · Menú: la insignia del descuento ganado, junto al precio final; el mismo porcentaje va en la pestaña y el botón.
+   · Menú: la insignia del descuento ganado, junto al precio final.
    Vista de prueba, sin guardar nada: ?preview=tienda abre un sobre simulado; &carta=polystation_r elige la carta. */
 (()=>{
 const KEY='icmx-tienda-popup-v1',MASK='tienda/mockups/mascara-playera.webp';
@@ -42,9 +42,6 @@ const css=document.createElement('style');css.textContent=`
 #home .mc.has-bonus .lab .mb-price i{color:#fff;font-size:.6em;font-style:normal;font-weight:600}
 #home .mc.has-bonus .lab .mb-price s{color:#ffffffb3;font-size:.68em;font-weight:600;text-decoration-thickness:2px}
 #home .mc.has-bonus .lab .mb-price em{flex-basis:100%;margin-top:5px;color:#ffffffd0;font-size:13px;font-style:normal;font-weight:600}
-#home #mTabs button[data-off]{color:#fff}
-#home #mTabs button[data-off]::before{content:attr(data-off);position:absolute;left:50%;top:-14px;transform:translateX(-50%);padding:3px 6px;border-radius:9px;background:#120f1a;color:#ffd400;box-shadow:0 0 0 1.5px #ffd400;font-size:12px;line-height:1;font-weight:700;letter-spacing:0}
-#home #mGo .mb-go{display:inline-block;margin:-6px -8px -6px 8px;padding:6px 9px;border-radius:8px;background:#120f1a;color:#ffd400;font-size:1.25em;line-height:1;letter-spacing:0}
 @media(max-width:699px){#home .mc:not(.is-selected) .mb-card{display:none}}
 @container (max-height:350px){#home .mc.has-bonus .lab{padding-top:16px}#home .mc.has-bonus .lab .mb-price{font-size:16px;margin-top:3px}#home .mc.has-bonus .lab .mb-price em{display:none}#home .mc .mb-card{width:48%;right:-24%}}
 @media(prefers-reduced-motion:no-preference){
@@ -150,8 +147,6 @@ function menuBonus(){drawBonus();placeBonus()}
 function placeBonus(){const c=document.querySelector('#mFan .mb-card'),l=c?.parentNode.querySelector('.lab'),p=l?.querySelector('.mb-price');if(p&&l.offsetHeight)c.style.bottom=l.offsetHeight-p.offsetTop+'px'}
 window.addEventListener('resize',placeBonus);
 function drawBonus(){
- const tab=document.querySelector('#mTabs>[data-mode=tienda]'),off=tiendaBonus?(tiendaBonus.pct===100?'Gratis':tiendaBonus.pct+'%'):'';
- if(tab){if(off)tab.dataset.off=off;else delete tab.dataset.off}
  const tile=document.querySelector('#mFan>[data-mode=tienda]');if(!tile)return;
  const b=tiendaBonus,free=b?.pct===100;let card=tile.querySelector('.mb-card');
  tile.classList.toggle('has-bonus',!!b);
@@ -166,6 +161,5 @@ function drawBonus(){
  const low=prices.reduce((a,x)=>x[1]<a[1]?x:a),same=prices.every(x=>x[1]===low[1]);
  line.innerHTML=(same?'':'<i>Desde</i> ')+'<s>'+money(low[0])+'</s> '+money(low[1]-Math.round(low[1]*b.pct/100))+note;
 }
-const cta0=updateHomePackCTA;updateHomePackCTA=function(m=MODES()[mi]){cta0(m);const b=$('mGo'),t=/^(USAR MI) (\d+%)$/.exec(b.textContent);if(m.id==='tienda'&&t&&!b.querySelector('.mb-go'))b.innerHTML=t[1]+' <span class="mb-go">'+t[2]+'</span>'};
 const home0=renderHome;renderHome=function(){const r=home0.apply(this,arguments);document.querySelector('#mFan>[data-mode=tienda] .lab span')?.classList.remove('mb-price');menuBonus();return r};
 })();
