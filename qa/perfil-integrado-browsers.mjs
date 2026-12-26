@@ -51,6 +51,8 @@ async function device(signed){
     return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({pts:[],cards:[],designs:[],duplicates:[],ratings:[]})});
    if(url.includes('/rest/v1/rpc/icmx_community_aggregates'))return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'[]'});
    if(url.includes('/rest/v1/rpc/icmx_popularity_history'))return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'null'});
+   // Store gate is an existing public read; simulate closed during isolated profile QA.
+   if(url==='https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_status' && route.request().method()==='POST')return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'false'});
    unexpectedRemote.push(url);return route.abort();
   });
  const page=await context.newPage();

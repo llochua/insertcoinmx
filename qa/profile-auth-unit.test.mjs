@@ -10,9 +10,9 @@ function harness({initialSession=null,callback=false,signUpError=null,profileRea
  const ids=['profileAuthMessage','profileAuthGuest','profileAuthSigned','profileAuthUser',
   'profilePlayerName','profilePlayerState','profileAuthTabSignup','profileAuthTabLogin',
   'profileAuthSend','profileAuthForm','profileAuthPassword','profileAuthEmail',
-  'profileAuthHint','profileAuthSignOut','profileAuthForgot','profileAuthInitials','profileAuthHandle','profileSignedInitials','profileSignedHandle','profileSignedIdentityForm','profileSignedIdentityStatus','profileSignedSave','profileSignupInitialsField','profileSignupHandleField'];
+  'profileAuthHint','profileAuthSignOut','profileAuthForgot','profileAuthInitials','profileAuthHandle','profileSignedInitials','profileSignedHandle','profileSignedIdentityForm','profileSignedIdentityStatus','profileSignedSave','profileSignupInitialsField','profileSignupHandleField','profileLegalConsent','profileLegalAccept'];
  const elements=Object.fromEntries(ids.map(id=>[id,{
-  id,listeners:{},dataset:{},value:'',hidden:false,disabled:false,textContent:'',attrs:{},
+  id,listeners:{},dataset:{},style:{},value:'',checked:false,hidden:false,disabled:false,textContent:'',attrs:{},
   addEventListener(type,fn){this.listeners[type]=fn},
   setAttribute(name,val){this.attrs[name]=String(val)},
   checkValidity(){return this.id!=='profileAuthPassword'||this.value.length>=8},
@@ -79,8 +79,14 @@ test('signup uses official callback and shared auth storage, no local collection
  h.elements.profileAuthInitials.value='TST';h.elements.profileAuthHandle.value='qa_player';
  h.elements.profileAuthEmail.value='tester@example.test';
  h.elements.profileAuthPassword.value='secure-pass-123';
+ assert.equal(h.elements.profileLegalAccept.required,true);
+ await h.elements.profileAuthForm.listeners.submit({preventDefault(){}});
+ assert.equal(h.calls.signup.length,0,'unchecked consent must block registration');
+ assert.match(h.elements.profileAuthMessage.textContent,/Acepta los términos/);
+ h.elements.profileLegalAccept.checked=true;
  await h.elements.profileAuthForm.listeners.submit({preventDefault(){}});
  assert.equal(h.calls.signup.length,1);
+ assert.equal(h.calls.signup[0].options.data.icmx_legal_version,'2026-12-26');
  assert.equal(h.calls.signup[0].options.emailRedirectTo,'https://insertcoinmx.com/qa/registro/');
  assert.match(h.elements.profileAuthMessage.textContent,/Solicitud recibida/);
  assert.equal(h.calls.storageWrites.length,0);
@@ -89,6 +95,7 @@ test('signup uses official callback and shared auth storage, no local collection
 test('login/logout is exposed and sessions send a cloud recheck event',async()=>{
  const h=harness();await h.flush();
  h.elements.profileAuthTabLogin.listeners.click();
+ assert.equal(h.elements.profileLegalAccept.required,false,'login never requires new legal consent');
  h.elements.profileAuthEmail.value='tester@example.test';
  h.elements.profileAuthPassword.value='secure-pass-123';
  await h.elements.profileAuthForm.listeners.submit({preventDefault(){}});

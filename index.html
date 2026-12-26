@@ -2775,6 +2775,10 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
      <div class="profile-auth-field"><label for="profileAuthPassword">Contraseña</label><input type="password" id="profileAuthPassword" name="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Mínimo 8 caracteres"></div>
      <button type="button" class="profile-auth-forgot" id="profileAuthForgot" hidden>¿OLVIDASTE TU CONTRASEÑA?</button>
      <p class="profile-auth-help" id="profileAuthHint">Te enviaremos un correo para confirmar tu cuenta.</p>
+      <div id="profileLegalConsent" class="profile-auth-help" style="display:flex;align-items:flex-start;gap:10px;margin:12px 0">
+       <input type="checkbox" id="profileLegalAccept" required style="width:18px;height:18px;min-height:0;flex:none;margin:2px 0;accent-color:#ffd400">
+       <label for="profileLegalAccept">Acepto los <a href="tienda/condiciones.html#album" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Términos y Condiciones</a> y he leído el <a href="tienda/condiciones.html#privacidad" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Aviso de Privacidad</a>.</label>
+      </div>
      <button type="submit" class="profile-action primary" id="profileAuthSend">CREAR MI CUENTA</button>
     </form>
    </div>
@@ -5764,7 +5768,7 @@ setInterval(()=>{updatePackSelector();if(!document.hidden)ngRefresh()},1000);
 
 /* ---------- arranque ---------- */
 // Popularidad: filas informativas, sin navegación.
- Promise.all([import('./content/community-ranking.mjs?v=20261130rank'),import('./content/auth-account.js?v=20261223entrada'),import('./content/player-ranking.mjs?v=20261124cardcount')]).then(([mod,auth,players])=>{
+ Promise.all([import('./content/community-ranking.mjs?v=20261130rank'),import('./content/auth-account.js?v=20261226legal'),import('./content/player-ranking.mjs?v=20261124cardcount')]).then(([mod,auth,players])=>{
   playerRanking=players.createPlayerRanking({request:globalThis.icmxCommunityRequest,onChange:()=>{if(cur==='scores')renderScores();if(cur==='home'||cur==='title')refresh()}});
   playerRanking.refresh();
   communityRanking=mod.createCommunityRanking({request:globalThis.icmxCommunityRequest,historyRequest:()=>globalThis.icmxCommunityRequest('icmx_popularity_history'),onChange:()=>{
@@ -5884,7 +5888,7 @@ import('./content/cloud-sync.mjs?v=20261225-regreso').then(({startCloudSync,same
  cloudSync.check();
 })
 .catch(()=>{for(const id of ['cloudState','profileCloudStatus']){const e=$(id);if(e){e.dataset.sync='offline';e.textContent='NUBE NO DISPONIBLE · TU PROGRESO LOCAL SIGUE A SALVO'}}});
-</script><link rel="stylesheet" href="content/password-toggle.css?v=20261223"><script defer src="content/password-toggle.js?v=20261223"></script><script type="module" src="content/auth-account.js?v=20261223entrada"></script><script type="module" src="content/avatar-profile.js?v=20261205avatars"></script><style>
+</script><link rel="stylesheet" href="content/password-toggle.css?v=20261223"><script defer src="content/password-toggle.js?v=20261223"></script><script type="module" src="content/auth-account.js?v=20261226legal"></script><script type="module" src="content/avatar-profile.js?v=20261205avatars"></script><style>
 #tiendaFrame{flex:1;width:100%;min-height:0;border:0;background:transparent;display:block}
 @media(min-width:1000px){.crt:has(#tienda.on){width:min(1160px,calc(100vw - 64px))}}
 #home #mTabs button{min-width:0}@media(max-width:379px){#home #mTabs:has(button:nth-child(7)){gap:0;padding-inline:4px}#home #mTabs:has(button:nth-child(7)) button{font-size:10.5px;padding-inline:2px}}

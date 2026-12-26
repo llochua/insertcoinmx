@@ -11,6 +11,10 @@ let authMode = 'signup';
 let authBusy = false;
 let identityCheckVersion = 0;
 let currentGuestUser=null,guestStage='none';
+const LEGAL_VERSION='2026-12-26';
+const needsLegalConsent=()=>authMode==='signup'&&(guestStage!=='password'||currentGuestUser?.user_metadata?.icmx_legal_version!==LEGAL_VERSION);
+function renderLegalConsent(){const field=$auth('profileLegalConsent'),box=$auth('profileLegalAccept');if(!field||!box)return;const visible=needsLegalConsent();field.hidden=!visible;field.style.display=visible?'flex':'none';box.required=visible;}
+function checkLegalConsent(){if(!needsLegalConsent())return true;const box=$auth('profileLegalAccept');if(box?.checked)return true;authMessage('Acepta los términos y consulta el aviso de privacidad para continuar.','error');box?.focus();return false;}
 const stageFor=user=>!user?.id?'none':user.is_anonymous===true?'email':
  user.user_metadata?.icmx_guest_upgrade===true&&user.user_metadata?.icmx_guest_password_set!==true
   ?(user.email_confirmed_at?'password':'email'):'none';
@@ -25,6 +29,7 @@ function authMessage(text, kind = 'info') {
   el.dataset.type = kind;
 }
 function renderGuestAuthStage(){
+ renderLegalConsent();
  const guest=guestStage!=='none',passwordStage=guestStage==='password';
  $auth('profileAuthForgot').hidden=guest||authMode!=='login';
  const email=$auth('profileAuthEmail'),password=$auth('profileAuthPassword');
@@ -277,6 +282,7 @@ function changeAuthMode(mode) {
     ? 'Te enviaremos un correo para confirmar tu cuenta.'
     : 'Entra con el correo y la contraseña que registraste.';
   if(guestStage!=='none')renderGuestAuthStage();
+  renderLegalConsent();
   authMessage('');
   document.dispatchEvent(new CustomEvent('icmx:auth-entry-mode',{detail:mode}));
 }
@@ -413,6 +419,7 @@ $auth('profileAuthForgot').addEventListener('click', async () => {
 $auth('profileAuthForm').addEventListener('submit', async event => {
   event.preventDefault();
   if (authBusy) return;
+  if (!checkLegalConsent()) return;
   if (!await reconnectAccount()) return;
   const emailEl = $auth('profileAuthEmail');
   const passEl = $auth('profileAuthPassword');
@@ -422,8 +429,8 @@ $auth('profileAuthForm').addEventListener('submit', async event => {
    if(!passEl.checkValidity()||password.length<8){authMessage('La contraseña debe tener al menos 8 caracteres.','error');return}
    setAuthBusy(true);
    try{
-    const {finishGuestUpgrade}=await import('./verified-guest.mjs?v=20261121-beta2');
-    const user=await finishGuestUpgrade({auth:authClient.auth,expectedUid:currentGuestUser?.id,password});
+    const {finishGuestUpgrade}=await import('./verified-guest.mjs?v=20261226legal');
+    const user=await finishGuestUpgrade({auth:authClient.auth,expectedUid:currentGuestUser?.id,password,...(needsLegalConsent()?{legalVersion:LEGAL_VERSION}:{})});
     passEl.value='';
     showAuthUser(user);
     await loadAccountIdentity(user.id);
@@ -457,9 +464,9 @@ $auth('profileAuthForm').addEventListener('submit', async event => {
   authMessage(authMode === 'signup' ? 'Preparando tu registro...' : 'Iniciando sesión...');
   try {
     if(guestStage==='email'){
-      const {beginGuestUpgrade}=await import('./verified-guest.mjs?v=20261121-beta2');
+      const {beginGuestUpgrade}=await import('./verified-guest.mjs?v=20261226legal');
       const user=await beginGuestUpgrade({auth:authClient.auth,expectedUid:currentGuestUser?.id,email,
-       ini:signupIdentity?.ini,handle:signupIdentity?.handle,redirectTo:REDIRECT_URL});
+       ini:signupIdentity?.ini,handle:signupIdentity?.handle,redirectTo:REDIRECT_URL,legalVersion:LEGAL_VERSION});
       passEl.value='';
       showAuthUser(user);
       authMessage('Revisa tu correo y confirma el enlace. Tus cartas permanecen en esta partida.','success');
@@ -470,7 +477,7 @@ $auth('profileAuthForm').addEventListener('submit', async event => {
         email,
         password,
         options: {emailRedirectTo: REDIRECT_URL,...await authCaptchaOptions(),
-          data:{icmx_initials:signupIdentity.ini,icmx_handle:signupIdentity.handle}}
+          data:{icmx_initials:signupIdentity.ini,icmx_handle:signupIdentity.handle,icmx_legal_version:LEGAL_VERSION}}
       });
       if (error) throw error;
       if (data?.session) {
