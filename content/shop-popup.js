@@ -44,7 +44,6 @@ const css=document.createElement('style');css.textContent=`
 #home .mc.has-bonus .lab .mb-price i{color:#fff;font-size:.6em;font-style:normal}
 #home .mc.has-bonus .lab .mb-price em{display:block;margin-top:8px;color:#ffffffc7;font-size:13px;line-height:1.25;font-style:normal;font-weight:600;letter-spacing:0}
 #home #mTabs button[data-off]{color:#fff}
-#home #mTabs button[data-off]::before{content:attr(data-off);position:absolute;left:50%;top:-13px;transform:translateX(-50%);padding:3px 5px;border-radius:5px;background:#ffd400;color:#120f1a;font-size:11px;line-height:1;font-weight:700;letter-spacing:0}
 @container (max-height:350px){#home .mc.has-bonus .lab{padding-top:16px}#home .mc.has-bonus .lab .mb-price{font-size:13px;margin-top:3px;white-space:nowrap}#home .mc.has-bonus .lab .mb-price s{margin-right:4px}#home .mc.has-bonus .lab .mb-price i~s{display:none}#home .mc .mb-band{padding:6px 2px 5px}#home .mc.has-bonus .lab .mb-price em{display:none}}
 @media(prefers-reduced-motion:no-preference){
 }
@@ -141,7 +140,7 @@ if(preview){
 let prices=null,pricesAt=0;
 const until=ms=>new Date(ms).toLocaleDateString('es-MX',{day:'numeric',month:'long'});
 function menuBonus(){
- const tab=document.querySelector('#mTabs>[data-mode=tienda]'),off=tiendaBonus?(tiendaBonus.pct===100?'Gratis':'−'+tiendaBonus.pct+'%'):'';
+ const tab=document.querySelector('#mTabs>[data-mode=tienda]'),off=tiendaBonus?(tiendaBonus.pct===100?'Gratis':tiendaBonus.pct+'%'):'';
  if(tab){if(off)tab.dataset.off=off;else delete tab.dataset.off}
  const tile=document.querySelector('#mFan>[data-mode=tienda]');if(!tile)return;
  const b=tiendaBonus,free=b?.pct===100;let card=tile.querySelector('.mb-band');
