@@ -27,7 +27,7 @@ with sync_playwright() as p:
   tile=lambda m:g.locator(f'#mFan>[data-mode={m}] .lab span');tab=lambda m:g.locator(f'#mTabs>[data-mode={m}]')
   expect(tile('pack')).to_contain_text('2 sobres listos');expect(tile('event')).to_contain_text('1 sobre listo');expect(tile('album')).to_contain_text('3 cartas nuevas')
   for m,v in(('pack','Sobres, 2 sobres listos'),('event','Evento, 1 sobre listo'),('album','Álbum, 3 cartas nuevas')):expect(tab(m)).to_have_attribute('aria-label',v)
-  assert g.evaluate("[...document.querySelectorAll('#mTabs>*')].every(b=>getComputedStyle(b,'::before').content==='none')")
+  assert g.evaluate("document.querySelectorAll('#mTabs svg').length===MODES().length&&document.querySelectorAll('#mTabs>[data-off]').length===4")
   def ver(m,n):
    g.evaluate("m=>{mi=MODES().findIndex(x=>x.id===m);renderHome()}",m);g.wait_for_timeout(550);assert g.evaluate(FIT),(w,m)
    if shots:g.screenshot(path=f'{shots}/est-{w}-{n}.png')
