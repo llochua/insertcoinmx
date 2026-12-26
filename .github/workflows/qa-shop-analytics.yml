@@ -1,0 +1,34 @@
+name: QA · Embudo de tienda GA4
+on:
+  pull_request:
+    paths:
+      - 'content/shop-analytics.js'
+      - 'tienda/index.html'
+      - 'tienda/condiciones.html'
+      - 'tests/shop-analytics*.cjs'
+      - '.github/workflows/qa-shop-analytics.yml'
+  push:
+    branches:
+      - main
+      - 'lab/analytics-tienda-*'
+    paths:
+      - 'content/shop-analytics.js'
+      - 'tienda/index.html'
+      - 'tests/shop-analytics*.cjs'
+      - '.github/workflows/qa-shop-analytics.yml'
+permissions:
+  contents: read
+jobs:
+  analytics:
+    name: GA4 · embudo simulado sin tráfico externo
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/shop-analytics.cjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/shop-analytics-browser.cjs
