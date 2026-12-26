@@ -1,6 +1,7 @@
 /* Tienda dentro del juego: la carta que te acaba de salir, convertida en playera.
    · Aviso: una sola vez por persona, en el resumen del primer sobre con una carta cuya playera esté disponible.
    · Álbum: botón «Ver playera» en la ficha de cada diseño disponible.
+   · Menú: la carta de descuento ganada, puesta sobre la Tienda con su precio.
    Vista de prueba, sin guardar nada: ?preview=tienda abre un sobre simulado; &carta=polystation_r elige la carta. */
 (()=>{
 const KEY='icmx-tienda-popup-v1',MASK='tienda/mockups/mascara-playera.webp';
@@ -8,7 +9,7 @@ const RARITY={f:4,r:3,e:2,b:1};
 const params=new URLSearchParams(location.search),preview=params.get('preview')==='tienda';
 const seen=()=>{try{return !!localStorage.getItem(KEY)}catch{return true}};
 const mark=id=>{try{localStorage.setItem(KEY,JSON.stringify({d:today(),id}));return true}catch{return false}};
-const money=cents=>'$'+(cents/100).toLocaleString('es-MX',{maximumFractionDigits:2});
+const money=cents=>'$'+(cents/100).toLocaleString('es-MX',{minimumFractionDigits:cents%100?2:0,maximumFractionDigits:2});
 
 const css=document.createElement('style');css.textContent=`
 #shopPopup{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(400px,calc(100vw - 32px));height:min(640px,calc(100dvh - 32px));max-width:none;max-height:none;padding:0;border:0;border-radius:16px;background:#ffd400;color:#120f1a;overflow:hidden;font-family:AV,Avenir,system-ui,sans-serif;box-shadow:0 18px 80px #000b}
@@ -35,10 +36,20 @@ const css=document.createElement('style');css.textContent=`
 #fShop[hidden]{display:none}
 #fShop span:last-child{color:#ffd400}
 #fShop:focus-visible{outline:2px solid #ffd400;outline-offset:2px}
+#home .mc .mb-card{position:absolute;z-index:7;top:-7%;right:-9%;width:46%;height:auto;aspect-ratio:960/1340;transform:rotate(8deg);border-radius:5%/3.6%;box-shadow:0 12px 24px #000b;pointer-events:none}
+#home .mc.has-bonus .lab{padding-top:38px}
+#home .mc.has-bonus .lab .mb-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin-top:8px;color:#ffd400;font-size:24px;line-height:1.1;font-weight:700}
+#home .mc.has-bonus .lab .mb-price s{color:#ffffffb3;font-size:.68em;font-weight:600;text-decoration-thickness:2px}
+#home .mc.has-bonus .lab .mb-price em{flex-basis:100%;margin-top:5px;color:#ffffffd0;font-size:13px;font-style:normal;font-weight:600}
+#home #mTabs button[data-off]::before{content:attr(data-off);position:absolute;left:50%;top:-9px;transform:translateX(-50%);padding:3px 5px;border-radius:5px;background:#ffd400;color:#120f1a;font-size:11px;line-height:1;font-weight:700;letter-spacing:0}
+@media(max-width:699px){#home .mc:not(.is-selected) .mb-card{display:none}}
+@container (max-height:350px){#home .mc.has-bonus .lab{padding-top:16px}#home .mc.has-bonus .lab .mb-price{font-size:16px;margin-top:3px}#home .mc.has-bonus .lab .mb-price em{display:none}#home .mc .mb-card{width:40%;right:-22%}}
 @media(prefers-reduced-motion:no-preference){
+#home .mc .mb-card{animation:mbCard .5s .15s cubic-bezier(.2,.8,.2,1) both}
 #shopPopup[open] .sp-card{animation:spCard .45s cubic-bezier(.2,.8,.2,1) both}
 #shopPopup[open] .sp-shirt{animation:spShirt .7s .45s cubic-bezier(.2,.9,.25,1) both}
 }
+@keyframes mbCard{from{opacity:0;transform:translateY(-18%) rotate(0)}}
 @keyframes spCard{from{opacity:0;transform:translateY(24px) rotate(-2deg)}}
 @keyframes spShirt{from{opacity:0;transform:translate(-30%,-8%) rotate(-9deg) scale(.42)}35%{opacity:1}}
 `;document.head.append(css);
@@ -127,4 +138,26 @@ if(preview){
  openPack=()=>{if(opening)return;hand=[CB.x_b,CB.kame_b,CB.mapa_e,CB.sonic_b,first].filter((c,i,all)=>c&&all.indexOf(c)===i);hand.forEach(c=>{c._new=true;c._prev=[];c._dnew=true;c._doneB=false});lastOpenedPack={kind:'test',number:0};opening=true;animateOpenedPack()};
  go('pack');
 }
+
+/* Menú: quien tiene una carta la ve puesta sobre la Tienda, con el precio que le queda. */
+let prices=null,pricesAt=0;
+const until=ms=>new Date(ms).toLocaleDateString('es-MX',{day:'numeric',month:'long'});
+function menuBonus(){
+ const tab=document.querySelector('#mTabs>[data-mode=tienda]'),off=tiendaBonus&&!tab?.classList.contains('on')?(tiendaBonus.pct===100?'Gratis':'−'+tiendaBonus.pct+'%'):'';
+ if(tab){if(off)tab.dataset.off=off;else delete tab.dataset.off}
+ const tile=document.querySelector('#mFan>[data-mode=tienda]');if(!tile)return;
+ const b=tiendaBonus,free=b?.pct===100;let card=tile.querySelector('.mb-card');
+ tile.classList.toggle('has-bonus',!!b);
+ if(!b){card?.remove();return}
+ if(!card){card=document.createElement('img');card.className='mb-card';card.alt='';tile.append(card)}
+ const src='content/bonus/'+(free?'gratis':b.pct)+'-menu.webp';if(card.getAttribute('src')!==src)card.src=src;
+ if(!free&&Date.now()-pricesAt>300000){pricesAt=Date.now();available().then(list=>{prices=list.map(p=>[p.price,p.effectivePrice]);if(cur==='home')menuBonus()}).catch(()=>{})}
+ const line=tile.querySelector('.lab span');line.className='mb-price';
+ const note='<em>Vence el '+until(b.expiresAt)+'</em>';
+ if(free){line.innerHTML='Playera gratis'+note;return}
+ if(!prices?.length){line.innerHTML=b.pct+'% menos'+note;return}
+ const low=prices.reduce((a,x)=>x[1]<a[1]?x:a),same=prices.every(x=>x[1]===low[1]);
+ line.innerHTML=(same?'':'Desde ')+'<s>'+money(low[0])+'</s> '+money(low[1]-Math.round(low[1]*b.pct/100))+note;
+}
+const home0=renderHome;renderHome=function(){const r=home0.apply(this,arguments);document.querySelector('#mFan>[data-mode=tienda] .lab span')?.classList.remove('mb-price');menuBonus();return r};
 })();

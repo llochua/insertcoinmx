@@ -3738,7 +3738,7 @@ function menuArtLoad(img,m){
 const MODES=()=>{const u=uniq(),N=NAV,r=packReady(),f=freePacksLeft();const docs=(playerRanking?.state.boards?.pts||[]).slice().sort((x,y)=>(y.score||0)-(x.score||0));const top=docs[0];
  return [
  {id:'pack',t:'Sobres',k:'TUS SOBRES',s:ngSeasonActive()?'Original · Navidad Gamer':'Colección original',img:'F_gatosamurai',rr:'full',go:'VER SOBRES',off:false},
- {id:'tienda',t:'Tienda',k:'PLAYERAS',s:tiendaBonus?(tiendaBonus.pct===100?'Tienes una playera gratis':'Tienes '+tiendaBonus.pct+'% de descuento'):'Encuentra tu talla',img:'F_hyrule',rr:'full',go:'VER PLAYERAS'},
+ {id:'tienda',t:'Tienda',k:'PLAYERAS',s:tiendaBonus?(tiendaBonus.pct===100?'Tienes una playera gratis':'Tienes '+tiendaBonus.pct+'% de descuento'):'Encuentra tu talla',img:'F_hyrule',rr:'full',go:tiendaBonus?(tiendaBonus.pct===100?'ELEGIR MI PLAYERA':'USAR MI '+tiendaBonus.pct+'%'):'VER PLAYERAS'},
  {id:'event',t:'Evento',k:'EVENTO DE TEMPORADA',s:'1–31 dic · 25 cartas',img:'F_hyrule',rr:'full',go:'VER EVENTO'},
  {id:'album',t:'Álbum',k:'TU COLECCIÓN',s:albumUniqueTotal()+' cartas obtenidas',img:'F_hyrule',rr:'full',go:'VER'},
  {id:'torneo',t:'Reta',k:'HERE COMES A NEW CHALLENGER',s:'¿Con cuál farmeas más aura? Construye tu Top Insert.',img:'fatality',rr:'dorada',go:'RETAR'},
