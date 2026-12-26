@@ -15,7 +15,7 @@ const css=document.createElement('style');css.textContent=`
 #home #mTabs button.on{color:#ffd400;background:none;box-shadow:none}
 #home #mTabs .me-w[data-n]::after{content:attr(data-n);position:absolute;left:calc(50% + 5px);top:3px;box-sizing:border-box;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e8212e;color:#fff;box-shadow:0 0 0 2px #0b0930;font-size:11px;line-height:17px;font-weight:700;letter-spacing:0;text-align:center;white-space:nowrap}
 @media(max-width:379px){#home .mtabs{padding-inline:4px!important}#home #mTabs button{font-size:10px!important}}
-@media(max-height:560px){#home .mtabs{padding-bottom:6px}#home #mTabs button{min-height:40px;padding:4px 0 3px;gap:2px}#home #mTabs button svg{width:20px;height:20px}}
+@media(max-height:560px){#home .mtabs{padding:0 10px 4px}#home #mTabs button{flex-direction:row;gap:5px;min-height:32px;padding:0}#home #mTabs button svg{width:18px;height:18px}#home #mTabs .me-w{position:relative}#home #mTabs .me-w[data-n]::after{left:calc(100% + 3px);top:-7px}}
 @media(prefers-reduced-motion:no-preference){#home #mTabs .me-w[data-n]::after{animation:mePop .35s cubic-bezier(.2,.9,.3,1.4)}}
 @keyframes mePop{from{scale:0}}
 @container (max-height:350px){#home .mc.has-state .lab{padding-top:16px}#home .mc .lab .me-line{font-size:12px;margin-top:3px}#home .mc .lab .me-line em{display:none}}
