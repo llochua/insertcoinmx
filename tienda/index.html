@@ -526,7 +526,9 @@ globalThis.ShopConfig=Object.freeze({mode:'remote',shippingEnabled:true,albumEna
  function albumSession(allowExpired=false){
   if(!albumOrigin&&!privatePreview)return null;
   try{const raw=JSON.parse((privatePreview?sessionStorage.getItem(previewStorage):localStorage.getItem(albumStorage))||'null'),u=raw?.user;
-   if(typeof raw?.access_token!=='string'||!u?.id||u.is_anonymous===true||!u.email_confirmed_at||(u.user_metadata?.icmx_guest_upgrade===true&&u.user_metadata?.icmx_guest_password_set!==true))return null;
+   if(typeof raw?.access_token!=='string'||!u?.id)return null;
+   const guest=u.is_anonymous===true;
+   if(guest?(!albumOrigin||privatePreview):(!u.email_confirmed_at||(u.user_metadata?.icmx_guest_upgrade===true&&u.user_metadata?.icmx_guest_password_set!==true)))return null;
    if(!allowExpired&&(!Number.isFinite(raw.expires_at)||raw.expires_at*1000<=Date.now()+30000))return null;
    return raw;
   }catch{return null}
@@ -977,7 +979,7 @@ function renderCheckoutLogin(message=''){
   return;
  }
  const albumHref=location.hostname==='llochua.github.io'?'/insertcoinmx/':'https://insertcoinmx.com/';
- cartScreen('login','Tu cuenta del álbum','<div class="flow-panel"><h3>Entra con tu cuenta del álbum</h3><p class="lead">Necesitas una cuenta registrada para comprar. Tu carrito se queda guardado.</p><a class="btn wide" id="albumLogin" target="_top" href="'+albumHref+'">Ir a mi cuenta</a></div>','',!resumePayment);
+ cartScreen('login','Tu cuenta del álbum','<div class="flow-panel"><h3>Entra con tu cuenta del álbum</h3><p class="lead">Necesitas una sesión activa del álbum. Puedes comprar como invitado o con tu cuenta. Tu carrito se queda guardado.</p><a class="btn wide" id="albumLogin" target="_top" href="'+albumHref+'">Ir a mi cuenta</a></div>','',!resumePayment);
 }
 function renderRecovery(){
  const f=$('checkoutLogin');if(f)lastLoginEmail=f.elements.email.value.trim()||lastLoginEmail;
@@ -1032,7 +1034,7 @@ async function placeTestOrder(){
   }catch(e){placing=false;await refreshCatalog().catch(()=>{});renderCart();cartError(e.message||'No fue posible guardar el pedido.')}finally{placing=false;radios.forEach(r=>r.disabled=false);if(btn.isConnected){btn.disabled=false;btn.textContent=method==='card'?'Continuar al pago':'Ver datos de pago'}}
 }
 const manualKey=()=> 'icmx.shop.live.manualOrder:'+ShopStore.checkoutIdentityKey();
-function manualId(){try{return ShopStore.buyerEmail()?localStorage.getItem(manualKey()):null}catch{return null}}
+function manualId(){try{return ShopStore.checkoutIdentityKey().startsWith('album:')?localStorage.getItem(manualKey()):null}catch{return null}}
 function rememberManual(id){try{if(id)localStorage.setItem(manualKey(),id);else localStorage.removeItem(manualKey())}catch{}}
 function manualResult(o){
  const pending=o.status==='pending',paid=['confirmed','shipped'].includes(o.status),ref=o.id.slice(0,8).toUpperCase();
@@ -1059,7 +1061,7 @@ async function checkManual(){
  try{manualResult(await ShopStore.manualStatus(id))}catch(e){cartScreen('result','Pedido pendiente','<p class="lead">No pudimos consultar tu pedido. No hagas otro pago.</p>','<button class="btn wide" id="manualCheck">Reintentar</button>');cartError(e.message)}
 }
 function openCart(){
- $('cartDialog').showModal();if(manualId()){checkManual();return}if(activeCardOrder){if(ShopStore.buyerEmail())renderCardPayment(activeCardOrder);else{resumePayment=true;renderCheckoutLogin()}return}
+ $('cartDialog').showModal();if(manualId()){checkManual();return}if(activeCardOrder){if(ShopStore.checkoutIdentityKey().startsWith('album:'))renderCardPayment(activeCardOrder);else{resumePayment=true;renderCheckoutLogin()}return}
  resumePayment=false;renderCart();
 }
 document.addEventListener('click',e=>{
@@ -1153,18 +1155,19 @@ async function changeCardMethod(){
 }
 async function renderCardPayment(o,known=false){
  unmountCard();activeCardOrder=o;rememberCard(o);
- const generation=cardGeneration;let ready=false;
+ const generation=cardGeneration;let ready=false,payerEmail=buyerEmail()||o.payerEmail||'';
  cartScreen('card','Pago con tarjeta','<div class="flow-panel"><div class="card-total"><span>Total</span><strong>'+money(o.total??o.subtotal)+' MXN</strong></div><p class="card-note">'+(o.shippingCost?'Incluye envío. ':'')+'Tu pago con tarjeta es procesado por <strong>Mercado Pago</strong>.</p><p class="loading-line" id="mpLoading" role="status">Cargando formulario seguro…</p><div class="card-wrap" id="cardPaymentBrick_container"></div></div>');
- if(!known){
-   try{const state=await ShopStore.card({action:'status',orderId:o.id});if(generation!==cardGeneration)return;if(state.mpState||state.status!=='pending'){cardResult(state);return}}
+ if(!known||!payerEmail){
+   try{const state=await ShopStore.card({action:'status',orderId:o.id});if(generation!==cardGeneration)return;if(state.mpState||state.status!=='pending'){cardResult(state);return}payerEmail=buyerEmail()||state.payerEmail||''}
    catch(e){if(generation!==cardGeneration)return;cartScreen('result','Pago por verificar',resultMarkup(o,'Consulta tu reserva','No pudimos verificar el estado. Consulta el pedido antes de intentar pagar.'),'<button class="btn wide" id="cardCheck">Consultar estado</button>');return}
  }
+ if(!/^\S+@\S+\.\S+$/.test(payerEmail)){cartScreen('result','Consulta tu reserva',resultMarkup(o,'Correo de contacto no disponible','No podemos iniciar el pago sin el correo del pedido. Consulta el estado antes de volver a intentar.'),'<button class="btn wide" id="cardCheck">Consultar estado</button>');return}
  try{
   await loadMP();if(generation!==cardGeneration)return;
   $('cartFoot').hidden=false;$('cartFoot').innerHTML='<button class="btn ghost wide" id="switchPayment">Cambiar método de pago</button>';
   const mercadopago=new window.MercadoPago(ShopConfig.mpPublicKey,{locale:'es-MX'});
   const controller=await mercadopago.bricks().create('cardPayment','cardPaymentBrick_container',{
-   initialization:{amount:(o.total??o.subtotal)/100,payer:{email:buyerEmail()}},
+   initialization:{amount:(o.total??o.subtotal)/100,payer:{email:payerEmail}},
    customization:{paymentMethods:{types:{excluded:['prepaid_card']},minInstallments:1,maxInstallments:1}},
    callbacks:{
     onReady:()=>{if(generation!==cardGeneration)return;ready=true;if($('mpLoading'))$('mpLoading').hidden=true},
@@ -1179,7 +1182,7 @@ async function renderCardPayment(o,known=false){
      const loading=$('mpLoading');if(loading){loading.hidden=false;loading.classList.remove('cart-error');loading.setAttribute('role','status');loading.textContent='Procesando pago …'}
      cardBusy=true;
      try{
-      const result=await ShopStore.card({action:'pay',orderId:o.id,token:form.token,methodId:form.payment_method_id,type:paymentType,installments,email:buyerEmail()});
+      const result=await ShopStore.card({action:'pay',orderId:o.id,token:form.token,methodId:form.payment_method_id,type:paymentType,installments,email:payerEmail});
       cardResult(result);
      }catch(e){
       unmountCard();cartScreen('result','Pago por verificar',resultMarkup(o,'Consulta el estado','No pudimos confirmar el resultado. No vuelvas a pagar hasta verificarlo.'),'<button class="btn wide" id="cardCheck">Consultar estado</button>');cartError(e.message);
