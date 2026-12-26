@@ -157,4 +157,5 @@ function menuBonus(){
  line.innerHTML=(same?'':'<i>Desde</i> ')+'<s>'+money(low[0])+'</s>'+money(low[1]-Math.round(low[1]*b.pct/100))+'<em>Por playera · '+ends+'</em>';
 }
 const home0=renderHome;renderHome=function(){const r=home0.apply(this,arguments);document.querySelector('#mFan>[data-mode=tienda] .lab span')?.classList.remove('mb-price');menuBonus();return r};
+if(cur==='home'&&tiendaBonus)renderHome(); // carta recordada: la oferta sale desde el primer momento
 })();
