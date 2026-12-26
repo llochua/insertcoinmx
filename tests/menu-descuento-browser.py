@@ -38,6 +38,11 @@ with sync_playwright() as p:
     g.evaluate(SET,[bonus,free]);expect(t.locator('.mb-band')).to_have_count(1)
     assert g.evaluate("()=>{cloudSync.myBonus=cloudSync.myFree=()=>new Promise(()=>{});cloudSync.navidadIdentity=()=>'otra';go('album');go('home');return !document.querySelector('.mb-band')}"),(w,name,'otra cuenta')
     g.evaluate(SET,[bonus,free]);expect(t.locator('.mb-band')).to_have_count(1)
+    # Sin respuesta del servidor (undefined) la oferta sigue; si la tienda avisa que la carta se usó, al regresar ya no está.
+    g.evaluate("()=>{window.__m=[cloudSync.myBonus,cloudSync.myFree];cloudSync.myBonus=cloudSync.myFree=async()=>undefined;go('album');go('home')}");g.wait_for_timeout(200);expect(t.locator('.mb-band')).to_have_count(1)
+    g.evaluate("()=>{[cloudSync.myBonus,cloudSync.myFree]=__m.map(f=>async()=>{const x=await f();return x&&{...x,reserved:true}});cur='tienda';new BroadcastChannel('icmx-shop-live-remote-'+ 'https://ncsloozpsjhflujpwqoi.supabase.co').postMessage('change')}");g.wait_for_function('tiendaBonus===null',timeout=5000)
+    assert g.evaluate("()=>{go('home');return !document.querySelector('.mb-band')}"),(w,name,'carta usada')
+    g.evaluate(SET,[bonus,free]);expect(t.locator('.mb-band')).to_have_count(1)
     g.evaluate("()=>{cloudSync.myBonus=async()=>null;cloudSync.myFree=async()=>null;go('home')}");expect(t.locator('.mb-band')).to_have_count(0);expect(t.locator('.lab span')).to_have_text('Encuentra tu talla');expect(g.locator('#mTabs>[data-off]')).to_have_count(0)
    assert g.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,name);assert not errs,errs;c.close()
  b.close();print('PASS menú: 20, 40, precios distintos, sin catálogo, gratis y sin carta; cinco pantallas.')
