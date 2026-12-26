@@ -1,0 +1,21 @@
+name: QA tienda candidata
+on:
+  pull_request:
+    paths:
+      - 'qa/tienda-live/**'
+      - 'supabase/functions/shop-live-*/**'
+      - 'tests/shop-live*'
+      - '.github/workflows/qa-shop-live.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node tests/shop-live-card-edge.cjs && node tests/shop-live-shipping-edge.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps chromium
+      - run: node tests/shop-live-browser.cjs

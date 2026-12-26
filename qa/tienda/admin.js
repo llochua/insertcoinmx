@@ -1,0 +1,63 @@
+'use strict';
+(function(){
+ const $=id=>document.getElementById(id), sizes=ShopCore.sizes;
+ const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=c=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(c/100);
+ const status={pending:'Pendiente',confirmed:'Confirmado (prueba)',cancelled:'Cancelado',expired:'Vencido',shipped:'Enviado (prueba)'}, methods={card:'Tarjeta',transfer:'Transferencia',deposit:'Depósito'};
+ let cache, dirty=false, allowed=false, recovery=null, guideOrder=null, guideBusy=false, guideOrigin={};const remote=ShopStore.mode==='remote';
+ const message=(text,err=false)=>{$('message').textContent=text;$('message').classList.toggle('error',err)};
+ function fields(){return cache.products.filter(p=>p.name.toLowerCase().includes($('adminSearch').value.toLowerCase())).map(p=>'<form class="product" data-id="'+safe(p.id)+'"><h3>'+safe(p.name)+'<small>'+sizes.reduce((n,s)=>n+p.stock[s],0)+' disponibles · '+sizes.reduce((n,s)=>n+p.reserved[s],0)+' reservadas</small></h3><div class="pricing"><label>Precio normal<input name="price" type="number" min="1" max="100000" step=".01" required value="'+p.price/100+'"></label><label>Oferta (opcional)<input name="offerPrice" type="number" min="1" max="99999.99" step=".01" placeholder="Sin oferta" value="'+(p.offerPrice==null?'':p.offerPrice/100)+'"></label></div>'+sizes.map(s=>'<label>'+s+' · '+p.reserved[s]+' res.<input name="'+s+'" type="number" min="'+p.reserved[s]+'" max="999" step="1" required value="'+p.onHand[s]+'"></label>').join('')+'<label class="active"><input name="active" type="checkbox" '+(p.active?'checked':'')+'>Visible</label><button class="primary" type="submit">Guardar</button></form>').join('')}
+ function deliveryMarkup(o){if(!o.delivery||!o.shipping)return '';const d=o.delivery;return '<div class="delivery-detail"><strong>'+safe(o.shipping.carrier)+' · '+safe(o.shipping.service)+'</strong><p>'+safe(d.name)+' · '+safe(d.phone)+' · '+safe(d.email)+'</p><p>'+safe(d.street)+' '+safe(d.number)+(d.interior?', int. '+safe(d.interior):'')+', '+safe(d.colony)+', '+safe(d.city)+', '+safe(d.state)+' · CP '+safe(d.postalCode)+'</p>'+(d.reference?'<p>Referencia: '+safe(d.reference)+'</p>':'')+'<small>Envío: '+money(o.shippingCost)+' MXN</small></div>'}
+ function guideMarkup(o){
+  if(!remote||!o.shipping||o.method!=='card'||o.mpState!=='approved'||!['confirmed','shipped'].includes(o.status))return '';
+  const g=o.guide;if(!g)return '';
+  let url='';try{const u=new URL(g.label_url||'');if(u.protocol==='https:'&&!u.username&&!u.password)url=u.href}catch{}
+  const state=g.state==='ready'?'Guía de prueba disponible':g.shipment_id?'Guía en procesamiento':'Guía por verificar en Skydropx';
+  return '<div class="guide-state"><strong>'+state+'</strong>'+(g.tracking?'<p>Rastreo: '+safe(g.tracking)+'</p>':'')+(url?'<a href="'+safe(url)+'" target="_blank" rel="noopener noreferrer">Abrir guía PDF</a>':'')+(!g.shipment_id?'<p>No se repetirá el intento automáticamente.</p><a href="https://sb-pro.skydropx.com/" target="_blank" rel="noopener noreferrer">Consultar en Skydropx Sandbox</a>':'')+'</div>';
+ }
+ function guideActions(o){
+  if(remote&&o.shipping&&o.method==='card'&&o.mpState==='approved'){
+   const g=o.guide;
+   if(!g&&o.status==='confirmed')return '<button class="primary" data-guide-create="'+safe(o.id)+'">Generar guía de prueba</button>';
+   if(g?.shipment_id&&g.state!=='ready')return '<button data-guide-check="'+safe(o.id)+'">Consultar guía</button>';
+   if(g?.state==='ready'&&o.status==='confirmed')return '<button data-order="'+safe(o.id)+'" data-status="shipped">Marcar enviado (LAB)</button>';
+   return '';
+  }
+  return o.status==='confirmed'?'<button data-order="'+safe(o.id)+'" data-status="shipped">Simular envío</button>':'';
+ }
+ function orders(){return cache.orders.map(o=>'<article class="order"><div class="order-head"><strong>#'+safe(o.id.slice(0,8).toUpperCase())+'</strong><span class="status '+safe(o.status)+'">'+safe(status[o.status])+'</span></div><small>'+safe(new Date(o.createdAt).toLocaleString('es-MX'))+' · '+safe(methods[o.method])+'</small><ul>'+o.items.map(x=>'<li>'+safe(x.name)+' · '+safe(x.size)+' × '+x.qty+' · '+money(x.unitPrice)+'</li>').join('')+'</ul>'+deliveryMarkup(o)+guideMarkup(o)+ (o.status==='pending'?(o.mpState?'<small>Pago en revisión · reserva protegida</small>':'<small>Reserva hasta '+safe(new Date(o.expiresAt).toLocaleString('es-MX'))+'</small>'):'')+'<div class="order-foot"><strong>'+money(o.total??o.subtotal)+' MXN'+(o.shippingCost?' · incluye envío':' · sin envío')+'</strong><div class="actions">'+(o.status==='pending'?(remote&&o.method==='card'?'<button class="primary" data-card-check="'+safe(o.id)+'">Consultar Mercado Pago</button>'+(o.mpState?'':'<button data-order="'+safe(o.id)+'" data-status="cancelled">Cancelar reserva</button>'):'<button class="primary" data-order="'+safe(o.id)+'" data-status="confirmed">Simular confirmación</button><button data-order="'+safe(o.id)+'" data-status="cancelled">Cancelar reserva</button>'):guideActions(o))+'</div></div></article>').join('')||'<p>No hay pedidos de prueba.</p>'}
+ function lock(reason=''){if($('guideDialog').open)$('guideDialog').close();guideOrder=null;allowed=false;cache=null;dirty=false;$('adminPanel').hidden=true;$('adminGate').hidden=false;$('signOut').hidden=true;$('adminProducts').replaceChildren();$('adminOrders').replaceChildren();$('loginStatus').textContent=reason;for(const id of ['numProducts','numAvailable','numReserved'])$(id).textContent='–'}
+ function unlock() {recovery?.dispose();recovery=null;$('adminAccess').hidden=false;$('adminRecovery').hidden=true;allowed=true;$('adminPanel').hidden=false;$('adminGate').hidden=true;$('signOut').hidden=!remote}
+ async function refresh(force=false,snapshot=null){const next=snapshot||await ShopStore.getAdmin();if(remote&&!ShopStore.hasSession())return;cache=next;unlock();$('numProducts').textContent=cache.products.filter(p=>p.active).length;$('numAvailable').textContent=cache.products.reduce((n,p)=>n+sizes.reduce((t,s)=>t+p.stock[s],0),0);$('numReserved').textContent=cache.products.reduce((n,p)=>n+sizes.reduce((t,s)=>t+p.reserved[s],0),0);if(!dirty||force){$('adminProducts').innerHTML=fields();dirty=false}$('adminOrders').innerHTML=orders()}
+ const run=async fn=>{try{await fn()}catch(e){if(remote&&['AUTH_REQUIRED','DENIED'].includes(e.code))lock(e.message);else if(!allowed)$('loginStatus').textContent=e.message||'No se pudo conectar.';else message(e.message||'No se pudo completar.',true)}};
+ $('adminLogin').addEventListener('submit',async e=>{e.preventDefault();if(!remote)return;const form=e.currentTarget;const fd=new FormData(form);const b=form.querySelector('button');b.disabled=true;$('loginStatus').textContent='Verificando acceso…';try{const next=await ShopStore.signIn(String(fd.get('email')),String(fd.get('password')));form.reset();await refresh(true,next)}catch(err){form.elements.password.value='';lock(err.message||'No se pudo iniciar sesión.')}finally{b.disabled=false}});
+ function showAdminLogin(email='',note=''){recovery?.dispose();recovery=null;$('adminRecovery').hidden=true;$('adminAccess').hidden=false;if(email)$('adminLogin').elements.email.value=email;$('loginStatus').textContent=note}
+ $('adminForgot').addEventListener('click',()=>{if(!remote||$('adminLogin').querySelector('button').disabled)return;const email=$('adminLogin').elements.email.value.trim();$('adminLogin').elements.password.value='';$('adminAccess').hidden=true;$('adminRecovery').hidden=false;recovery=ShopRecovery.mount($('adminRecovery'),{email,onBack:()=>showAdminLogin(email),onDone:email=>showAdminLogin(email,'Contraseña actualizada. Inicia sesión.')})});
+ $('signOut').addEventListener('click',async()=>{lock('Sesión cerrada.');try{await ShopStore.signOut()}catch{ $('loginStatus').textContent='Sesión local cerrada.'}});
+ if(remote){$('resetLab').hidden=true;$('adminNotice').innerHTML='<strong>LAB · Base de pruebas compartida.</strong> Las tarjetas se procesan en el entorno de prueba de Mercado Pago. Transferencia y depósito siguen siendo simulaciones. Las guías se generan únicamente en Skydropx Sandbox; no se realizan cobros ni envíos reales.';lock(ShopStore.configured?'':'Conexión de LAB no configurada.');if(!ShopStore.configured)$('adminLogin').querySelector('button').disabled=true;}
+
+ $('inventory').addEventListener('input',e=>{if(e.target.closest('form'))dirty=true});
+ $('adminSearch').addEventListener('input',()=>{if(dirty){message('Guarda tus cambios antes de cambiar la búsqueda.',true);return}if(cache)$('adminProducts').innerHTML=fields()});
+ document.addEventListener('submit',e=>{const form=e.target;if(!form.matches('form[data-id]'))return;if(!allowed){e.preventDefault();return;}e.preventDefault();run(async()=>{const fd=new FormData(form);const price=Math.round(Number(fd.get('price'))*100);const offer=String(fd.get('offerPrice')??'').trim();const offerPrice=offer===''?null:Math.round(Number(offer)*100);const onHand=Object.fromEntries(sizes.map(s=>[s,Number(fd.get(s))]));const button=form.querySelector('button');button.disabled=true;try{await ShopStore.saveProduct({id:form.dataset.id,price,offerPrice,onHand,active:fd.has('active')});dirty=false;await refresh(true);message('Cambios guardados en LAB.')}finally{button.disabled=false}})});
+ $('guideCancel').addEventListener('click',()=>{if(!guideBusy)$('guideDialog').close()});
+ $('guideDialog').addEventListener('cancel',e=>{if(guideBusy)e.preventDefault()});
+ $('guideForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!allowed||guideBusy||!guideOrder)return;
+  const f=e.currentTarget,orderId=guideOrder,origin=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));
+  guideOrigin=origin;guideBusy=true;$('guideSubmit').disabled=true;$('guideCancel').disabled=true;$('guideMessage').textContent='Solicitando guía de prueba…';
+  try{const result=await ShopStore.guide({action:'create',orderId,origin});await refresh();$('guideDialog').close();message(result.message||(result.guide?.state==='ready'?'Guía de prueba disponible.':'Consulta el estado de la guía desde el pedido.'))}
+  catch(err){await refresh().catch(()=>{});$('guideMessage').textContent=err.message||'No se pudo generar la guía.';if(cache?.orders.find(o=>o.id===orderId)?.guide){$('guideDialog').close();message(err.message||'Revisa el envío en Skydropx.',true)}}
+  finally{guideBusy=false;$('guideSubmit').disabled=false;$('guideCancel').disabled=false}
+ });
+ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!allowed)return;
+   if(b.id==='tabInventory'||b.id==='tabOrders'){const inv=b.id==='tabInventory';$('tabInventory').setAttribute('aria-pressed',String(inv));$('tabOrders').setAttribute('aria-pressed',String(!inv));$('inventory').hidden=!inv;$('ordersPanel').hidden=inv;return}
+   if(b.dataset.guideCreate&&!guideBusy){const o=cache.orders.find(x=>x.id===b.dataset.guideCreate);if(!o||o.guide||o.status!=='confirmed'||o.mpState!=='approved')return;guideOrder=o.id;$('guideForm').reset();for(const [k,v] of Object.entries(guideOrigin))if($('guideForm').elements[k])$('guideForm').elements[k].value=v;$('guideContext').textContent='Pedido #'+o.id.slice(0,8).toUpperCase()+' · '+o.shipping.carrier+' · '+o.shipping.service+' · '+money(o.shippingCost)+' MXN';$('guideMessage').textContent='';$('guideDialog').showModal();return}
+   if(b.dataset.guideCheck)run(async()=>{b.disabled=true;try{const r=await ShopStore.guide({action:'status',orderId:b.dataset.guideCheck});await refresh();message(r.guide?.state==='ready'?'Guía de prueba disponible.':'Guía en procesamiento.')}finally{b.disabled=false}});
+   if(b.dataset.cardCheck)run(async()=>{b.disabled=true;try{const r=await ShopStore.card({action:'status',orderId:b.dataset.cardCheck});await refresh();message(r.mpState==='approved'?'Pago de prueba aprobado':r.mpState==='rejected'?'Pago de prueba rechazado':'Pago todavía no confirmado');}finally{b.disabled=false}});
+   if(b.dataset.order)run(async()=>{b.disabled=true;try{await ShopStore.transition(b.dataset.order,b.dataset.status);await refresh();message('Estado actualizado en LAB.')}finally{b.disabled=false}});
+   if(!remote&&b.id==='resetLab'&&confirm('¿Restablecer inventario y borrar todos los pedidos de prueba de este navegador?'))run(async()=>{await ShopStore.reset();dirty=false;await refresh(true);message('Datos de prueba restablecidos.')});
+ });
+ const sync=()=>{if(!remote||allowed||ShopStore.hasSession())run(()=>refresh())};
+ ShopStore.subscribe(sync);window.addEventListener('focus',sync);
+ sync();
+})();
