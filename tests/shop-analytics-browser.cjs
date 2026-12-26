@@ -12,7 +12,7 @@ localStorage.setItem('icmx-auth-qa-nov2026',JSON.stringify({access_token:'mock-g
 </script><button id="open" onclick="document.getElementById('tienda').classList.add('on')">Tienda</button><section id="tienda"><iframe id="tiendaFrame" src="/tienda/index.html"></iframe></section>`;
 const product={id:'nerv',name:'Nerv',price:29900,offerPrice:null,stock:{S:4,M:4,L:4,XL:4},mockup:null};
 const o={id:'12345678-abcd-4abc-8abc-123456789abc',status:'pending',method:'transfer',items:[{id:'nerv',name:'Nerv',size:'M',qty:1,unitPrice:29900}],subtotal:23920,discount:5980,couponPct:20,shippingCost:9900,total:33820,expiresAt:new Date(Date.now()+86400000).toISOString(),createdAt:new Date().toISOString(),bankInstructions:{bank:'Banco QA',beneficiary:'Prueba',clabe:'000000000000000000',account:'0000000000'}};
-const headers={'access-control-allow-origin':origin,'access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*'};
+const headers={'access-control-allow-origin':origin,'access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'apikey,authorization,content-type,x-icmx-identity'};
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  try{
