@@ -193,13 +193,15 @@ globalThis.icmxBonusReveal=reveal;
 /* ===== Conexión con el álbum ===== */
 if(typeof finishDiscovery!=='function')return;
 let pending=[];
-let checkGeneration=0;
+let checkGeneration=0,bonusOwner=null;
+// Al volver al menú se conserva la última carta confirmada mientras el servidor responde; solo se quita si cambió la cuenta o ya venció.
+const keepBonus=()=>{if(tiendaBonus&&(bonusOwner!==cloudSync?.navidadIdentity?.()||Number(tiendaBonus.expiresAt)<=Date.now()))tiendaBonus=null};
 // Devuelve las cartas que aún no se han mostrado, en orden: BONUS y después la dorada.
-async function check(){const gen=++checkGeneration,uid=cloudSync?.navidadIdentity?.();if(!tiendaOpen||!uid||!cloudSync?.myBonus){tiendaBonus=null;return []}const [b,f]=await Promise.all([cloudSync.myBonus(),cloudSync.myFree?.()??null]);if(gen!==checkGeneration||uid!==cloudSync?.navidadIdentity?.())return [];const ok=x=>x&&!x.reserved&&Number(x.expiresAt)>Date.now()?x:null,bonus=ok(b),gift=ok(f);tiendaBonus=gift||bonus;if(cur==='home')renderHome();return [bonus&&seen()!==bonus.id?bonus:null,gift&&seen('-free')!==gift.id?gift:null].filter(Boolean)}
+async function check(){const gen=++checkGeneration,uid=cloudSync?.navidadIdentity?.();if(!tiendaOpen||!uid||!cloudSync?.myBonus){tiendaBonus=null;return []}const [b,f]=await Promise.all([cloudSync.myBonus(),cloudSync.myFree?.()??null]);if(gen!==checkGeneration||uid!==cloudSync?.navidadIdentity?.())return [];const ok=x=>x&&!x.reserved&&Number(x.expiresAt)>Date.now()?x:null,bonus=ok(b),gift=ok(f);tiendaBonus=gift||bonus;bonusOwner=uid;if(cur==='home')renderHome();return [bonus&&seen()!==bonus.id?bonus:null,gift&&seen('-free')!==gift.id?gift:null].filter(Boolean)}
 window.addEventListener('focus',()=>check().catch(()=>{}));
 setInterval(()=>{if(!document.hidden&&cur==='home'&&tiendaOpen)check().catch(()=>{})},30000);
-window.addEventListener('storage',()=>{tiendaBonus=null;check().catch(()=>{})});
-const menuGo=go;go=function(id){if(id==='home')tiendaBonus=null;const result=menuGo.apply(this,arguments);if(id==='home')check().catch(()=>{});return result};
+window.addEventListener('storage',()=>{keepBonus();check().catch(()=>{})});
+const menuGo=go;go=function(id){if(id==='home')keepBonus();const result=menuGo.apply(this,arguments);if(id==='home')check().catch(()=>{});return result};
 
 const stack0=buildStack;buildStack=function(){pending=[];const h=hand;if(!ngPack)check().then(b=>{if(hand===h&&cur==='pack')pending=b}).catch(()=>{});return stack0.apply(this,arguments)};
 const finish0=finishDiscovery;finishDiscovery=function(){
