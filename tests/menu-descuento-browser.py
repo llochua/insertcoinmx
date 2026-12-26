@@ -19,7 +19,7 @@ def route(r):
 SET="""([b,f])=>{cloudSync={...(cloudSync||{}),navidadIdentity:()=>'qa',myBonus:async()=>b&&{id:'b1',pct:b,packId:'p',expiresAt:%d,reserved:false},myFree:async()=>f&&{id:'f1',pct:100,packId:'p',expiresAt:%d,reserved:false}};tiendaOpen=true;go('home');mi=MODES().findIndex(m=>m.id==='tienda');renderHome()}"""%(ex,ex)
 with sync_playwright() as p:
  b=p.chromium.launch(args=['--no-sandbox'])
- for w,h in((390,844),(320,640),(891,1093),(1280,800),(844,390)):
+ for w,h in((844,390),(390,844),(320,640),(891,1093),(1280,800)):
   for name,bonus,free,c0,text in(('20',20,None,cat(),'$299$239.20Por playera'),('40',40,None,cat(),'$299$179.40Por playera'),('desde',20,None,cat(23900),'Desde $299$191.20'),('sinred',30,None,None,'En todas las playeras'),('gratis',20,True,cat(),'$0Solo pagas envío'),('nada',None,None,cat(),'Encuentra tu talla')):
    state['cat']=c0;c=b.new_context(viewport=dict(width=w,height=h),service_workers='block',reduced_motion='reduce');c.route('**/*',route);g=c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(str(e)))
    g.goto(O+'/index.html?preview=tienda&carta=hyrule_f',wait_until='load');g.wait_for_function("typeof icmxBonusReveal==='function'&&cur==='pack'",timeout=30000);g.evaluate(SET,[bonus,free])
@@ -28,7 +28,7 @@ with sync_playwright() as p:
    g.wait_for_timeout(500)
    if shots and name in('20','gratis','nada'):g.screenshot(path=f'{shots}/menu-{w}-{name}.png')
    if name!='nada':
-    assert g.evaluate("()=>{const i=document.querySelector('.mb-band'),t=i.closest('.mc'),l=t.querySelector('.lab');return i.scrollWidth<=i.clientWidth+1&&l.scrollWidth<=l.clientWidth+1}"),(w,name)
+    assert g.evaluate("()=>{const i=document.querySelector('.mb-band'),l=document.querySelector('.has-bonus .lab');return i.scrollWidth<=i.clientWidth+1&&l.scrollWidth<=l.clientWidth+1}"),(w,name,g.evaluate("()=>{const l=document.querySelector('.has-bonus .lab');return [l.scrollWidth,l.clientWidth,l.innerText,getComputedStyle(l.querySelector('.mb-price')).fontSize]}"))
     g.evaluate("mi=0;renderHome()");expect(g.locator("#mTabs>[data-mode=tienda]")).to_have_attribute("data-off","Gratis" if free else f"−{bonus}%");g.wait_for_timeout(450)
     if shots and name=='20':g.screenshot(path=f'{shots}/menu-{w}-inicio.png')
     g.evaluate("()=>{cloudSync.myBonus=async()=>null;cloudSync.myFree=async()=>null;go('home')}");expect(t.locator('.mb-band')).to_have_count(0);expect(t.locator('.lab span')).to_have_text('Encuentra tu talla');expect(g.locator('#mTabs>[data-off]')).to_have_count(0)
