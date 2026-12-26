@@ -1,11 +1,12 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),{stripTypeScriptTypes}=require('node:module');
 const file=fs.readFileSync(require('node:path').join(__dirname,'../supabase/functions/shop-live-card/index.ts'),'utf8');
-const id='a0000000-0000-4000-8000-000000000001',uid='11111111-1111-4111-8111-111111111111';let handler,order,mpCalls=0,mode='approved',payload,sandbox=false;
+const id='a0000000-0000-4000-8000-000000000001',uid='11111111-1111-4111-8111-111111111111';let handler,order,mpCalls=0,mode='approved',payload,sandbox=false,guest=false,guestValid=false;
 const result=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});
 const provider=()=>({id:'ORD01TEST123456789',external_reference:id,country_code:'MEX',currency:mode==='wrong_currency'?'BRL':'MXN',status:['approved','wrong_currency'].includes(mode)?'processed':'processing',status_detail:['approved','wrong_currency'].includes(mode)?'accredited':'in_process',total_amount:payload?.total_amount??'299.00',total_paid_amount:payload?.total_amount??'299.00',transactions:{payments:[{status:['approved','wrong_currency'].includes(mode)?'processed':'processing',status_detail:['approved','wrong_currency'].includes(mode)?'accredited':'in_process',amount:payload?.total_amount??'299.00',paid_amount:payload?.total_amount??'299.00',payment_method:{type:'credit_card'}}]}});
 const mockFetch=async(url,opts)=>{
+ if(url.endsWith('/icmx_shop_buyer_kind')){assert.equal(opts.headers.Authorization,'Bearer album-token');return result(guestValid?'guest':null)}
  if(url==='https://api.mercadolibre.com/users/me')return result({site_id:'MLM',tags:sandbox?['test_user']:[]});
- if(url.endsWith('/auth/v1/user')){if(url.startsWith('https://ynugqxbtszhsupadqdkz.supabase.co'))return opts.headers.Authorization==='Bearer album-token'?result({id:uid,email:'verified@example.test',email_confirmed_at:'yes',is_anonymous:false}):result({},401);return opts.headers.Authorization==='Bearer owner'?result({id:uid,email_confirmed_at:'yes'}):result({},401)}
+ if(url.endsWith('/auth/v1/user')){if(url.startsWith('https://ynugqxbtszhsupadqdkz.supabase.co'))return opts.headers.Authorization==='Bearer album-token'?result({id:uid,email:guest?null:'verified@example.test',email_confirmed_at:guest?null:'yes',is_anonymous:guest}):result({},401);return opts.headers.Authorization==='Bearer owner'?result({id:uid,email_confirmed_at:'yes'}):result({},401)}
  if(url.endsWith('/icmx_live_shop_mp')||url.endsWith('/icmx_live_shop_buyer_mp')){
   const b=JSON.parse(opts.body); assert.equal(b.p_user,uid);if(b.p_id!==id)return result({},403);
   let canSubmit=false;if(b.p_action==='start'&&!order.mpState){order.mpState='sending';canSubmit=true}
@@ -38,5 +39,7 @@ const pay={action:'pay',orderId:id,token:'0123456789abcdef',methodId:'master',ty
  reset();mode='processing';assert.equal((await (await send(pay)).json()).mpState,'review');assert.equal(mpCalls,1);
  mode='approved';assert.equal((await (await send(pay)).json()).mpState,'approved');assert.equal(mpCalls,1);
  reset();mode='approved';assert.equal((await send(pay,'owner','album')).status,401);assert.equal((await (await send(pay,'album-token','album')).json()).mpState,'approved');assert.equal(mpCalls,1);
+ reset();guest=true;order.delivery={email:'guest-contact@example.test'};assert.equal((await send(pay)).status,401);assert.equal(mpCalls,0);guestValid=true;const st=await (await send({action:'status',orderId:id})).json();assert.equal(st.payerEmail,'guest-contact@example.test');assert.equal((await send({...pay,orderId:'a0000000-0000-4000-8000-000000000002'})).status,403);assert.equal(mpCalls,0);assert.equal((await (await send({...pay,email:'forged@example.test'})).json()).mpState,'approved');assert.equal(payload.payer.email,'guest-contact@example.test');assert.equal(mpCalls,1);reset();assert.equal((await send(pay)).status,400);assert.equal(mpCalls,0);guest=false;
+ console.log('PASS: guest payment uses server-owned order contact and rejects wrong owner/order or missing contact.');
  console.log('PASS: Edge auth, card-only, server amount, one attempt, timeout reconciliation, pending reconciliation (mocked provider).');
 })().catch(e=>{console.error(e);process.exit(1)});
