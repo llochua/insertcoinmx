@@ -1,7 +1,7 @@
 /* Tienda dentro del juego: la carta que te acaba de salir, convertida en playera.
    · Aviso: una sola vez por persona, en el resumen del primer sobre con una carta cuya playera esté disponible.
    · Álbum: botón «Ver playera» en la ficha de cada diseño disponible.
-   · Menú: la insignia del descuento ganado, junto al precio final; el mismo porcentaje va en la pestaña y el botón.
+   · Menú: franja con tu descuento sobre la Tienda y el precio como en la tienda.
    Vista de prueba, sin guardar nada: ?preview=tienda abre un sobre simulado; &carta=polystation_r elige la carta. */
 (()=>{
 const KEY='icmx-tienda-popup-v1',MASK='tienda/mockups/mascara-playera.webp';
@@ -36,23 +36,18 @@ const css=document.createElement('style');css.textContent=`
 #fShop[hidden]{display:none}
 #fShop span:last-child{color:#ffd400}
 #fShop:focus-visible{outline:2px solid #ffd400;outline-offset:2px}
-#home .mc .mb-card{position:absolute;z-index:7;right:-9%;width:45%;height:auto;aspect-ratio:1;filter:drop-shadow(0 8px 10px #000a);pointer-events:none}
+#home .mc .mb-band{position:absolute;z-index:5;inset:0 0 auto;padding:10px 6px 9px;border-radius:14px 14px 0 0;background:#ffd400;color:#120f1a;font:700 calc(var(--fan-card-w,280px)*.074)/1 AV,Avenir,system-ui,sans-serif;letter-spacing:0;text-align:center;white-space:nowrap}
+@media(max-width:699px){#home .mc:not(.is-selected) .mb-band{display:none}}
 #home .mc.has-bonus .lab{padding-top:38px}
-#home .mc.has-bonus .lab .mb-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin-top:8px;color:#ffd400;font-size:24px;line-height:1.1;font-weight:700}
-#home .mc.has-bonus .lab .mb-price i{color:#fff;font-size:.6em;font-style:normal;font-weight:600}
-#home .mc.has-bonus .lab .mb-price s{color:#ffffffb3;font-size:.68em;font-weight:600;text-decoration-thickness:2px}
-#home .mc.has-bonus .lab .mb-price em{flex-basis:100%;margin-top:5px;color:#ffffffd0;font-size:13px;font-style:normal;font-weight:600}
+#home .mc.has-bonus .lab .mb-price{display:block;margin-top:8px;color:#ffd400;font-size:26px;line-height:1;font-weight:700;letter-spacing:-.01em}
+#home .mc.has-bonus .lab .mb-price s{margin-right:8px;color:#ffffffb3;font-size:.65em;font-weight:600;text-decoration-thickness:2px}
+#home .mc.has-bonus .lab .mb-price i{color:#fff;font-size:.6em;font-style:normal}
+#home .mc.has-bonus .lab .mb-price em{display:block;margin-top:8px;color:#ffffffc7;font-size:13px;line-height:1.25;font-style:normal;font-weight:600;letter-spacing:0}
 #home #mTabs button[data-off]{color:#fff}
-#home #mTabs button[data-off]::before{content:attr(data-off);position:absolute;left:50%;top:-14px;transform:translateX(-50%);padding:3px 6px;border-radius:9px;background:#120f1a;color:#ffd400;box-shadow:0 0 0 1.5px #ffd400;font-size:12px;line-height:1;font-weight:700;letter-spacing:0}
-#home #mGo .mb-go{display:inline-block;margin:-6px -8px -6px 8px;padding:6px 9px;border-radius:8px;background:#120f1a;color:#ffd400;font-size:1.25em;line-height:1;letter-spacing:0}
-@media(max-width:699px){#home .mc:not(.is-selected) .mb-card{display:none}}
-@container (max-height:350px){#home .mc.has-bonus .lab{padding-top:16px}#home .mc.has-bonus .lab .mb-price{font-size:16px;margin-top:3px}#home .mc.has-bonus .lab .mb-price em{display:none}#home .mc .mb-card{width:48%;right:-24%}}
+#home #mTabs button[data-off]::before{content:attr(data-off);position:absolute;left:50%;top:-13px;transform:translateX(-50%);padding:3px 5px;border-radius:5px;background:#ffd400;color:#120f1a;font-size:11px;line-height:1;font-weight:700;letter-spacing:0}
+@container (max-height:350px){#home .mc.has-bonus .lab{padding-top:16px}#home .mc.has-bonus .lab .mb-price{font-size:13px;margin-top:3px;white-space:nowrap}#home .mc.has-bonus .lab .mb-price s{margin-right:4px}#home .mc.has-bonus .lab .mb-price i~s{display:none}#home .mc .mb-band{padding:6px 2px 5px}#home .mc.has-bonus .lab .mb-price em{display:none}}
 @media(prefers-reduced-motion:no-preference){
-#home .mc .mb-card{animation:mbCard .5s .15s cubic-bezier(.2,.8,.2,1) both}
-#shopPopup[open] .sp-card{animation:spCard .45s cubic-bezier(.2,.8,.2,1) both}
-#shopPopup[open] .sp-shirt{animation:spShirt .7s .45s cubic-bezier(.2,.9,.25,1) both}
 }
-@keyframes mbCard{from{opacity:0;transform:translateY(-26%) scaleX(.08)}55%{opacity:1;transform:scaleX(1.05)}75%{transform:scaleX(.82)}}
 @keyframes spCard{from{opacity:0;transform:translateY(24px) rotate(-2deg)}}
 @keyframes spShirt{from{opacity:0;transform:translate(-30%,-8%) rotate(-9deg) scale(.42)}35%{opacity:1}}
 `;document.head.append(css);
@@ -142,30 +137,25 @@ if(preview){
  go('pack');
 }
 
-/* Menú: quien tiene una carta ve su insignia en la Tienda, con el precio que le queda. */
+/* Menú: quien tiene una carta ve la oferta en la Tienda. */
 let prices=null,pricesAt=0;
 const until=ms=>new Date(ms).toLocaleDateString('es-MX',{day:'numeric',month:'long'});
-function menuBonus(){drawBonus();placeBonus()}
-// La insignia se apoya justo arriba del precio, aunque el precio ocupe dos renglones.
-function placeBonus(){const c=document.querySelector('#mFan .mb-card'),l=c?.parentNode.querySelector('.lab'),p=l?.querySelector('.mb-price');if(p&&l.offsetHeight)c.style.bottom=l.offsetHeight-p.offsetTop+'px'}
-window.addEventListener('resize',placeBonus);
-function drawBonus(){
- const tab=document.querySelector('#mTabs>[data-mode=tienda]'),off=tiendaBonus?(tiendaBonus.pct===100?'Gratis':tiendaBonus.pct+'%'):'';
+function menuBonus(){
+ const tab=document.querySelector('#mTabs>[data-mode=tienda]'),off=tiendaBonus?(tiendaBonus.pct===100?'Gratis':'−'+tiendaBonus.pct+'%'):'';
  if(tab){if(off)tab.dataset.off=off;else delete tab.dataset.off}
  const tile=document.querySelector('#mFan>[data-mode=tienda]');if(!tile)return;
- const b=tiendaBonus,free=b?.pct===100;let card=tile.querySelector('.mb-card');
+ const b=tiendaBonus,free=b?.pct===100;let card=tile.querySelector('.mb-band');
  tile.classList.toggle('has-bonus',!!b);
  if(!b){card?.remove();return}
- if(!card){card=document.createElement('img');card.className='mb-card';card.alt='';tile.append(card)}
- const src='content/bonus/ficha-'+(free?'gratis':b.pct)+'.webp';if(card.getAttribute('src')!==src)card.src=src;
+ if(!card){card=document.createElement('div');card.className='mb-band';tile.append(card)}
+ const band=free?'PLAYERA GRATIS':b.pct+'% DE DESCUENTO';if(card.textContent!==band)card.textContent=band;
  if(!free&&Date.now()-pricesAt>300000){pricesAt=Date.now();available().then(list=>{prices=list.map(p=>[p.price,p.effectivePrice]);if(cur==='home')menuBonus()}).catch(()=>{})}
  const line=tile.querySelector('.lab span');line.className='mb-price';
- const note='<em>Vence el '+until(b.expiresAt)+'</em>';
- if(free){line.innerHTML='Playera gratis'+note;return}
- if(!prices?.length){line.innerHTML=b.pct+'% menos'+note;return}
+ const ends='vence '+until(b.expiresAt).replace(/ de (\w{3})\w*$/,' $1');
+ if(free){line.innerHTML='$0<em>Solo pagas envío · '+ends+'</em>';return}
+ if(!prices?.length){line.innerHTML='<i>En todas las playeras</i><em>V'+ends.slice(1)+'</em>';return}
  const low=prices.reduce((a,x)=>x[1]<a[1]?x:a),same=prices.every(x=>x[1]===low[1]);
- line.innerHTML=(same?'':'<i>Desde</i> ')+'<s>'+money(low[0])+'</s> '+money(low[1]-Math.round(low[1]*b.pct/100))+note;
+ line.innerHTML=(same?'':'<i>Desde</i> ')+'<s>'+money(low[0])+'</s>'+money(low[1]-Math.round(low[1]*b.pct/100))+'<em>Por playera · '+ends+'</em>';
 }
-const cta0=updateHomePackCTA;updateHomePackCTA=function(m=MODES()[mi]){cta0(m);const b=$('mGo'),t=/^(USAR MI) (\d+%)$/.exec(b.textContent);if(m.id==='tienda'&&t&&!b.querySelector('.mb-go'))b.innerHTML=t[1]+' <span class="mb-go">'+t[2]+'</span>'};
 const home0=renderHome;renderHome=function(){const r=home0.apply(this,arguments);document.querySelector('#mFan>[data-mode=tienda] .lab span')?.classList.remove('mb-price');menuBonus();return r};
 })();
