@@ -36,18 +36,23 @@ Deno.serve(async(req:Request)=>{
  try{
   const source=req.headers.get('x-icmx-identity')==='album'?'album':'lab';
   const user=await jsonFetch((source==='album'?albumBase:base)+'/auth/v1/user',{headers:{apikey:source==='album'?albumKey:service,Authorization:auth}});
-  if(!user.ok||!user.data?.id||!uuid.test(user.data.id)||!user.data.email_confirmed_at||user.data.is_anonymous===true||(source==='album'&&user.data.user_metadata?.icmx_guest_upgrade===true&&user.data.user_metadata?.icmx_guest_password_set!==true))return response({message:'Sesión inválida'},401);
+  if(!user.ok||!user.data?.id||!uuid.test(user.data.id))return response({message:'Sesión inválida'},401);
+   const guest=source==='album'&&user.data.is_anonymous===true;
+   if(guest){const allowed=await jsonFetch(albumBase+'/rest/v1/rpc/icmx_shop_buyer_kind',{method:'POST',headers:{apikey:albumKey,Authorization:auth,'Content-Type':'application/json'},body:'{}'});if(!allowed.ok||String(allowed.data)!=='guest')return response({message:'Sesión de invitado inválida'},401)}
+   else if(!user.data.email_confirmed_at||user.data.is_anonymous===true||(source==='album'&&user.data.user_metadata?.icmx_guest_upgrade===true&&user.data.user_metadata?.icmx_guest_password_set!==true))return response({message:'Sesión inválida'},401);
   const uid=user.data.id;
   const raw=await req.text();if(raw.length>6000)return response({message:'Solicitud inválida'},400);
   let b:Obj;try{b=JSON.parse(raw)}catch{return response({message:'Solicitud inválida'},400)}
   if(b?.action==='pay'&&source!=='album')return response({message:'Compra disponible solo con cuenta del álbum.'},403);
   if(!b||!uuid.test(b.orderId||'')||!['pay','status'].includes(b.action))return response({message:'Solicitud inválida'},400);
   let o:Obj;try{o=await rpc(uid,b.orderId,'status',null,null,source)}catch{return response({message:'Pedido de tarjeta de la tienda no disponible'},403)}
-  const publicOrder=(order:Obj)=>({id:order.id,status:order.status,mpState:order.mpState,mpOrderId:order.mpOrderId,subtotal:order.subtotal,discount:order.discount??0,couponPct:order.couponPct??null,shippingCost:order.shippingCost??0,total:order.total??order.subtotal});
+  const orderPayerEmail=(order:Obj)=>guest?order.delivery?.email:user.data?.email;
+   const validEmail=(email:unknown):email is string=>typeof email==='string'&&email.length<=254&&/^\S+@\S+\.\S+$/.test(email);
+   const publicOrder=(order:Obj)=>({...(guest&&order.status==='pending'&&!order.mpState&&validEmail(orderPayerEmail(order))?{payerEmail:orderPayerEmail(order)}:{}),id:order.id,status:order.status,mpState:order.mpState,mpOrderId:order.mpOrderId,subtotal:order.subtotal,discount:order.discount??0,couponPct:order.couponPct??null,shippingCost:order.shippingCost??0,total:order.total??order.subtotal});
   if(o.status!=='pending')return response(publicOrder(o));
   if(b.action==='pay'&&!o.mpState){
    // Restrict LAB to card-only, single installment, test holder/card checks at SDK side.
-   if(typeof b.token!=='string'||! /^[A-Za-z0-9_-]{10,200}$/.test(b.token)||typeof b.methodId!=='string'||! /^[a-z0-9_]{2,32}$/.test(b.methodId)||!['credit_card','debit_card'].includes(b.type)||b.installments!==1||typeof user.data.email!=='string'||user.data.email.length>254||!/^\S+@\S+\.\S+$/.test(user.data.email))return response({message:'Datos de tarjeta  inválidos'},400);
+   if(typeof b.token!=='string'||! /^[A-Za-z0-9_-]{10,200}$/.test(b.token)||typeof b.methodId!=='string'||! /^[a-z0-9_]{2,32}$/.test(b.methodId)||!['credit_card','debit_card'].includes(b.type)||b.installments!==1||!validEmail(orderPayerEmail(o)))return response({message:'Datos de tarjeta  inválidos'},400);
    // Refuse all payments if this LAB credential no longer belongs to a Mexican test account.
    const account=await jsonFetch('https://api.mercadolibre.com/users/me',{headers:mpHeaders()});
    if(!account.ok||account.data?.site_id!=='MLM'||!Array.isArray(account.data?.tags)||account.data.tags.includes('test_user'))return response({message:'Mercado Pago no está configurado como cuenta mexicana de producción. No se envió ningún pago.'},503);
@@ -55,7 +60,7 @@ Deno.serve(async(req:Request)=>{
    if(o.canSubmit){
     const amount=((o.total??o.subtotal)/100).toFixed(2);
     try{
-     const result=await jsonFetch('https://api.mercadopago.com/v1/orders',{method:'POST',headers:{...mpHeaders(),'X-Idempotency-Key':o.id},body:JSON.stringify({type:'online',processing_mode:'automatic',external_reference:o.id,total_amount:amount,payer:{email:user.data.email},transactions:{payments:[{amount,payment_method:{id:b.methodId,type:b.type,token:b.token,installments:1}}]}})});
+     const result=await jsonFetch('https://api.mercadopago.com/v1/orders',{method:'POST',headers:{...mpHeaders(),'X-Idempotency-Key':o.id},body:JSON.stringify({type:'online',processing_mode:'automatic',external_reference:o.id,total_amount:amount,payer:{email:orderPayerEmail(o)},transactions:{payments:[{amount,payment_method:{id:b.methodId,type:b.type,token:b.token,installments:1}}]}})});
      if(result.ok&&result.data){const c=classify(result.data,o);o=await rpc(uid,o.id,'result',c.outcome,c.id,source)}
      else{o=await rpc(uid,o.id,'result','review',null,source)}
     }catch{try{o=await rpc(uid,o.id,'result','review',null,source)}catch{}}
