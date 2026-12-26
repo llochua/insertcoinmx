@@ -1,0 +1,27 @@
+name: LAB · invitados, BONUS y registro legal
+on:
+  push:
+    branches:
+      - lab/invitados-compra-bonus-servidor-20261226
+permissions:
+  contents: read
+jobs:
+  aislado:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /tests/
+            /supabase/functions/shop-live-shipping/
+            /supabase/functions/shop-live-card/
+            /supabase/sql/guest_checkout_bonus_legal_20261226_STAGED.sql
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-save --no-package-lock @electric-sql/pglite@0.6.4
+      - run: node tests/guest-checkout-sql.cjs
+      - run: node tests/shop-live-shipping-edge.cjs && node tests/shop-live-bonus-edge.cjs && node tests/shop-live-card-edge.cjs
