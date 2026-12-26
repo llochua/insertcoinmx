@@ -3256,12 +3256,12 @@ const pendingFaceCards=new WeakMap();
 // Separate grid queue: only mount near the scroll viewport and limit concurrent
 // image decoding + SVG construction. Cards scrolled past before mount stay lazy.
 let albumGridMountObserver=null,albumGridMountFrame=0,albumGridMountBusy=0;
-const albumGridMountQueue=new Set();
+const albumGridMountQueue=new Set(),ALBUM_PARALLEL=8; // de dos en dos, cada fila esperaba a la anterior
 function drainAlbumGridMounts(){
- if(albumGridMountFrame||!albumGridMountQueue.size||albumGridMountBusy>=2)return;
+ if(albumGridMountFrame||!albumGridMountQueue.size||albumGridMountBusy>=ALBUM_PARALLEL)return;
  albumGridMountFrame=requestAnimationFrame(()=>{
   albumGridMountFrame=0;
-  if(albumGridMountBusy>=2)return;
+  if(albumGridMountBusy>=ALBUM_PARALLEL)return;
   const fx=albumGridMountQueue.values().next().value;
   if(!fx)return;
   albumGridMountQueue.delete(fx);
@@ -3283,7 +3283,7 @@ function mountAlbumGridLazy(fx,card){
    else albumGridMountQueue.delete(e.target);
   }
   drainAlbumGridMounts();
- },{root:$('album').querySelector('.p1-scroll'),rootMargin:'180px'});
+ },{root:$('album').querySelector('.p1-scroll'),rootMargin:'700px'});
  pendingFaceCards.set(fx,card);
  albumGridMountObserver.observe(fx);
 }
@@ -3593,7 +3593,7 @@ function go(id){
  }
  if(id==='pack')syncIn();if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}$('album').querySelector('.p1-scroll').scrollTop=0}if(id==='pack'){resetPack();if(ngPack)ngRefresh(true);}else if(id==='torneo')startTorneo();else refresh();musicForScreen();if(id==='scores'||id==='album'||id==='pack')communityRanking?.refresh();if(id==='scores')playerRanking?.refresh()}
 /* los datos de la comunidad llegan en vivo: solo repintar pantallas pasivas, nunca reiniciar el sobre ni el torneo ni un arrastre */
-function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySelector('.chip.ghost'))return;({home:renderHome,album:requestAlbumRefresh,tier:renderTier,scores:renderScores,profile:renderProfile}[cur]||(()=>{}))()}
+function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySelector('.chip.ghost'))return;if(cur==='home')setTimeout(warmAlbumSoon,600);({home:renderHome,album:requestAlbumRefresh,tier:renderTier,scores:renderScores,profile:renderProfile}[cur]||(()=>{}))()}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){beep(880);go(g.dataset.go)}const b=e.target.closest('[data-home]');if(b){beep(440);if(uxPackInProgress())uxConfirmPackExit();else go('home')}});
 /* ---------- bienvenida ---------- */
 const ON=[
@@ -4701,19 +4701,27 @@ function updateAlbumFaceValue(fx,card,value){
  const svg=fx.querySelector(':scope > svg.icmx-data');
  if(svg)window.ICMX_CARD_RENDERER.updateValues(svg,card.v,value);
 }
+const albumParked=new Map(); // cartas ya pintadas que el filtro deja fuera
 function reconcileAlbumGrid(rows){
  const grid=$('grid'),existing=new Map([...grid.children].map(node=>[node.dataset.albumKey,node]));
  const desired=new Set(rows.map(row=>row.key));
- const discard=node=>{
+ const discard=(node,keep)=>{
   const fx=node.querySelector('.fx');
+  // Al filtrar, la carta ya lista se guarda tal cual: al volver no se descarga ni se pinta otra vez.
+  if(keep&&fx?.dataset.icmxDynamic){unobserveAlbumMotion(fx);albumParked.set(node.dataset.albumKey,node);node.remove();return}
   if(fx){unobserveAlbumMotion(fx);forgetAlbumGridMount(fx);faceCardObserver?.unobserve(fx);window.ICMX_CARD_RUNTIME?.reset(fx);ngClearFace(fx)}
   node.remove();
  };
- for(const node of [...grid.children])if(!desired.has(node.dataset.albumKey))discard(node);
+ for(const node of [...grid.children])if(!desired.has(node.dataset.albumKey))discard(node,true);
  let cursor=grid.firstElementChild;
  for(const row of rows){
   let node=existing.get(row.key),fresh=false;
   const signature=JSON.stringify([row.html,row.card?.k||null]);
+  if(!node&&albumParked.has(row.key)){
+   const parked=albumParked.get(row.key);albumParked.delete(row.key);
+   if(albumRowSignatures.get(parked)===signature){node=parked;observeAlbumMotion(node.querySelector('.fx'))}
+   else discard(parked);
+  }
   if(!node||albumRowSignatures.get(node)!==signature){
    const template=document.createElement('template');template.innerHTML=row.html;
    const next=template.content.firstElementChild;
@@ -4730,6 +4738,17 @@ function reconcileAlbumGrid(rows){
   else if(row.card&&row.value)updateAlbumFaceValue(node.querySelector('.fx'),row.card,row.value);
  }
 }
+/* Mientras ves el menú se bajan, sin prisa, las cartas que abren tu álbum. */
+let albumWarm='';
+function warmAlbum(){
+ if(cur!=='home'||navigator.connection?.saveData)return;
+ const own=[...player1View(S.have).eligible].map(id=>DB[id]).filter(Boolean).sort((a,b)=>(ngNumber(a)||999)-(ngNumber(b)||999)).map(d=>dState(d)).filter(st=>st.own&&st.cover.img).slice(0,9).map(st=>'cs/'+st.cover.img+'.webp');
+ if(!own.length||albumWarm===own.join())return;
+ albumWarm=own.join();window.ICMX_CARD_RUNTIME?.catalog().catch(()=>{});
+ for(const src of own){const im=new Image();im.fetchPriority='low';im.decoding='async';im.src=src}
+}
+const warmAlbumSoon=()=>(window.requestIdleCallback||setTimeout)(()=>warmAlbum());
+if(document.readyState==='complete')setTimeout(warmAlbumSoon,1500);else window.addEventListener('load',()=>setTimeout(warmAlbumSoon,1500),{once:true});
 function requestAlbumRefresh(){if(albumIsScrolling){albumRefreshPending=true;return}renderAlbum()}
 function renderAlbum(){
  if(!fd&&!$('zoom').open&&!$('editorialStoryReader').open)albumRefreshPending=false;
