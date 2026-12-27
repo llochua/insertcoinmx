@@ -45,6 +45,9 @@ function from64(s:string){return Uint8Array.from(atob(s.replaceAll('-','+').repl
 async function key(){return crypto.subtle.importKey('raw',encoder.encode('ICMX-LIVE-SHIPPING-V1:'+service),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])}
 async function sign(o:any){const data=b64(encoder.encode(JSON.stringify(o)));return data+'.'+b64(new Uint8Array(await crypto.subtle.sign('HMAC',await key(),encoder.encode(data))))}
 async function verify(s:any){if(typeof s!=='string'||s.length>16000)throw Error('Cotización inválida.');const [d,h,...rest]=s.split('.');if(!d||!h||rest.length||!await crypto.subtle.verify('HMAC',await key(),from64(h),encoder.encode(d)))throw Error('Cotización inválida.');const x=JSON.parse(new TextDecoder().decode(from64(d)));if(x.expires<Date.now())throw Error('La cotización venció. Vuelve a cotizar.');return x}
+// Entrega a convenir en San Luis Potosí capital, Villa de Pozos y Soledad: la tienda no cobra envío. Debe coincidir con shop_live.is_local_delivery.
+const isLocal=(cp:string)=>/^(?:78[0-3]\d{2}|7842[0134]|7843\d)$/.test(cp);
+const localRate={rateId:'local',carrier:'Entrega local',service:'A convenir',cost:0,days:''};
 const money=(s:any)=>typeof s==='string'&&/^\d+(?:\.\d{1,2})?$/.test(s)?Math.round(Number(s)*100):null;
 function cleanRates(x:any){return (Array.isArray(x.rates)?x.rates:[]).filter((r:any)=>r.success===true&&r.currency_code==='MXN'&&uuid.test(r.id||'')&&money(r.total)!==null&&(money(r.total)??0)>0&&!r.office_delivery_only&&!r.requires_origin_verification).map((r:any)=>({rateId:r.id,carrier:txt(r.provider_display_name||r.provider_name),service:txt(r.provider_service_name),cost:money(r.total),days:txt(String(r.days??''),30)})).sort((a:any,b:any)=>a.cost-b.cost).slice(0,8)}
 // Carta de descuento vigente: se pregunta al álbum con la sesión del propio jugador, nunca se confía en el navegador.
@@ -117,6 +120,7 @@ Deno.serve(async(req:Request)=>{
  const c=preview?{count:1,subtotal:29900,items:[]}:cart(b),d=preview?{postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro'}:delivery(b.delivery);
  if(!preview&&gate.d!==true&&c.count!==1)return response({message:'La validación privada permite una sola playera.'},400);
  if(b.action==='quote'||preview){
+ if(!preview&&isLocal(d.postalCode))return response({local:true,rates:[localRate],ticket:await sign({uid:u.d.id,source,expires:Date.now()+15*60*1000,cart:c,destination:destination(d),quoteId:'local',rates:[localRate]})});
  // Retoma la misma cotización si Skydropx seguía trabajando: no crea otra ni gasta otro intento.
  let resumeId='';
  if(!preview&&b.resume!==undefined){const w=await verify(b.resume);if(w.kind!=='resume'||w.uid!==u.d.id||w.source!==source||JSON.stringify(w.cart)!==JSON.stringify(c)||JSON.stringify(w.destination)!==JSON.stringify(destination(d)))return response({message:'La compra cambió. Vuelve a cotizar.'},409);resumeId=w.quoteId}
