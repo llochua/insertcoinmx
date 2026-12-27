@@ -20,7 +20,7 @@ SET="""([b,f])=>{cloudSync={...(cloudSync||{}),navidadIdentity:()=>'qa',myBonus:
 with sync_playwright() as p:
  b=p.chromium.launch(args=['--no-sandbox'])
  for w,h in((844,390),(390,844),(320,640),(891,1093),(1280,800)):
-  for name,bonus,free,c0,text in(('20',20,None,cat(),'$299$239.20Tienes hasta el'),('40',40,None,cat(),'$299$179.40Tienes hasta el'),('desde',20,None,cat(23900),'Desde $299$191.20'),('sinred',30,None,None,'En todas las playeras'),('gratis',20,True,cat(),'$0Solo pagas envío'),('nada',None,None,cat(),'Encuentra tu talla')):
+  for name,bonus,free,c0,text in(('20',20,None,cat(),'$299$239.20Tienes hasta el'),('40',40,None,cat(),'$299$179.40Tienes hasta el'),('desde',20,None,cat(23900),'Desde $299$191.20'),('sinred',30,None,None,'En todas las playeras'),('gratis',20,True,cat(),'$0Envío a convenir'),('nada',None,None,cat(),'Encuentra tu talla')):
    state['cat']=c0;c=b.new_context(viewport=dict(width=w,height=h),service_workers='block',reduced_motion='reduce');c.route('**/*',route);g=c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(str(e)))
    g.goto(O+'/index.html?preview=tienda&carta=hyrule_f',wait_until='load');g.wait_for_function("typeof icmxBonusReveal==='function'&&cur==='pack'",timeout=30000);g.evaluate(SET,[bonus,free])
    t=g.locator('#mFan>[data-mode=tienda]');expect(t.locator('.lab span')).to_contain_text(text,timeout=8000);expect(t.locator('.mb-band')).to_have_count(1 if name!='nada' else 0)
