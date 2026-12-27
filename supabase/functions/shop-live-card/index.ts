@@ -20,6 +20,8 @@ async function rpc(uid:string,id:string,action:string,outcome:string|null=null,r
 }
 const mpHeaders=()=>({Authorization:'Bearer '+mp,'Content-Type':'application/json'});
 const cents=(v:unknown)=>typeof v==='string'&&/^\d+\.\d{2}$/.test(v)?Math.round(Number(v)*100):null;
+// Bank verification (3DS). Off until Mercado Pago's challenge page opens inside the shop: it answered 403 on 27 Dec 2026.
+const bankCheck=false;
 const cardTypes=['credit_card','debit_card','prepaid_card'];
 function classify(o:Obj,order:Obj){
  const payment=o.transactions?.payments?.[0], expected=order.total??order.subtotal;
@@ -115,7 +117,7 @@ Deno.serve(async(req:Request)=>{
     try{
      const email=orderPayerEmail(o), extra=buyerDetails(o,amount);
      const basic={type:'online',processing_mode:'automatic',external_reference:o.id,total_amount:amount,payer:{email},transactions:{payments:[{amount,payment_method:{id:b.methodId,type:b.type,token:b.token,...(b.type==='prepaid_card'?{}:{installments:1})}}]}};
-     const security={capture_mode:'automatic_async',config:{online:{transaction_security:{validation:'on_fraud_risk',liability_shift:'required'}}}};
+     const security=bankCheck?{capture_mode:'automatic_async',config:{online:{transaction_security:{validation:'on_fraud_risk',liability_shift:'required'}}}}:{};
      const device=typeof b.deviceId==='string'&&/^[\w.:-]{8,200}$/.test(b.deviceId)?{'X-meli-session-id':b.deviceId}:{};
      const send=(key:string,body:Obj)=>jsonFetch('https://api.mercadopago.com/v1/orders',{method:'POST',headers:{...mpHeaders(),...device,'X-Idempotency-Key':key},body:JSON.stringify(body)});
      let result=await send(o.id,{...basic,...security,...extra,payer:{...extra.payer,email}});
