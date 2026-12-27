@@ -1,6 +1,7 @@
 /* Tienda dentro del juego: la carta que te acaba de salir, convertida en playera.
    · Aviso: una sola vez por persona, en el resumen del primer sobre con una carta cuya playera esté disponible.
    · Álbum: botón «Ver playera» en la ficha de cada diseño disponible.
+   · Récords: «Comprar» en cada diseño del ranking de popularidad cuya playera esté disponible.
    · Menú: franja con tu descuento sobre la Tienda y el precio como en la tienda.
    Vista de prueba, sin guardar nada: ?preview=tienda abre un sobre simulado; &carta=polystation_r elige la carta. */
 (()=>{
@@ -36,6 +37,16 @@ const css=document.createElement('style');css.textContent=`
 #fShop[hidden]{display:none}
 #fShop span:last-child{color:#ffd400}
 #fShop:focus-visible{outline:2px solid #ffd400;outline-offset:2px}
+#scores #communityRankRows .pop-rank-row.has-shirt{padding-block:12px!important}
+#scores #communityRankRows .has-shirt:hover{background:#ffffff0a!important}
+#scores #communityRankRows .pop-text{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;text-align:left}
+#scores #communityRankRows .pop-text>span{align-self:flex-start;text-align:left}
+#scores #communityRankRows .pop-buy{display:flex;align-items:center;gap:5px;margin:0;padding:0;border:0;background:none;color:#c9c5e3;font:400 12px/1.2 AV,Avenir,system-ui,sans-serif;text-decoration:underline #c9c5e399 1px;text-underline-offset:3px;cursor:pointer}
+#scores #communityRankRows .pop-buy::after{content:'';position:absolute;inset:0}
+#scores #communityRankRows .pop-buy:focus-visible{outline:0}
+#scores #communityRankRows .pop-buy:focus-visible::after{outline:2px solid #ffd400;outline-offset:-2px;border-radius:8px}
+#scores #communityRankRows .pop-buy svg{width:13px;height:13px;flex:none}
+@media(max-width:359px){#scores #communityRankRows .pop-buy svg{display:none}}
 #home .mc .mb-band{position:absolute;z-index:5;inset:0 0 auto;padding:10px 6px 9px;border-radius:14px 14px 0 0;background:#ffd400;color:#120f1a;font:700 calc(var(--fan-card-w,280px)*.074)/1 AV,Avenir,system-ui,sans-serif;letter-spacing:0;text-align:center;white-space:nowrap}
 @media(max-width:699px){#home .mc:not(.is-selected) .mb-band{display:none}}
 #home .mc.has-bonus .lab{padding-top:38px}
@@ -114,6 +125,22 @@ renderFicha=function(){
   const p=list.find(x=>designId(x.id)===design.id);link.hidden=!p;if(!p)return;
   link.innerHTML='<span>Ver playera</span><span>'+money(p.effectivePrice)+'</span>';link.onclick=()=>{closeFicha();visit(p.id)};
  }).catch(()=>{link.hidden=true});
+ return result;
+};
+/* Récords: del ranking de popularidad a la playera. Sin existencias, la fila queda igual. */
+const SHIRT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>';
+const drawBoard=renderCommunityBoard;
+renderCommunityBoard=function(){
+ const result=drawBoard.apply(this,arguments),rows=[...$('communityRankRows').children];
+ if(!tiendaOpen||!rows.length)return result;
+ available().then(list=>rows.forEach(row=>{
+  const p=row.isConnected&&!row.classList.contains('has-shirt')&&list.find(x=>designId(x.id)===row.dataset.design);if(!p)return;
+  const name=row.querySelector('.pop-design-name'),text=document.createElement('span'),title=document.createElement('span'),buy=document.createElement('button');
+  text.className='pop-text';title.textContent=name.lastChild.textContent;
+  buy.type='button';buy.className='pop-buy';buy.innerHTML=SHIRT+'Comprar';buy.setAttribute('aria-label','Comprar playera '+title.textContent);
+  buy.onclick=()=>{try{ga('ranking_comprar',{diseno:row.dataset.design})}catch{}visit(p.id)};
+  name.lastChild.remove();text.append(title,buy);name.append(text);row.classList.add('has-shirt');
+ })).catch(()=>{});
  return result;
 };
 function visit(id){
