@@ -6,6 +6,7 @@ La tienda usa la etiqueta de la propiedad existente del álbum, `G-1PZ5B99JMH`. 
 
 | Evento | Condición |
 |---|---|
+| `ranking_comprar` | Toca «Comprar» en el ranking de popularidad; `diseno` dice cuál. |
 | `tienda_entrada` | El jugador abre la tienda, no cuando se precarga. |
 | `view_item` | Abre el detalle de una playera. |
 | `add_to_cart`, `remove_from_cart`, `view_cart` | Cambios reales y apertura del carrito. |
