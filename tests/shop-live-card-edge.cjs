@@ -3,6 +3,7 @@ const file=fs.readFileSync(require('node:path').join(__dirname,'../supabase/func
 const id='a0000000-0000-4000-8000-000000000001',uid='11111111-1111-4111-8111-111111111111';let handler,order,mpCalls=0,mode='approved',payload,sandbox=false,guest=false,guestValid=false;
 const result=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});
 const provider=()=>({id:'ORD01TEST123456789',external_reference:id,country_code:'MEX',currency:mode==='wrong_currency'?'BRL':'MXN',status:['approved','wrong_currency'].includes(mode)?'processed':'processing',status_detail:['approved','wrong_currency'].includes(mode)?'accredited':'in_process',total_amount:payload?.total_amount??'299.00',total_paid_amount:payload?.total_amount??'299.00',transactions:{payments:[{status:['approved','wrong_currency'].includes(mode)?'processed':'processing',status_detail:['approved','wrong_currency'].includes(mode)?'accredited':'in_process',amount:payload?.total_amount??'299.00',paid_amount:payload?.total_amount??'299.00',payment_method:{type:'credit_card'}}]}});
+const declined=()=>({id:'ORD01DECLINED12345',external_reference:id,country_code:'MEX',currency:'MXN',status:'failed',status_detail:'failed',total_amount:'299.00',total_paid_amount:'0.00',transactions:{payments:[{status:'failed',status_detail:'high_risk',amount:'299.00',payment_method:{id:'visa',type:'credit_card'}}]}});
 const mockFetch=async(url,opts)=>{
  if(url.endsWith('/icmx_shop_buyer_kind')){assert.equal(opts.headers.Authorization,'Bearer album-token');return result(guestValid?'guest':null)}
  if(url==='https://api.mercadolibre.com/users/me')return result({site_id:'MLM',tags:sandbox?['test_user']:[]});
@@ -16,9 +17,13 @@ const mockFetch=async(url,opts)=>{
  if(url==='https://api.mercadopago.com/v1/orders'&&opts.method==='POST'){
   mpCalls++;payload=JSON.parse(opts.body);assert.equal(opts.headers['X-Idempotency-Key'],id);assert.equal(opts.headers.Authorization,'Bearer test-secret');
   if(mode==='network')throw new Error('timeout');
+  if(mode==='declined')return result({errors:[{code:'failed',details:['PAY: high_risk']}],data:declined()},402);
+  if(mode==='declined_other')return result({errors:[{code:'failed'}],data:{...declined(),external_reference:'other'}},402);
+  if(mode==='bad_request')return result({errors:[{code:'invalid'}]},400);
   return result(provider());
  }
- if(url.startsWith('https://api.mercadopago.com/v1/orders?'))return result({results:[provider()]});
+ if(url.startsWith('https://api.mercadopago.com/v1/orders?'))return result({data:mode==='search_empty'?[]:[mode==='declined'?declined():provider()],paging:{}});
+ if(mode==='declined'&&url.startsWith('https://api.mercadopago.com/v1/orders/'))return result(declined());
  if(url.startsWith('https://api.mercadopago.com/v1/orders/'))return result(provider());
  throw new Error('unexpected');
 };
@@ -27,6 +32,11 @@ const reset=()=>{order={id,subtotal:29900,status:'pending',mpState:null,mpOrderI
 const send=(body,token='album-token',source='album')=>handler(new Request('https://example.test',{method:'POST',headers:{Authorization:'Bearer '+token,'x-icmx-identity':source},body:JSON.stringify(body)}));
 const pay={action:'pay',orderId:id,token:'0123456789abcdef',methodId:'master',type:'credit_card',installments:1,email:'buyer@example.test',amount:1};
 (async()=>{
+ reset();mode='declined';let d=await (await send(pay)).json();assert.equal(d.mpState,'rejected');assert.equal(d.status,'cancelled');assert.equal(mpCalls,1);
+ reset();order.mpState='review';d=await (await send({action:'status',orderId:id})).json();assert.equal(d.mpState,'rejected');assert.equal(d.status,'cancelled');assert.equal(mpCalls,0);
+ for(const m of ['declined_other','bad_request']){reset();mode=m;assert.equal((await (await send(pay)).json()).mpState,'review');assert.equal(order.status,'pending')}
+ reset();order.mpState='review';mode='search_empty';assert.equal((await (await send({action:'status',orderId:id})).json()).mpState,'review');
+ mode='approved';console.log('PASS: declined card releases the order, stuck review recovers, ambiguous answers stay in review.');
  reset();assert.equal((await send(pay,'owner','lab')).status,403);assert.equal((await send(pay,'other')).status,401);assert.equal(mpCalls,0);
  assert.equal((await send({...pay,type:'ticket'})).status,400);assert.equal(mpCalls,0);
  assert.equal((await (await send(pay)).json()).mpState,'approved');assert.equal(payload.total_amount,'299.00');assert.equal(payload.payer.email,'verified@example.test');assert.equal(mpCalls,1);

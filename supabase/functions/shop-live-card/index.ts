@@ -61,7 +61,9 @@ Deno.serve(async(req:Request)=>{
     const amount=((o.total??o.subtotal)/100).toFixed(2);
     try{
      const result=await jsonFetch('https://api.mercadopago.com/v1/orders',{method:'POST',headers:{...mpHeaders(),'X-Idempotency-Key':o.id},body:JSON.stringify({type:'online',processing_mode:'automatic',external_reference:o.id,total_amount:amount,payer:{email:orderPayerEmail(o)},transactions:{payments:[{amount,payment_method:{id:b.methodId,type:b.type,token:b.token,installments:1}}]}})});
-     if(result.ok&&result.data){const c=classify(result.data,o);o=await rpc(uid,o.id,'result',c.outcome,c.id,source)}
+     // A declined card answers 402 with the order inside `data`.
+     const created=result.ok?result.data:result.status===402?result.data?.data:null;
+     if(created){const c=classify(created,o);o=await rpc(uid,o.id,'result',c.outcome,c.id,source)}
      else{o=await rpc(uid,o.id,'result','review',null,source)}
     }catch{try{o=await rpc(uid,o.id,'result','review',null,source)}catch{}}
     return response(publicOrder(o));
@@ -75,7 +77,7 @@ Deno.serve(async(req:Request)=>{
      const begin=new Date(Math.max(o.createdAt-60000,Date.now()-29*86400000)).toISOString();
      const query=new URLSearchParams({external_reference:o.id,begin_date:begin,end_date:new Date().toISOString()});
      const found=await jsonFetch('https://api.mercadopago.com/v1/orders?'+query,{headers:mpHeaders()});
-     const rows=found.data?.results??found.data?.orders??[];
+     const rows=found.data?.data??found.data?.results??found.data?.orders??[];
      if(found.ok&&Array.isArray(rows)){
       const matches=rows.filter((x:Obj)=>x.external_reference===o.id&&remoteId.test(x.id||''));
       if(matches.length===1)id=matches[0].id;
