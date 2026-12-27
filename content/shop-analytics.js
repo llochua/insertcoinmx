@@ -116,7 +116,7 @@
       return emit('shipping_quote_success',{...p,rate_count:costs.length,min_shipping_cost:money(Math.min(...costs))});
     });
   }
-  function shippingSelected(lines,cost){return safeCall(()=>{const p=basket(lines);return p&&cents(cost)?emit('add_shipping_info',{...p,shipping_tier:'paqueteria',shipping:money(cost)}):false})}
+  function shippingSelected(lines,cost,tier='paqueteria'){return safeCall(()=>{const p=basket(lines);return p&&cents(cost)?emit('add_shipping_info',{...p,shipping_tier:tier,shipping:money(cost)}):false})}
   function bonusOffered(lines,pct,cut){
     return safeCall(()=>{
       if(!Object.hasOwn(coupons,pct)||!cents(cut)||!cut)return false;
