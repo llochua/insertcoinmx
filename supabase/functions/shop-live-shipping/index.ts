@@ -48,8 +48,6 @@ async function verify(s:any){if(typeof s!=='string'||s.length>16000)throw Error(
 // Entrega a convenir en San Luis Potosí capital, Villa de Pozos y Soledad: la tienda no cobra envío. Debe coincidir con shop_live.is_local_delivery.
 const isLocal=(cp:string)=>/^(?:78[0-3]\d{2}|7842[0134]|7843\d)$/.test(cp);
 const localRate={rateId:'local',carrier:'Entrega local',service:'A convenir',cost:0,days:''};
-// Playera gratis sola en el pedido: envío a convenir en toda la República. Solo sirve con la carta verificada.
-const freeRate={rateId:'gratis',carrier:'Envío a convenir',service:'Playera gratis',cost:0,days:''};
 const money=(s:any)=>typeof s==='string'&&/^\d+(?:\.\d{1,2})?$/.test(s)?Math.round(Number(s)*100):null;
 function cleanRates(x:any){return (Array.isArray(x.rates)?x.rates:[]).filter((r:any)=>r.success===true&&r.currency_code==='MXN'&&uuid.test(r.id||'')&&money(r.total)!==null&&(money(r.total)??0)>0&&!r.office_delivery_only&&!r.requires_origin_verification).map((r:any)=>({rateId:r.id,carrier:txt(r.provider_display_name||r.provider_name),service:txt(r.provider_service_name),cost:money(r.total),days:txt(String(r.days??''),30)})).sort((a:any,b:any)=>a.cost-b.cost).slice(0,8)}
 // Carta de descuento vigente: se pregunta al álbum con la sesión del propio jugador, nunca se confía en el navegador.
@@ -123,7 +121,6 @@ Deno.serve(async(req:Request)=>{
  if(!preview&&gate.d!==true&&c.count!==1)return response({message:'La validación privada permite una sola playera.'},400);
  if(b.action==='quote'||preview){
  if(!preview&&isLocal(d.postalCode))return response({local:true,rates:[localRate],ticket:await sign({uid:u.d.id,source,expires:Date.now()+15*60*1000,cart:c,destination:destination(d),quoteId:'local',rates:[localRate]})});
- if(!preview&&!guest&&c.count===1&&uuid.test(b.freeId||'')){const f=await albumFree(auth);if(f&&f.id===b.freeId&&!f.reserved)return response({rates:[freeRate],ticket:await sign({uid:u.d.id,source,expires:Date.now()+15*60*1000,cart:c,destination:destination(d),quoteId:'gratis',rates:[freeRate]})})}
  // Retoma la misma cotización si Skydropx seguía trabajando: no crea otra ni gasta otro intento.
  let resumeId='';
  if(!preview&&b.resume!==undefined){const w=await verify(b.resume);if(w.kind!=='resume'||w.uid!==u.d.id||w.source!==source||JSON.stringify(w.cart)!==JSON.stringify(c)||JSON.stringify(w.destination)!==JSON.stringify(destination(d)))return response({message:'La compra cambió. Vuelve a cotizar.'},409);resumeId=w.quoteId}
@@ -154,7 +151,6 @@ Deno.serve(async(req:Request)=>{
  if(!uuid.test(b.requestId||'')||!['card','transfer','deposit'].includes(b.method))return response({message:'Pedido inválido.'},400);
  const q=await verify(b.ticket);if(q.uid!==u.d.id||q.source!==source||JSON.stringify(q.cart)!==JSON.stringify(c)||JSON.stringify(q.destination)!==JSON.stringify(destination(d)))return response({message:'La compra cambió. Vuelve a cotizar.'},409);
  const r=(Array.isArray(q.rates)?q.rates:[]).find((x:any)=>x.rateId===b.rateId);if(!r)return response({message:'Tarifa inválida.'},400);
- if(r.rateId==='gratis'&&!b.freeId)return response({message:'La compra cambió. Vuelve a cotizar.'},409);
  let bonus:any=null,free:any=null;
  if(b.freeId!==undefined&&b.freeId!==null){if(b.bonusId!==undefined&&b.bonusId!==null)return response({message:'Usa una sola carta por pedido.'},400);free=source==='album'&&!guest?await albumFree(auth):null;if(!free||free.id!==b.freeId)return response({message:'Tu carta Playera gratis ya no está vigente. Revisa tu total.'},409)}
  if(b.bonusId!==undefined&&b.bonusId!==null){bonus=source==='album'?await albumBonus(auth):null;if(!bonus||bonus.id!==b.bonusId)return response({message:'Tu carta de descuento ya no está vigente. Revisa tu total.'},409)}
