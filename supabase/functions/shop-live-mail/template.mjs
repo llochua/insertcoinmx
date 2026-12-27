@@ -13,13 +13,14 @@ const copy={
  expired:{buyer:['Se venció tu apartado',()=>'No recibimos el pago a tiempo y soltamos las playeras. Por favor, ya no pagues este folio. Si todavía las quieres, revisa en la tienda si siguen disponibles. Si ya pagaste, responde a este correo.']},
  cancelled:{buyer:['Tu pedido se canceló',()=>'Por favor, no pagues este folio. Si ya habías pagado o tienes dudas, responde a este correo.']}
 };
-// Entrega local a convenir: sin paquetería, guía ni cobro de envío.
+// Envío en cero: entrega local a convenir, o Playera gratis con envío a convenir a cualquier estado.
 const localCopy={
  payment_confirmed:{buyer:['Tu pedido quedó confirmado',o=>'Gracias, '+first(o.name)+'. Te contactamos para acordar la entrega.'],operations:['Nueva venta · entrega local',o=>(o.total===0?'Playera gratis, sin nada que cobrar. ':'Pago confirmado. ')+'Contacta al comprador para acordar la entrega. No necesita guía. Al entregar, márcalo en el administrador.']},
  shipped:{buyer:['Tu pedido fue entregado',o=>'Gracias por tu compra, '+first(o.name)+'. Si no lo recibiste o hay algún problema, responde a este correo.']}
 };
+const freeCopy={payment_confirmed:{buyer:['Tu pedido quedó confirmado',o=>'Gracias, '+first(o.name)+'. Te contactamos para acordar el envío de tu Playera gratis.'],operations:['Playera gratis · envío a convenir',()=>'No hay nada que cobrar en la tienda. Contacta al ganador para acordar el envío y su costo. Al enviarlo, registra el rastreo en el administrador.']}};
 export function render(m){
- const o=m.order,local=o?.shipping===0,c=(local&&localCopy[m.event]?.[m.audience])||copy[m.event]?.[m.audience];if(!c||!o?.id||!methods[o.method])throw Error('event');
+ const o=m.order,local=o?.shipping===0,home=local&&o.carrier==='Entrega local',c=(local&&(home?localCopy:freeCopy)[m.event]?.[m.audience])||copy[m.event]?.[m.audience];if(!c||!o?.id||!methods[o.method])throw Error('event');
  const list=(Array.isArray(o.items)?o.items:[]).map(x=>({name:String(x.name??x.id),size:String(x.size??''),qty:Number(x.qty),amount:Number(x.unitPrice)*Number(x.qty)}));
  if(!list.length||o.subtotal+o.shipping!==o.total||list.reduce((n,x)=>n+x.amount,0)-(o.discount||0)!==o.subtotal)throw Error('amount');
  const ops=m.audience==='operations',folio='#'+o.id.slice(0,8).toUpperCase(),title=c[0],lead=c[1](o);
