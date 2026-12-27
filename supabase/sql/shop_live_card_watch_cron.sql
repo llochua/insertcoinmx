@@ -1,0 +1,2 @@
+-- Encender al final, con shop-live-card ya publicada. Apagar: select cron.unschedule('icmx-live-card');
+select cron.schedule('icmx-live-card','* * * * *',$$select net.http_post(url:='https://ncsloozpsjhflujpwqoi.supabase.co/functions/v1/shop-live-card',body:='{"action":"reconcile"}'::jsonb,headers:='{"Content-Type":"application/json"}'::jsonb,timeout_milliseconds:=30000) where shop_live.card_due()$$);
