@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),{stripTypeScriptTypes}=require('node:module');
 const file=fs.readFileSync(require('node:path').join(__dirname,'../supabase/functions/shop-live-card/index.ts'),'utf8');
-const id='a0000000-0000-4000-8000-000000000001',uid='11111111-1111-4111-8111-111111111111';let handler,order,mpCalls=0,mode='approved',payload,sandbox=false,guest=false,guestValid=false;
+const id='a0000000-0000-4000-8000-000000000001',uid='11111111-1111-4111-8111-111111111111';let lastHeaders;let handler,order,mpCalls=0,mode='approved',payload,sandbox=false,guest=false,guestValid=false;
 const result=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});
-const provider=()=>({id:'ORD01TEST123456789',external_reference:id,country_code:'MEX',currency:mode==='wrong_currency'?'BRL':'MXN',status:['approved','wrong_currency'].includes(mode)?'processed':'processing',status_detail:['approved','wrong_currency'].includes(mode)?'accredited':'in_process',total_amount:payload?.total_amount??'299.00',total_paid_amount:payload?.total_amount??'299.00',transactions:{payments:[{status:['approved','wrong_currency'].includes(mode)?'processed':'processing',status_detail:['approved','wrong_currency'].includes(mode)?'accredited':'in_process',amount:payload?.total_amount??'299.00',paid_amount:payload?.total_amount??'299.00',payment_method:{type:'credit_card'}}]}});
+const provider=()=>({id:'ORD01TEST123456789',external_reference:id,country_code:'MEX',currency:mode==='wrong_currency'?'BRL':'MXN',status:['approved','extra_refused','wrong_currency'].includes(mode)?'processed':'processing',status_detail:['approved','extra_refused','wrong_currency'].includes(mode)?'accredited':'in_process',total_amount:payload?.total_amount??'299.00',total_paid_amount:payload?.total_amount??'299.00',transactions:{payments:[{status:['approved','extra_refused','wrong_currency'].includes(mode)?'processed':'processing',status_detail:['approved','extra_refused','wrong_currency'].includes(mode)?'accredited':'in_process',amount:payload?.total_amount??'299.00',paid_amount:payload?.total_amount??'299.00',payment_method:{type:'credit_card'}}]}});
 const declined=()=>({id:'ORD01DECLINED12345',external_reference:id,country_code:'MEX',currency:'MXN',status:'failed',status_detail:'failed',total_amount:'299.00',total_paid_amount:'0.00',transactions:{payments:[{status:'failed',status_detail:'high_risk',amount:'299.00',payment_method:{id:'visa',type:'credit_card'}}]}});
 const mockFetch=async(url,opts)=>{
  if(url.endsWith('/icmx_shop_buyer_kind')){assert.equal(opts.headers.Authorization,'Bearer album-token');return result(guestValid?'guest':null)}
@@ -15,7 +15,7 @@ const mockFetch=async(url,opts)=>{
   return result({...order,canSubmit});
  }
  if(url==='https://api.mercadopago.com/v1/orders'&&opts.method==='POST'){
-  mpCalls++;payload=JSON.parse(opts.body);assert.equal(opts.headers['X-Idempotency-Key'],id);assert.equal(opts.headers.Authorization,'Bearer test-secret');
+  mpCalls++;payload=JSON.parse(opts.body);assert.equal(opts.headers['X-Idempotency-Key'],mode==='extra_refused'&&!payload.items?id+'-min':id);lastHeaders=opts.headers;if(mode==='extra_refused'&&payload.items)return result({errors:[{code:'unsupported_properties'}]},400);assert.equal(opts.headers.Authorization,'Bearer test-secret');
   if(mode==='network')throw new Error('timeout');
   if(mode==='declined')return result({errors:[{code:'failed',details:['PAY: high_risk']}],data:declined()},402);
   if(mode==='declined_other')return result({errors:[{code:'failed'}],data:{...declined(),external_reference:'other'}},402);
@@ -36,6 +36,13 @@ const pay={action:'pay',orderId:id,token:'0123456789abcdef',methodId:'master',ty
  reset();order.mpState='review';d=await (await send({action:'status',orderId:id})).json();assert.equal(d.mpState,'rejected');assert.equal(d.status,'cancelled');assert.equal(mpCalls,0);
  for(const m of ['declined_other','bad_request']){reset();mode=m;assert.equal((await (await send(pay)).json()).mpState,'review');assert.equal(order.status,'pending')}
  reset();order.mpState='review';mode='search_empty';assert.equal((await (await send({action:'status',orderId:id})).json()).mpState,'review');
+ const full={delivery:{name:'Ana María López',phone:'+52 444 555 6677',street:'Calle Uno',number:'12',interior:'',postalCode:'64000',city:'Monterrey',state:'Nuevo León'},items:[{name:'Hyrule',size:'L',qty:1}]};
+ reset();Object.assign(order,full);mode='approved';assert.equal((await (await send({...pay,deviceId:'armor.abc123456'})).json()).mpState,'approved');
+ assert.deepEqual(payload.payer,{first_name:'Ana',last_name:'María López',phone:{area_code:'444',number:'5556677'},address:{zip_code:'64000',street_name:'Calle Uno',street_number:'12',state:'Nuevo León',city:'Monterrey'},email:'verified@example.test'});
+ assert.deepEqual(payload.items,[{title:'Pedido Insert Coin MX: Hyrule L x1',unit_price:'299.00',quantity:1}]);assert.equal(lastHeaders['X-meli-session-id'],'armor.abc123456');assert.equal(mpCalls,1);
+ reset();assert.equal((await (await send({...pay,deviceId:'bad\nvalue!!'})).json()).mpState,'approved');assert.equal(lastHeaders['X-meli-session-id'],undefined);
+ reset();Object.assign(order,full);mode='extra_refused';assert.equal((await (await send(pay)).json()).mpState,'approved');assert.equal(mpCalls,2);assert.deepEqual(payload.payer,{email:'verified@example.test'});
+ console.log('PASS: buyer details sent; refused optional fields fall back to the basic payment.');
  mode='approved';console.log('PASS: declined card releases the order, stuck review recovers, ambiguous answers stay in review.');
  reset();assert.equal((await send(pay,'owner','lab')).status,403);assert.equal((await send(pay,'other')).status,401);assert.equal(mpCalls,0);
  assert.equal((await send({...pay,type:'ticket'})).status,400);assert.equal(mpCalls,0);

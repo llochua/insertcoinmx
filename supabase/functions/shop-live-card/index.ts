@@ -27,6 +27,19 @@ function classify(o:Obj,order:Obj){
  if(['failed','canceled','cancelled','expired'].includes(o.status)&&['failed','canceled','cancelled','expired'].includes(payment.status))return {outcome:'rejected',id:o.id};
  return {outcome:'review',id:o.id};
 }
+// Buyer data the shop already collects, so Mercado Pago can tell real purchases from fraud.
+const cut=(v:unknown,max:number)=>typeof v==='string'?v.trim().slice(0,max).trim():'';
+const filled=(x:Obj)=>Object.fromEntries(Object.entries(x).filter(([,v])=>v!==''));
+function buyerDetails(order:Obj,amount:string){
+ const d=order.delivery??{}, words=cut(d.name,60).split(/\s+/).filter(Boolean), digits=cut(d.phone,30).replace(/\D/g,'').slice(-10);
+ const payer:Obj=filled({first_name:words[0]??'',last_name:words.slice(1).join(' ')});
+ if(digits.length===10)payer.phone={area_code:digits.slice(0,3),number:digits.slice(3)};
+ const address=filled({zip_code:cut(d.postalCode,20),street_name:cut(d.street,100),street_number:cut(d.number,10),state:cut(d.state,50),city:cut(d.city,40),complement:cut(d.interior,60)});
+ if(Object.keys(address).length)payer.address=address;
+ const shirts=(Array.isArray(order.items)?order.items:[]).map((x:Obj)=>`${x.name} ${x.size} x${x.qty}`).join(', ');
+ // One line for the exact charge: discounts and shipping are already inside the total.
+ return {payer,description:'Playeras Insert Coin MX',items:[{title:cut('Pedido Insert Coin MX: '+shirts,256),unit_price:amount,quantity:1}]};
+}
 Deno.serve(async(req:Request)=>{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  if(req.method!=='POST')return response({message:'Método no permitido'},405);
@@ -60,7 +73,14 @@ Deno.serve(async(req:Request)=>{
    if(o.canSubmit){
     const amount=((o.total??o.subtotal)/100).toFixed(2);
     try{
-     const result=await jsonFetch('https://api.mercadopago.com/v1/orders',{method:'POST',headers:{...mpHeaders(),'X-Idempotency-Key':o.id},body:JSON.stringify({type:'online',processing_mode:'automatic',external_reference:o.id,total_amount:amount,payer:{email:orderPayerEmail(o)},transactions:{payments:[{amount,payment_method:{id:b.methodId,type:b.type,token:b.token,installments:1}}]}})});
+     const email=orderPayerEmail(o), extra=buyerDetails(o,amount);
+     const basic={type:'online',processing_mode:'automatic',external_reference:o.id,total_amount:amount,payer:{email},transactions:{payments:[{amount,payment_method:{id:b.methodId,type:b.type,token:b.token,installments:1}}]}};
+     const device=typeof b.deviceId==='string'&&/^[\w.:-]{8,200}$/.test(b.deviceId)?{'X-meli-session-id':b.deviceId}:{};
+     const send=(key:string,body:Obj)=>jsonFetch('https://api.mercadopago.com/v1/orders',{method:'POST',headers:{...mpHeaders(),...device,'X-Idempotency-Key':key},body:JSON.stringify(body)});
+     let result=await send(o.id,{...basic,...extra,payer:{...extra.payer,email}});
+     // 400 with a field error means no order was created: retry once with the minimum fields.
+     const fieldErrors=['unsupported_properties','required_properties','minimum_properties','property_type','property_value','invalid_properties','minimum_items','maximum_items'];
+     if(result.status===400&&Array.isArray(result.data?.errors)&&result.data.errors.length&&result.data.errors.every((e:Obj)=>fieldErrors.includes(e?.code)))result=await send(o.id+'-min',basic);
      // A declined card answers 402 with the order inside `data`.
      const created=result.ok?result.data:result.status===402?result.data?.data:null;
      if(created){const c=classify(created,o);o=await rpc(uid,o.id,'result',c.outcome,c.id,source)}
