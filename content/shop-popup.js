@@ -178,7 +178,7 @@ function menuBonus(){
  if(!free&&Date.now()-pricesAt>300000){pricesAt=Date.now();available().then(list=>{prices=list.map(p=>[p.price,p.effectivePrice]);if(cur==='home')menuBonus()}).catch(()=>{})}
  const line=tile.querySelector('.lab span');line.className='mb-price';
  const ends='vence '+until(b.expiresAt).replace(/ de (\w{3})\w*$/,' $1');
- if(free){line.innerHTML='$0<em>Solo pagas envío · '+ends+'</em>';return}
+ if(free){line.innerHTML='$0<em>Envío a convenir · '+ends+'</em>';return}
  if(!prices?.length){line.innerHTML='<i>En todas las playeras</i><em>Tienes hasta el '+until(b.expiresAt)+'</em>';return}
  const low=prices.reduce((a,x)=>x[1]<a[1]?x:a),same=prices.every(x=>x[1]===low[1]);
  line.innerHTML=(same?'':'<i>Desde</i> ')+'<s>'+money(low[0])+'</s>'+money(low[1]-Math.round(low[1]*b.pct/100))+'<em>Tienes hasta el '+until(b.expiresAt)+'</em>';

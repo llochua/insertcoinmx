@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1];O='https://insertcoinmx.com';now=int(ti
 H={'access-control-allow-origin':O,'access-control-allow-methods':'*','access-control-allow-headers':'*'};sent=[];shots=os.environ.get('SHOTS')
 def o(i,**k):return {**dict(id=f'{i}'*8+'-0000-4000-8000-000000000001',method='transfer',status='pending',items=[dict(id='neo',name='Neo Geo',size='M',qty=1,unitPrice=29900)],subtotal=29900,discount=0,couponPct=None,shippingCost=11346,total=41246,createdAt=now-30*h,updatedAt=now,expiresAt=now-6*h,mpState=None,awaitingReview=False,sameAddressPrize=False,archivedAt=None,shipping=dict(carrier='QA',service='QA'),delivery=dict(name='QA',email='qa@example.test',phone='5555555555',street='Prueba',number='1',postalCode='00000',reference='QA')),**k}
 L=dict(shipping=dict(rateId='local',carrier='Entrega local',service='A convenir'),shippingCost=0,status='confirmed',manualConfirmedAt=now)
-ORD=[o(1,total=29900,manualReference='X1',**L),o(2,subtotal=0,discount=29900,couponPct=100,total=0,manualReference='SIN COBRO',**L),o(3,status='confirmed',manualConfirmedAt=now,manualReference='X2')]
+ORD=[o(1,total=29900,manualReference='X1',**L),o(2,subtotal=0,discount=29900,couponPct=100,total=0,manualReference='SIN COBRO',**L),o(3,status='confirmed',manualConfirmedAt=now,manualReference='X2'),o(4,subtotal=0,discount=29900,couponPct=100,total=0,manualReference='SIN COBRO 4',**{**L,'shipping':dict(rateId='gratis',carrier='Envío a convenir',service='Playera gratis')})]
 def route(r):
  q=r.request;u=q.url
  if q.method=='OPTIONS':return r.fulfill(status=204,headers=H)
@@ -26,6 +26,7 @@ with sync_playwright() as p:
   ver=lambda i:(g.evaluate("id=>document.querySelector('[data-detail=\"'+id+'\"]').click()",ORD[i]['id']),g.wait_for_timeout(300))
   cerrar=lambda:g.evaluate("[...document.querySelectorAll('dialog[open]')].forEach(d=>d.close())")
   d=g.locator('dialog[open]');ver(2);expect(d.get_by_role('button',name='Registrar envío')).to_be_visible();cerrar()
+  ver(3);expect(d).to_contain_text('Acordar envío');expect(d.get_by_role('button',name='Registrar envío')).to_be_visible();cerrar()
   ver(1);expect(d).to_contain_text('sin cobro');cerrar()
   ver(0);expect(d).to_contain_text('a convenir con el comprador');expect(d.get_by_role('button',name='Registrar envío')).to_have_count(0)
   if shots:g.screenshot(path=f'{shots}/{w}-admin-local.png')
