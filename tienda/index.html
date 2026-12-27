@@ -1107,6 +1107,8 @@ if(btn.id==='manualCheck')checkManual();
 if(btn.dataset.bankCopy){navigator.clipboard.writeText(btn.dataset.bankCopy).then(()=>showToast('Dato copiado')).catch(()=>showToast('Selecciona y copia el dato manualmente.'));return}
 if((btn.id==='cardCheck'||btn.id==='cardRetry')&&activeCardOrder)checkCardResult(activeCardOrder);
 if(btn.id==='switchPayment'&&activeCardOrder&&!cardBusy)changeCardMethod();
+if(btn.id==='rejectTransfer')retryRejected('transfer');
+if(btn.id==='rejectCard')retryRejected('card');
 if(btn.id==='cardFinish'){activeCardOrder=null;rememberCard(null);renderCart();$('cartDialog').close()}
 
 });
@@ -1124,14 +1126,30 @@ function loadMP(){
  if(!sdkPromise)sdkPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://sdk.mercadopago.com/js/v2';s.onload=resolve;s.onerror=()=>{sdkPromise=null;s.remove();reject(new Error('No se pudo cargar Mercado Pago.'))};document.head.appendChild(s);});
  return sdkPromise;
 }
+// Un pago rechazado ya soltó piezas y carta: se rearma el carrito para pagar de otra forma.
+let rejectedOrder=null;
+async function retryRejected(method){
+ const o=rejectedOrder;if(!o||cardBusy)return;cardBusy=true;
+ for(const id of ['rejectTransfer','rejectCard'])if($(id))$(id).disabled=true;
+ try{
+  await refreshCatalog();await loadBonus();rejectedOrder=null;selectedPayment=method;
+  let missing=false;
+  for(const x of o.items||[]){const have=byId[x.id]?.stock[x.size]||0;if(have<x.qty)missing=true;if(have>0)cart[x.id+'|'+x.size]=Math.min(x.qty,have)}
+  updateCart();renderCart();
+  if(missing)cartError('Alguna playera ya no está disponible en esa talla. Revisa tu carrito.');
+ }catch(e){cartError(e.message||'No pudimos preparar tu carrito. Intenta de nuevo.');for(const id of ['rejectTransfer','rejectCard'])if($(id))$(id).disabled=false}
+ finally{cardBusy=false}
+}
 function cardResult(o){
  unmountCard();activeCardOrder={...activeCardOrder,...o};rememberCard(activeCardOrder);
  const approved=o.mpState==='approved'&&['confirmed','shipped'].includes(o.status),rejected=o.mpState==='rejected',done=approved||rejected||['expired','cancelled'].includes(o.status);
  if(approved)window.ShopAnalytics?.purchase(activeCardOrder);
  const title=approved?'Pago aprobado':rejected?'Pago rechazado':done?'Reserva terminada':'Pago por verificar';
- const description=approved?'Mercado Pago confirmó tu compra. '+(isLocalOrder(activeCardOrder)?'Te contactamos para acordar la entrega.':'Prepararemos tu envío.'):rejected?'Mercado Pago rechazó el pago. Se liberó la reserva.':done?'La reserva ya no está activa.':'El resultado aún no está confirmado. Conservamos la reserva para evitar duplicados.';
- cartScreen('result',title,resultMarkup(o,approved?'¡Listo!':title,description,approved),done?'<button class="btn wide" id="cardFinish">Seguir comprando</button>':'<button class="btn wide" id="cardCheck">Consultar estado</button>');
+ const description=approved?'Mercado Pago confirmó tu compra. '+(isLocalOrder(activeCardOrder)?'Te contactamos para acordar la entrega.':'Prepararemos tu envío.'):rejected?'No se te cobró nada. '+(activeCardOrder.discount?'Tu carta sigue disponible hasta que venza. ':'')+'Las playeras ya no están apartadas: puedes hacer el pedido de nuevo y pagar por transferencia o con otra tarjeta.':done?'La reserva ya no está activa.':'El resultado aún no está confirmado. Conservamos la reserva para evitar duplicados.';
+ cartScreen('result',title,resultMarkup(o,approved?'¡Listo!':title,description,approved),rejected?'<button class="btn wide" id="rejectTransfer">Pagar por transferencia</button><button class="btn ghost wide" id="rejectCard">Intentar con otra tarjeta</button>':done?'<button class="btn wide" id="cardFinish">Seguir comprando</button>':'<button class="btn wide" id="cardCheck">Consultar estado</button>');
+ rejectedOrder=rejected?activeCardOrder:null;
  if(done){activeCardOrder=null;rememberCard(null)}
+ if(rejected)loadBonus();
  refreshCatalog().catch(()=>{});
 }
 async function checkCardResult(o){
@@ -1197,7 +1215,7 @@ async function renderCardPayment(o,known=false){
      const loading=$('mpLoading');if(loading){loading.hidden=false;loading.classList.remove('cart-error');loading.setAttribute('role','status');loading.textContent='Procesando pago …'}
      cardBusy=true;
      try{
-      const result=await ShopStore.card({action:'pay',orderId:o.id,token:form.token,methodId:form.payment_method_id,type:paymentType,installments,email:payerEmail});
+      const result=await ShopStore.card({action:'pay',orderId:o.id,token:form.token,methodId:form.payment_method_id,type:paymentType,installments,email:payerEmail,...(typeof window.MP_DEVICE_SESSION_ID==='string'?{deviceId:window.MP_DEVICE_SESSION_ID}:{})});
       cardResult(result);
      }catch(e){
       unmountCard();cartScreen('result','Pago por verificar',resultMarkup(o,'Consulta el estado','No pudimos confirmar el resultado. No vuelvas a pagar hasta verificarlo.'),'<button class="btn wide" id="cardCheck">Consultar estado</button>');cartError(e.message);
