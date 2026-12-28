@@ -1,4 +1,4 @@
-"""Bienvenida con la Tienda: cuatro pasos si está abierta, tres si no. Sin red ni progreso real."""
+"""Bienvenida con la Tienda: tres pasos si está abierta, dos si no. Sin red ni progreso real."""
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
@@ -20,7 +20,7 @@ with sync_playwright() as p:
    state['open']=abierta;c=b.new_context(viewport=dict(width=w,height=h),service_workers='block',reduced_motion='reduce');c.route('**/*',route);g=c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(str(e)))
    g.goto(O+'/index.html?preview=onboarding',wait_until='load')
    if abierta:g.wait_for_function('tiendaOpen')
-   g.evaluate("()=>{onI=0;showOn()}");n=4 if abierta else 3;vistos=[]
+   g.evaluate("()=>{onI=0;showOn()}");n=3 if abierta else 2;vistos=[]
    for i in range(n):
     expect(g.locator('#onK')).to_contain_text(f'0{i+1} / 0{n}');expect(g.locator('#onDots i')).to_have_count(n)
     expect(g.locator('.on-scene:visible')).to_have_count(1);vistos.append(g.locator('#onVisual').get_attribute('data-step'))
@@ -31,7 +31,7 @@ with sync_playwright() as p:
      assert m['dentro'] and m['ancho'],(w,h,m)
     if shots and abierta:g.wait_for_timeout(150);g.screenshot(path=f'{shots}/on-{w}-{i+1}.png')
     if i<n-1:g.click('#onNext')
-   assert vistos==(['0','1','shop','2'] if abierta else ['0','1','2']),vistos
+   assert vistos==(['0','shop','1'] if abierta else ['0','1']),vistos
    g.click('#onBack');expect(g.locator('#onK')).to_contain_text(f'0{n-1} / 0{n}')
    g.click('#onNext');g.click('#onNext');expect(g.locator('#onb')).to_have_attribute('aria-hidden','true')
    assert not errs,errs;c.close()

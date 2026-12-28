@@ -2861,13 +2861,6 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
   <div class="on-scene on-shop">
    <div class="on-shop-stage"><img class="on-shop-card" src="c/F_polystation.webp" alt="" loading="lazy" draggable="false"><span class="on-shop-shirt"><img src="tienda/mockups/polystation.webp" alt="" loading="lazy" draggable="false"></span></div>
   </div>
-  <div class="on-scene on-play">
-   <div class="on-play-grid">
-    <div class="on-feature"><span class="on-label">25 DISEÑOS</span><img class="on-mini-card" src="c/F_gatosamurai.webp" alt=""></div>
-    <div class="on-feature"><span class="on-label">DESBLOQUEA</span><svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="#ffd400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 24h31m-12-12 12 12-12 12"/></svg></div>
-    <div class="on-feature"><span class="on-label">50 DISEÑOS</span><img class="on-mini-card" src="c/F_shenzalcoatl.webp" alt=""></div>
-   </div>
-  </div>
  </div>
  <div class="on-panel">
   <div class="on-copy"><div class="on-kicker" id="onK"></div><h2 id="onT"></h2><p id="onP"></p></div>
@@ -3613,9 +3606,8 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
 /* ---------- bienvenida ---------- */
 const ON=[
  {s:'0',k:'EL ÁLBUM',t:'Las playeras que hemos hecho, ahora tienen una carta.',p:'Redescubre nuestros diseños, consigue sus distintas versiones y completa tu colección.'},
- {s:'1',k:'TUS PRIMEROS SOBRES',t:'¡Tienes 5 sobres para empezar!',p:'3 de bienvenida + 2 de la franja actual. Cada sobre trae 5 cartas. Recibe 2 más cada 6 horas.'},
  {s:'shop',k:'LA TIENDA',t:'Y sí, también te las puedes poner.',p:'Varias playeras del álbum están en la Tienda. En tus sobres pueden salir cartas de descuento para comprarlas.'},
- {s:'2',k:'TU OBJETIVO',t:'Completa tu álbum.',p:'Consigue 25 diseños distintos para desbloquear otros 25. Cualquier versión de un diseño cuenta.'}
+ {s:'1',k:'TUS PRIMEROS SOBRES',t:'¡Tienes 5 sobres para empezar!',p:'Cada uno trae 5 cartas y recibes 2 sobres más cada 6 horas. Junta 25 diseños y desbloqueas otros 25.'}
 ];
 const PREVIEW=new URLSearchParams(location.search).get('preview'),ON_PREVIEW=PREVIEW==='onboarding'||PREVIEW==='tienda';
 const ON_COUNT_KEY='icmx-onboarding-views-v1';
@@ -3651,8 +3643,8 @@ function beginEntry(){
 }
 function showOn(){
  if($('ngPopup')?.open)$('ngPopup').close();
- // La Tienda va en tercer lugar y solo si está abierta; se decide antes de llegar a ella.
- if(onI<2)onSteps=ON.filter(x=>x.s!=='shop'||tiendaOpen);
+ // La Tienda va en segundo lugar y solo si está abierta; se decide antes de llegar a ella.
+ if(onI<1)onSteps=ON.filter(x=>x.s!=='shop'||tiendaOpen);
  document.querySelectorAll('.on-shop img').forEach(i=>i.loading='eager');
  const o=onSteps[onI],modal=$('onb');modal.classList.add('on');modal.setAttribute('aria-hidden','false');
  $('onVisual').dataset.step=o.s;modal.classList.remove('account-step');$('onK').textContent=o.k+' · 0'+(onI+1)+' / 0'+onSteps.length;$('onT').textContent=o.t;$('onP').textContent=o.p;
