@@ -1167,6 +1167,14 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
 .on-fan .on-card-main{transform:translate(-50%,-50%) translateY(-5%);z-index:3;box-shadow:0 26px 46px rgba(0,0,0,.7),0 0 26px rgba(255,212,0,.14)}
 .on-pack::before{background:radial-gradient(ellipse,rgba(255,212,0,.17),rgba(125,105,215,.13) 44%,transparent 75%)}
 .on-pack img{display:block;position:relative;max-width:min(58vw,240px);max-height:94%;width:auto;height:auto;object-fit:contain;transform:rotate(-5deg);border-radius:0;box-shadow:none;filter:drop-shadow(0 25px 30px rgba(0,0,0,.68)) drop-shadow(0 0 20px rgba(255,212,0,.2))}
+/* Tienda: la misma pareja carta + playera del aviso que sale tras abrir un sobre. */
+.on-visual[data-step="shop"] .on-shop{display:flex}
+.on-shop{container-type:size}
+.on-shop-stage{position:relative;width:min(96cqw,100cqh,400px);aspect-ratio:1}
+.onb .on-shop-stage img{display:block;border-radius:0;box-shadow:none;max-width:none}
+.onb .on-shop-stage .on-shop-card{position:absolute;left:2%;top:2%;width:auto;height:68%;aspect-ratio:480/670;border-radius:10px;transform:rotate(-9deg);filter:drop-shadow(0 10px 14px rgba(0,0,0,.5))}
+.on-shop-shirt{position:absolute;right:-5%;bottom:-3%;width:88%;aspect-ratio:850/839;transform:rotate(4deg);filter:drop-shadow(0 12px 16px rgba(0,0,0,.6))}
+.onb .on-shop-shirt img{width:100%;height:100%;-webkit-mask:url(tienda/mockups/mascara-playera.webp) center/100% 100% no-repeat;mask:url(tienda/mockups/mascara-playera.webp) center/100% 100% no-repeat}
 .on-play-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;align-items:center;width:min(100%,390px);position:relative;padding:0 4px}
 .on-feature{height:clamp(156px,31vh,220px);min-width:0;border:1px solid rgba(255,255,255,.19);border-radius:13px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:12px;background:linear-gradient(155deg,#211e54,#0d102f);box-shadow:0 18px 30px rgba(0,0,0,.35);overflow:hidden}
 .on-feature:nth-child(1){transform:rotate(-5deg) translateY(7px)}.on-feature:nth-child(3){transform:rotate(5deg) translateY(7px)}
@@ -2850,6 +2858,9 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
    </div>
    <p class="on-save-caption">MISMAS CARTAS · OTRO DISPOSITIVO</p>
   </div>
+  <div class="on-scene on-shop">
+   <div class="on-shop-stage"><img class="on-shop-card" src="c/F_polystation.webp" alt="" loading="lazy" draggable="false"><span class="on-shop-shirt"><img src="tienda/mockups/polystation.webp" alt="" loading="lazy" draggable="false"></span></div>
+  </div>
   <div class="on-scene on-play">
    <div class="on-play-grid">
     <div class="on-feature"><span class="on-label">25 DISEÑOS</span><img class="on-mini-card" src="c/F_gatosamurai.webp" alt=""></div>
@@ -3601,13 +3612,14 @@ function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySe
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){beep(880);go(g.dataset.go)}const b=e.target.closest('[data-home]');if(b){beep(440);if(uxPackInProgress())uxConfirmPackExit();else go('home')}});
 /* ---------- bienvenida ---------- */
 const ON=[
- {k:'EL ÁLBUM · 01 / 03',t:'Las playeras que hemos hecho, ahora tienen una carta.',p:'Redescubre nuestros diseños, consigue sus distintas versiones y completa tu colección.'},
- {k:'TUS PRIMEROS SOBRES · 02 / 03',t:'¡Tienes 5 sobres para empezar!',p:'3 de bienvenida + 2 de la franja actual. Cada sobre trae 5 cartas. Recibe 2 más cada 6 horas.'},
- {k:'TU OBJETIVO · 03 / 03',t:'Completa tu álbum.',p:'Consigue 25 diseños distintos para desbloquear otros 25. Cualquier versión de un diseño cuenta.'}
+ {s:'0',k:'EL ÁLBUM',t:'Las playeras que hemos hecho, ahora tienen una carta.',p:'Redescubre nuestros diseños, consigue sus distintas versiones y completa tu colección.'},
+ {s:'1',k:'TUS PRIMEROS SOBRES',t:'¡Tienes 5 sobres para empezar!',p:'3 de bienvenida + 2 de la franja actual. Cada sobre trae 5 cartas. Recibe 2 más cada 6 horas.'},
+ {s:'shop',k:'LA TIENDA',t:'Y sí, también te las puedes poner.',p:'Varias playeras del álbum están en la Tienda. En tus sobres pueden salir cartas de descuento para comprarlas.'},
+ {s:'2',k:'TU OBJETIVO',t:'Completa tu álbum.',p:'Consigue 25 diseños distintos para desbloquear otros 25. Cualquier versión de un diseño cuenta.'}
 ];
 const PREVIEW=new URLSearchParams(location.search).get('preview'),ON_PREVIEW=PREVIEW==='onboarding'||PREVIEW==='tienda';
 const ON_COUNT_KEY='icmx-onboarding-views-v1';
-let onI=0,onMode='consult',onStarted=false;
+let onI=0,onMode='consult',onStarted=false,onSteps=ON;
 function needsEntryAccess(){
  const account=globalThis.icmxAccountIdentity;
  if(globalThis.icmxAvatarAuthUser?.id||account?.userId)
@@ -3639,11 +3651,14 @@ function beginEntry(){
 }
 function showOn(){
  if($('ngPopup')?.open)$('ngPopup').close();
- const o=ON[onI],modal=$('onb');modal.classList.add('on');modal.setAttribute('aria-hidden','false');
- $('onVisual').dataset.step=String(onI);modal.classList.remove('account-step');$('onK').textContent=o.k;$('onT').textContent=o.t;$('onP').textContent=o.p;
- $('onDots').innerHTML=ON.map((_,i)=>'<i class="'+(i===onI?'on':'')+'"></i>').join('');
- $('onDots').setAttribute('aria-label','Paso '+(onI+1)+' de '+ON.length);
- $('onBack').hidden=onI===0;$('onNext').textContent=onI<ON.length-1?'SIGUIENTE':'EMPEZAR';$('onAccount').hidden=true;
+ // La Tienda va en tercer lugar y solo si está abierta; se decide antes de llegar a ella.
+ if(onI<2)onSteps=ON.filter(x=>x.s!=='shop'||tiendaOpen);
+ document.querySelectorAll('.on-shop img').forEach(i=>i.loading='eager');
+ const o=onSteps[onI],modal=$('onb');modal.classList.add('on');modal.setAttribute('aria-hidden','false');
+ $('onVisual').dataset.step=o.s;modal.classList.remove('account-step');$('onK').textContent=o.k+' · 0'+(onI+1)+' / 0'+onSteps.length;$('onT').textContent=o.t;$('onP').textContent=o.p;
+ $('onDots').innerHTML=onSteps.map((_,i)=>'<i class="'+(i===onI?'on':'')+'"></i>').join('');
+ $('onDots').setAttribute('aria-label','Paso '+(onI+1)+' de '+onSteps.length);
+ $('onBack').hidden=onI===0;$('onNext').textContent=onI<onSteps.length-1?'SIGUIENTE':'EMPEZAR';$('onAccount').hidden=true;
  $('onNext').focus({preventScroll:true})
 }
 function closeOn(){
@@ -3657,7 +3672,7 @@ $('homeHowToPlay').onclick=()=>{beep(880);onMode='consult';onI=0;showOn()};
 $('onBack').onclick=()=>{if(onI>0){beep(440,.04);onI--;showOn()}};
 $('onSkip').onclick=()=>{beep(440,.04);closeOn(false)};
 $('onAccount').onclick=()=>{beep(880);closeOn(false)};
-$('onNext').onclick=()=>{beep(880);if(onI<ON.length-1){onI++;showOn()}else closeOn()};
+$('onNext').onclick=()=>{beep(880);if(onI<onSteps.length-1){onI++;showOn()}else closeOn()};
 document.addEventListener('keydown',e=>{if(!$('onb').classList.contains('on'))return;
  if(e.key==='Escape'){e.preventDefault();closeOn(false)}else if(e.key==='ArrowLeft'&&onI>0){e.preventDefault();onI--;showOn()}
 });
