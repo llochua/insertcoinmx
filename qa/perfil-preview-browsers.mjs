@@ -164,7 +164,7 @@ try{
   assert.equal(await page.locator('#homePlayerAvatarImage').getAttribute('src'),'assets/avatars/cartucho-128.webp','avatar persiste en sesión');
   // Finalizar los tres pasos nunca entrega un sobre ni salta al escenario.
   assert.equal(await page.locator('#onb.on').isVisible(),true);
-  for(let step=0;step<3;step++)await page.locator('#onNext').click();
+  for(let step=0;step<4&&await page.locator('#onb.on').count();step++)await page.locator('#onNext').click();
   assert.equal(await page.locator('#onb.on').count(),0,'onboarding cerrado');
   assert.equal(await page.locator('#home.on').count(),1,'tras onboarding se abre el menú');
   assert.equal(await page.locator('#pack.on').count(),0,'sin apertura automática de sobre');

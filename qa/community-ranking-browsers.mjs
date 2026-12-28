@@ -58,7 +58,7 @@ async function open(identity,width){
  if(identity)await page.waitForFunction(id=>globalThis.icmxAccountIdentity?.userId===id,identity);
  await page.locator('#title').click();
  await page.locator('#onb.on').waitFor({state:'visible'});
- for(let step=0;step<3;step++)await page.locator('#onNext').click();
+ for(let step=0;step<4&&await page.locator('#onb.on').count();step++)await page.locator('#onNext').click();
  await page.locator('#onb').waitFor({state:'hidden'});
  await page.evaluate(()=>go('scores'));
  await page.waitForFunction(()=>communityRanking?.state.status==='ready');

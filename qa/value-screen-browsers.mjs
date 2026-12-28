@@ -37,7 +37,7 @@ try{
  assert.equal(response.status(),200);
  await page.locator('#title').click();
  await page.locator('#onb.on').waitFor({state:'visible'});
- for(let step=0;step<3;step++)await page.locator('#onNext').click();
+ for(let step=0;step<4&&await page.locator('#onb.on').count();step++)await page.locator('#onNext').click();
  await page.locator('#onb').waitFor({state:'hidden'});
  await page.locator('#home .home-player-card').click();
  await page.locator('#profile.on').waitFor();
