@@ -39,7 +39,7 @@ try{
   assert.equal(await page.locator('#title.on').count(),1,'portada pública intacta');
   await page.locator('#title').click({position:{x:120,y:240}});
   await page.locator('#onb.on').waitFor({state:'visible'});
-  for(let step=0;step<3;step++)await page.locator('#onNext').click();
+  for(let step=0;step<4&&await page.locator('#onb.on').count();step++)await page.locator('#onNext').click();
   await page.locator('#onb').waitFor({state:'hidden'});
   await page.locator('#icmxGuestChoose').click();
   await page.locator('#icmxGuestIni').fill('TST');
@@ -64,14 +64,14 @@ try{
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.locator('#title').click({position:{x:120,y:240}});
   await page.locator('#onb.on').waitFor();
-  for(let step=0;step<3;step++)await page.locator('#onNext').click();
+  for(let step=0;step<4&&await page.locator('#onb.on').count();step++)await page.locator('#onNext').click();
   assert.equal(await page.locator('#icmxGuestGate:visible').count(),0,'known guest goes home');
   assert.equal(await page.evaluate(()=>localStorage.getItem('icmx-onboarding-views-v1')),'2');
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.locator('#title').click({position:{x:120,y:240}});
   assert.equal(await page.locator('#onb.on').count(),0,'third entry goes home');
   await page.locator('#homeHowToPlay').click();
-  for(let step=0;step<3;step++)await page.locator('#onNext').click();
+  for(let step=0;step<4&&await page.locator('#onb.on').count();step++)await page.locator('#onNext').click();
   assert.equal(await page.evaluate(()=>localStorage.getItem('icmx-onboarding-views-v1')),'2');
 
   const meta=await page.evaluate(()=>{
@@ -137,7 +137,7 @@ try{
   },prior);
   await existingPage.goto(url+'?preview=onboarding',{waitUntil:'domcontentloaded'});
   await existingPage.locator('#onb.on').waitFor();
-  for(let n=0;n<3;n++)await existingPage.locator('#onNext').click();
+  for(let n=0;n<4&&await existingPage.locator('#onb.on').count();n++)await existingPage.locator('#onNext').click();
   assert.equal(await existingPage.locator('#home.on').count(),1);
   assert.equal(await existingPage.locator('#pack.on').count(),0);
   const persisted=await existingPage.evaluate(()=>JSON.parse(localStorage.getItem('icmx-album2')));

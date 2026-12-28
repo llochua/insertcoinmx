@@ -73,7 +73,7 @@ async function device(signed){
  await page.locator('#title .tstart').click();
  await page.locator('#title.on').waitFor({state:'hidden'});
  await page.locator('#onb.on').waitFor({state:'visible'});
- for(let step=0;step<3;step++)await page.locator('#onNext').click();
+ for(let step=0;step<4&&await page.locator('#onb.on').count();step++)await page.locator('#onNext').click();
  await page.locator('#onb').waitFor({state:'hidden'});
  assert.equal(await page.locator('#icmxGuestGate:visible').count(),0,'existing player retains access after onboarding');
  const menuSources=await page.locator('#mFan .fx>img').evaluateAll(images=>images.map(img=>img.getAttribute('src')));

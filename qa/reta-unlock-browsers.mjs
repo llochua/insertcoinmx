@@ -81,7 +81,7 @@ try{
   // Entrar como invitado en esta instalación local, sin tocar datos de usuarios.
   await page.locator('#title').click({position:{x:120,y:240}});
   await page.locator('#onb.on').waitFor({state:'visible'});
-  for(let step=0;step<3;step++)await page.locator('#onNext').click();
+  for(let step=0;step<4&&await page.locator('#onb.on').count();step++)await page.locator('#onNext').click();
   await page.locator('#onb').waitFor({state:'hidden'});
   await page.locator('#icmxGuestChoose').click();
   await page.locator('#icmxGuestIni').fill('TST');

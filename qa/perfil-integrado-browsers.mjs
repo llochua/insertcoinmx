@@ -70,7 +70,7 @@ async function device(signed){
  await page.locator('#title.on').waitFor({state:'hidden'});
  // Completar el onboarding vigente, en vez de intentar atravesar el modal.
  if(await page.locator('#onb.on').isVisible()){
-  for(let step=0;step<3;step++)await page.locator('#onNext').click();
+  for(let step=0;step<4&&await page.locator('#onb.on').count();step++)await page.locator('#onNext').click();
   await page.locator('#onb').waitFor({state:'hidden'});
  }
  await page.locator('#home .home-player-card').click();
