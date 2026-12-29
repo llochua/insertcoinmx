@@ -46,8 +46,10 @@ function notice(id,st){
 }
 const some=(n,one,more)=>'<b>'+n+'</b> '+(n===1?one:more);
 function packs(event){
+ const full=event&&window.icmxEventComplete;
+ if(full&&full.done())return {n:0,html:'Evento completado<em>'+full.name+' · '+full.total()+' de '+full.total()+'</em>',say:''};
  const s=packSelectorState(event);if(s.loading||s.unlimited)return null;
- const n=s.ready?Math.max(s.pending?1:0,s.count):0,note=event?'Navidad Gamer · hasta el 31 dic':'Colección original';
+ const n=s.ready?Math.max(s.pending?1:0,s.count):0,note=event?(full?.count()?full.count()+' de '+full.total():'Navidad Gamer')+' · hasta el 31 dic':'Colección original';
  return {n,html:(n?some(n,'sobre listo','sobres listos'):'Sobre en '+s.timer)+'<em>'+note+'</em>',say:n+(n===1?' sobre listo':' sobres listos')};
 }
 function state(id){
