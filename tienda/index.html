@@ -935,6 +935,7 @@ const localNote='Este pago no incluye envío. Después de tu compra te contactam
 const shippingSummary=r=>isLocalRate(r)?'<div class="subtotal"><span>Envío</span><strong>A convenir</strong></div>':amountSummary(r.cost,'Envío');
 function cartError(message){
  const div=document.createElement('div');div.className='cart-error';div.setAttribute('role','alert');div.textContent=message;
+ if(message.startsWith('Este apartado venció.')){const a=document.createElement('a');a.href=waLink('Hola, venció mi apartado y necesito ayuda con mi compra.');a.target='_blank';a.rel='noopener noreferrer';a.textContent='Escríbenos por WhatsApp';a.className='quote-help-links';div.append(document.createElement('br'),a)}
  $('cartBody').querySelector('.cart-error:not(#mpLoading)')?.remove();$('cartBody').prepend(div);$('cartBody').scrollTop=0;
 }
 // Al salir de las compras sin cuenta, el carrito vuelve a la cuenta del álbum. Nunca a mitad de un pago.
