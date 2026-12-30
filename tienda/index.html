@@ -21,7 +21,7 @@ button,input,select{font:inherit}button,a,input{touch-action:manipulation}button
 .nav{display:flex;align-items:center;gap:12px}.return{display:flex;gap:8px;align-items:center;color:var(--muted);padding:12px 9px}.return:hover{color:white}
 .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .btn{background:var(--yellow);color:#171224;border-radius:8px;padding:11px 17px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:9px}
-.inline-link{background:none;border:0;padding:4px 0;color:#fff;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}#cartDialog .buyer-choice{display:grid;gap:24px}#cartDialog .buyer-choice p{margin:9px 0 0;text-align:center;font-size:14px;line-height:1.45;color:var(--muted)}#cartDialog .buyer-choice .new{text-align:center}#cartDialog .buyer-choice .new p{margin-top:2px}.solo-album{display:none}.solo #albumLink{width:auto;border-radius:999px;padding:0 16px 0 12px;display:inline-flex;align-items:center;gap:6px}.solo .solo-album{display:inline;font:700 14px/1 Avenir,system-ui,sans-serif;color:#fff}.solo #albumLink svg{flex:none}@media(max-width:359px){.solo .vt{display:none}}.history-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.btn.outline{background:transparent;border:1px solid var(--line);color:var(--text)}
+.inline-link{background:none;border:0;padding:4px 0;color:#fff;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}#cartDialog .buyer-choice{display:grid;gap:24px}#cartDialog .buyer-choice p{margin:9px 0 0;text-align:center;font-size:14px;line-height:1.45;color:var(--muted)}#cartDialog .buyer-choice .new{text-align:center}#cartDialog .buyer-choice .new p{margin-top:2px}.solo-album{display:none}.solo #albumLink{width:auto;border-radius:999px;padding:0 16px 0 12px;display:inline-flex;align-items:center;gap:6px}.solo .solo-album{display:inline;font:700 14px/1 Avenir,system-ui,sans-serif;color:#fff}.solo #albumLink svg{flex:none}@media(max-width:450px){.solo .vt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}@media(max-width:359px){.solo #albumLink{padding:0 11px 0 7px}}.history-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.btn.outline{background:transparent;border:1px solid var(--line);color:var(--text)}
 .btn.wide{width:100%}.btn:not(:disabled):hover{filter:brightness(1.06)}.cart-badge{background:#171224;color:var(--yellow);border-radius:5px;min-width:23px;text-align:center;padding:2px 5px;font-size:12px}
 main{padding-bottom:64px}
 .intro{padding:39px 0 26px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px}.intro h2{font-size:clamp(34px,5vw,54px);letter-spacing:-1.7px;line-height:1.05;margin:0 0 9px;font-weight:700}.intro p{margin:0;color:var(--muted);font-size:15px}.lab-note{color:var(--muted);font-size:12px;line-height:1.45;max-width:310px;text-align:right}
@@ -1526,8 +1526,23 @@ const host=parent!==window?parent:null;
 $('albumLink').addEventListener('click',()=>{if(host?.go){host.beep?.(440);host.go('home')}else location.href='../'});
 const hostSound=()=>host?.document.querySelector('#home [data-sound-toggle]');
 document.addEventListener('click',e=>{const l=e.target.closest('#albumLogin');if(l&&host?.go){e.preventDefault();$('cartDialog').close();host.go('profile')}});
-function tiendaVisible(){window.ShopAnalytics?.entry();if(historyIdentity&&historyIdentity!==ShopStore.checkoutIdentityKey())invalidateHistory();refreshCatalog().catch(()=>{});loadBonus();const b=hostSound();if(b){$('snd').innerHTML=b.innerHTML;$('snd').classList.toggle('off',b.classList.contains('is-muted'));$('snd').setAttribute('aria-label',b.getAttribute('aria-label'))}else $('snd').hidden=true}
-$('snd').addEventListener('click',()=>{hostSound()?.click();setTimeout(tiendaVisible)});window.ShopAnalytics?.observe();tiendaVisible();
+function tiendaVisible(){window.ShopAnalytics?.entry();if(historyIdentity&&historyIdentity!==ShopStore.checkoutIdentityKey())invalidateHistory();refreshCatalog().catch(()=>{});loadBonus();const b=hostSound();if(b){$('snd').innerHTML=b.innerHTML;$('snd').classList.toggle('off',b.classList.contains('is-muted'));$('snd').setAttribute('aria-label',b.getAttribute('aria-label'))}else if(host)$('snd').hidden=true}
+$('snd').addEventListener('click',()=>{hostSound()?.click();setTimeout(tiendaVisible)});
+// Abierta directo, sin el álbum: suena «Grand Opening» con el mismo volumen, preferencia e iconos del álbum. Empieza con el primer toque.
+if(!host)(()=>{const KEY='icmx-sound-muted-v1',VOL=.12,FADE=900,a=new Audio('../audio/grand-opening.mp3'),b=$('snd');a.loop=true;a.preload='none';a.volume=0;
+ let muted=false,allowed=false,fade=0;try{muted=localStorage.getItem(KEY)==='1'}catch{}
+ const icon=p=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="'+p+'"/></svg>';
+ const show=()=>{b.innerHTML=icon(muted?'m16 9 5 6m0-6-5 6':'M15 9a5 5 0 0 1 0 6M18 6a9 9 0 0 1 0 12');b.classList.toggle('off',muted);b.setAttribute('aria-label',muted?'Activar música':'Silenciar música')};
+ const stop=()=>{fade++;a.pause();a.volume=0};
+ const play=()=>{if(muted||!allowed||document.hidden){stop();return}if(!a.paused)return;const n=++fade,start=performance.now();a.play().catch(()=>{if(n===fade){allowed=false;stop()}});
+  const step=now=>{if(n!==fade)return;const p=Math.min(1,Math.max(0,(now-start)/FADE));a.volume=VOL*p;if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)};
+ const begin=()=>{if(!muted&&!allowed){allowed=true;play()}};
+ document.addEventListener('click',e=>{if(!e.target.closest('#snd'))begin()},true);
+ b.addEventListener('click',()=>{muted=!muted;if(!muted)allowed=true;try{localStorage.setItem(KEY,muted?'1':'0')}catch{}show();play()});
+ addEventListener('storage',e=>{if(e.key===KEY){muted=e.newValue==='1';show();play()}});
+ document.addEventListener('visibilitychange',play);addEventListener('pagehide',stop);
+ window.tiendaMusica=a;show()})();
+window.ShopAnalytics?.observe();tiendaVisible();
 // Enlace por diseño desde redes: /tienda/?playera=arcade abre esa ficha.
 const playeraDirecta=new URLSearchParams(location.search).get('playera');if(playeraDirecta)abrirPlayera(playeraDirecta);
 if(linkedToken())renderLinkedOrder(linkedToken());
