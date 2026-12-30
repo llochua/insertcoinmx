@@ -35,3 +35,12 @@ Los eventos del lado del navegador requieren que GA4 no esté bloqueado. Una con
 ## QA
 
 `node --test tests/shop-analytics.cjs` y `node tests/shop-analytics-browser.cjs` (Playwright). Las pruebas interceptan todas las peticiones de navegador y simulan GA4, catálogo, cotización y pago. No generan pedidos ni tráfico real.
+
+## Píxel de Meta
+
+`content/shop-meta.js`, píxel `1018631294885578` («Jos Almendárez's Pixel», portafolio Insert Coin MX). Recibe los eventos de `ShopAnalytics`, solo en la tienda visible del dominio oficial: PageView, ViewContent, AddToCart, InitiateCheckout, AddPaymentInfo y Purchase.
+
+- `Purchase` sale solo con pago confirmado, una vez por navegador, con el valor de las playeras sin envío. Los canjes de Playera gratis (valor 0) no se envían.
+- `eventID` es el identificador del pedido. La API de conversiones, cuando se construya, debe usar el mismo `event_id`.
+- No se carga si la dirección trae `#` (enlace privado «Ver mi pedido») o parámetros fuera de la lista permitida.
+- El token de la API de conversiones nunca va en el repositorio ni en la página.

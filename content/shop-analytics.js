@@ -46,6 +46,7 @@
     return w;
   }
   function emit(event,params={}){
+    if(visible())try{w.ShopMeta?.track(event,params)}catch{}
     try{const t=target();if(!t)return false;
       const kind=w.ShopStore?.analyticsBuyerKind?.(),buyer_kind=['invitado','registrado','sin_sesion'].includes(kind)?kind:'sin_sesion';
       t.gtag('event',event,{...params,buyer_kind,send_to:measurement,page_location:page,page_referrer:referrer(),page_title:'Tienda · Insert Coin MX'});return true;
