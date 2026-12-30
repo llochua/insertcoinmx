@@ -47,7 +47,7 @@ const TMP=lienzo(300,Math.round(300*AR),()=>{}),tg=TMP.getContext('2d');
 
 /* ---------- golpes de la mesa. El sonido de Holo, Dorada y Especial es el del juego (playRevealSfx) ---------- */
 let au,sm,ru;
-const despierta=()=>{if(au){if(au.state==='suspended')au.resume().catch(()=>{});return}try{au=new(window.AudioContext||webkitAudioContext)();sm=au.createDynamicsCompressor();const g=au.createGain();g.gain.value=.55;sm.connect(g).connect(au.destination)}catch(_){au=null}};
+const despierta=()=>{if(au){if(au.state!=='running')au.resume().catch(()=>{});return}try{au=new(window.AudioContext||webkitAudioContext)();sm=au.createDynamicsCompressor();const g=au.createGain();g.gain.value=.55;sm.connect(g).connect(au.destination)}catch(_){au=null}};
 const curva=(n,v,d,t)=>{const g=au.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(g).connect(sm)};
 const son=(f,d,v,tipo='sine',f2=f,re=0)=>{if(!au||soundMuted)return;const t=au.currentTime+re,o=au.createOscillator();o.type=tipo;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);curva(o,v,d,t);o.start(t);o.stop(t+d)};
 const ruido=(d,v,f,f2=f,q=1,tipo='bandpass')=>{if(!au||soundMuted)return;if(!ru){ru=au.createBuffer(1,au.sampleRate*2,au.sampleRate);const a=ru.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
@@ -251,6 +251,6 @@ return{
  /* pantalla de una carta: conteo de nuevas y botón que dice a dónde lleva */
  viste(D){if(fase!=='carta'||!nuevas.length||idx>=nuevas.length)return;cuenta(D);versiones(D,hand[idx]);const b=$('dcNext');if(!b)return;const q=nuevas.filter(c=>!c.vista).length,ult=idx===nuevas.length-q-1;
   b.className='mesa-sig';b.textContent=!ult?'Siguiente':q?'Voltear otra':'Ver resumen';b.title='';b.setAttribute('aria-label',b.textContent)},
- cierra,activa:()=>!!fase,estado:()=>({fase,ab,tope,mano:mano.map(c=>({k:c.k,nueva:c.nueva,vista:c.vista,x:(c.x-195)*Z+W/2+OX,y:(c.y-379)*Z+CEN()+OY}))})
+ despierta,cierra,activa:()=>!!fase,estado:()=>({fase,ab,tope,mano:mano.map(c=>({k:c.k,nueva:c.nueva,vista:c.vista,x:(c.x-195)*Z+W/2+OX,y:(c.y-379)*Z+CEN()+OY}))})
 };
 })();

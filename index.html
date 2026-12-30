@@ -2928,7 +2928,7 @@ window.ICMX_VERIFIED_GUEST_PLAY=/^(?:www\.)?insertcoinmx\.com$/i.test(location.h
 <script src="content/player1-levels.js?v=20261201-stages"></script>
 <script src="content/card-texts.js?v=20261202-navidad"></script>
 <script src="content/card-data-adapter.js?v=20261124-hidden"></script>
-<script src="content/card-renderer.js?v=20261130rank"></script><script src="content/navidad-card-data.js?v=1"></script><script src="content/navidad-card-renderer.js?v=1"></script><script src="content/collection-card-fx.js?v=20261205album3"></script><script src="qa/design-system/legendary-lab.js?v=20261201thumb"></script><script src="qa/design-system/legendary-audio.js"></script>
+<script src="content/card-renderer.js?v=20261130rank"></script><script src="content/navidad-card-data.js?v=1"></script><script src="content/navidad-card-renderer.js?v=1"></script><script src="content/collection-card-fx.js?v=20261205album3"></script><script src="qa/design-system/legendary-lab.js?v=20261201thumb"></script><script src="qa/design-system/legendary-audio.js?v=20261230"></script>
 <script src="content/card-runtime.js?v=20261206image-recovery"></script>
 <script>/* ===== CATÁLOGO · Etapas 2 y 3 =====
    Un diseño = una línea; cada diseño tiene CUATRO versiones coleccionables:
@@ -3477,6 +3477,19 @@ function playSpecialSfx(v){
  };
  try{const p=revealSfx.play();if(p&&p.catch)p.catch(()=>{if(token===revealToken)musicRelease()})}catch(e){musicRelease()}
 }
+/* El iPhone solo deja sonar por código a un <audio> que ya sonó dentro de un toque: se estrena con un silencio. */
+let revealReady=false;
+function revealUnlock(){
+ if(revealReady||!revealSfx.paused)return;
+ revealSfx.src='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+ try{revealSfx.play()?.then?.(()=>{revealReady=true},()=>{})}catch(e){}
+}
+/* Los efectos se bajan al entrar a Sobres; si no, el primero del día llega tarde o no llega. */
+let revealWarm=false;
+function revealPreload(){
+ if(revealWarm||soundMuted)return;revealWarm=true;
+ for(const v of ['e','r','f'])fetch(REVEAL_SFX_FILES[v]).then(r=>r.arrayBuffer()).catch(()=>{revealWarm=false});
+}
 function playRevealSfx(v,i){
  if(!REVEAL_SFX_FILES[v]||v==='level'||revealSfxSeen.has(i))return;
  revealSfxSeen.add(i);playSpecialSfx(v);
@@ -3538,15 +3551,23 @@ function setSoundMuted(muted){
  soundMuted=!!muted;
  try{localStorage.setItem(AUDIO_PREF_KEY,soundMuted?'1':'0')}catch(e){}
  showSoundState();notifyRetaSound();
- if(soundMuted){stopRevealSfx();musicStop()}else{musicAllowed=true;window.ICMX_LG_AUDIO?.unlock();if(cur==='pack'&&$('disc').matches('.lg-reveal.cov'))window.ICMX_LG_AUDIO?.play('wait');musicForScreen()}
+ if(soundMuted){stopRevealSfx();musicStop()}else{musicAllowed=true;soundWake(true);if(cur==='pack'&&$('disc').matches('.lg-reveal.cov'))window.ICMX_LG_AUDIO?.play('wait');musicForScreen()}
+}
+/* En pantallas táctiles el permiso llega al levantar el dedo, no al ponerlo: se pide en los dos momentos.
+   Al volver de otra app el audio puede quedar suspendido o interrumpido; cualquier toque lo despierta. */
+function soundGesture(e){
+ if(soundMuted||e.target.closest?.('[data-sound-toggle]'))return;
+ soundWake(e.type!=='pointerdown');beginMusic();
+}
+function soundWake(granted){
+ window.ICMX_LG_AUDIO?.unlock();window.ICMX_MESA?.despierta();
+ if(AC&&AC.state!=='running')AC.resume().catch(()=>{});
+ if(granted)revealUnlock();
 }
 function initSound(){
  showSoundState();window.ICMX_LG_AUDIO?.prepare();
- document.addEventListener('pointerdown',e=>{
-  if(e.target.closest&&e.target.closest('[data-sound-toggle]'))return;
-  if(!soundMuted)window.ICMX_LG_AUDIO?.unlock();beginMusic();
- },{passive:true,capture:true});
- document.addEventListener('keydown',e=>{if(!e.repeat&&e.key!=='Tab'){if(!soundMuted)window.ICMX_LG_AUDIO?.unlock();beginMusic()}});
+ for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,soundGesture,{passive:true,capture:true});
+ document.addEventListener('keydown',e=>{if(!e.repeat&&e.key!=='Tab'){if(!soundMuted)soundWake(true);beginMusic()}});
  document.addEventListener('click',e=>{
   const btn=e.target.closest&&e.target.closest('[data-sound-toggle]');
   if(btn){e.preventDefault();setSoundMuted(!soundMuted)}
@@ -3654,7 +3675,7 @@ function go(id){
   $('profileAccountPanel').hidden=true;
   $('profileWelcome').hidden=false;
  }
- if(id==='pack')syncIn();if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}$('album').querySelector('.p1-scroll').scrollTop=0}if(id==='pack'){resetPack();if(ngPack)ngRefresh(true);}else if(id==='torneo')startTorneo();else refresh();musicForScreen();if(id==='scores'||id==='album'||id==='pack')communityRanking?.refresh();if(id==='scores')playerRanking?.refresh()}
+ if(id==='pack')syncIn();if(id!==cur)ga('page_view',{page_title:id,page_location:location.origin+location.pathname+'#'+id});if(fd)closeFicha();if(id==='album'){syncIn();if(markLogros())save()}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));cur=id;if(id==='album'){const frame=$('album').closest('.crt');if(frame){frame.scrollTop=0;frame.scrollLeft=0}$('album').querySelector('.p1-scroll').scrollTop=0}if(id==='pack'){revealPreload();resetPack();if(ngPack)ngRefresh(true);}else if(id==='torneo')startTorneo();else refresh();musicForScreen();if(id==='scores'||id==='album'||id==='pack')communityRanking?.refresh();if(id==='scores')playerRanking?.refresh()}
 /* los datos de la comunidad llegan en vivo: solo repintar pantallas pasivas, nunca reiniciar el sobre ni el torneo ni un arrastre */
 function refresh(){try{renderTitle()}catch(e){}if(cur==='tier'&&document.querySelector('.chip.ghost'))return;if(cur==='home')setTimeout(warmAlbumSoon,600);({home:renderHome,album:requestAlbumRefresh,tier:renderTier,scores:renderScores,profile:renderProfile}[cur]||(()=>{}))()}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){beep(880);go(g.dataset.go)}const b=e.target.closest('[data-home]');if(b){beep(440);if(uxPackInProgress())uxConfirmPackExit();else go('home')}});
@@ -6002,7 +6023,7 @@ let confirmed=false;
 const refreshStoreGate=()=>fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_status',{method:'POST',headers:{apikey:'sb_publishable_PPGKmfFIRCeGddg91hX1QA__4TOC3HP','Content-Type':'application/json'},body:'{}',credentials:'omit'}).then(r=>{if(!r.ok)throw Error('Estado de tienda HTTP '+r.status);return r.json()}).then(open=>{const changed=(open===true)!==tiendaOpen;if(confirmed&&!changed)return;confirmed=true;try{localStorage.setItem('icmx-tienda-abierta',open===true?'1':'0')}catch(_){}if(changed){const previous=MODES()[mi]?.id;tiendaOpen=open===true;mi=Math.max(0,MODES().findIndex(m=>m.id===previous));if(cur==='home')renderHome()}if(tiendaOpen)prepare();if(tiendaOpen)document.dispatchEvent(new Event('icmx:tienda-abierta'));else tiendaBonus=null}).catch(()=>{});refreshStoreGate();window.addEventListener('focus',refreshStoreGate);setInterval(refreshStoreGate,60000);
 })();
 </script>
-<script src="content/pack-table.js?v=202612293d6b96d2"></script>
+<script src="content/pack-table.js?v=202612307e54f71e"></script>
 <script src="content/bonus-card.js?v=20261226siempre" defer></script>
 <script src="content/shop-popup.js?v=20261226ranking" defer></script>
 <script src="content/event-complete.js?v=20261228evento" defer></script>
