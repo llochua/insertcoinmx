@@ -46,7 +46,7 @@ async function key(){return crypto.subtle.importKey('raw',encoder.encode('ICMX-L
 async function sign(o:any){const data=b64(encoder.encode(JSON.stringify(o)));return data+'.'+b64(new Uint8Array(await crypto.subtle.sign('HMAC',await key(),encoder.encode(data))))}
 async function verify(s:any){if(typeof s!=='string'||s.length>16000)throw Error('Cotización inválida.');const [d,h,...rest]=s.split('.');if(!d||!h||rest.length||!await crypto.subtle.verify('HMAC',await key(),from64(h),encoder.encode(d)))throw Error('Cotización inválida.');const x=JSON.parse(new TextDecoder().decode(from64(d)));if(x.expires<Date.now())throw Error('La cotización venció. Vuelve a cotizar.');return x}
 // Entrega a convenir en San Luis Potosí capital, Villa de Pozos y Soledad: la tienda no cobra envío. Debe coincidir con shop_live.is_local_delivery.
-const isLocal=(cp:string)=>/^(?:78[0-3]\d{2}|7842[0134]|7843\d)$/.test(cp);
+async function verifiedPostal(d:any){const p=await json(base+'/rest/v1/rpc/icmx_live_shop_postal_match',{method:'POST',headers:spHeaders,body:JSON.stringify({p_cp:d.postalCode,p_city:d.city,p_state:d.state})});if(!p.ok)throw Error('No pudimos validar el domicilio. Intenta nuevamente.');if(p.d?.valid!==true)throw Error('El código postal, municipio y estado no coinciden. Corrige tu domicilio.');return p.d.local===true}
 const localRate={rateId:'local',carrier:'Entrega local',service:'A convenir',cost:0,days:''};
 const money=(s:any)=>typeof s==='string'&&/^\d+(?:\.\d{1,2})?$/.test(s)?Math.round(Number(s)*100):null;
 function cleanRates(x:any){return (Array.isArray(x.rates)?x.rates:[]).filter((r:any)=>r.success===true&&r.currency_code==='MXN'&&uuid.test(r.id||'')&&money(r.total)!==null&&(money(r.total)??0)>0&&!r.office_delivery_only&&!r.requires_origin_verification).map((r:any)=>({rateId:r.id,carrier:txt(r.provider_display_name||r.provider_name),service:txt(r.provider_service_name),cost:money(r.total),days:txt(String(r.days??''),30)})).sort((a:any,b:any)=>a.cost-b.cost).slice(0,8)}
@@ -135,16 +135,17 @@ Deno.serve(async(req:Request)=>{
   const h=await json(base+'/rest/v1/rpc/icmx_live_shop_hold_start',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_items:cart(b).items})});
   if(h.ok&&h.d)return response(h.d);
   const why=String(h.d?.message||'');
-  return response({message:['La tienda aún no está abierta.','Máximo 5 playeras por pedido.','Puedes apartar hasta 5 playeras sin pagar. Paga o cancela tu pedido pendiente.','Inventario cambió: revisa tu carrito','Demasiados intentos por hoy. Escríbenos por WhatsApp y te ayudamos.'].includes(why)?why:'No pudimos apartar tus playeras. Intenta nuevamente.'},409);
+  return response({message:['La tienda aún no está abierta.','Máximo 5 playeras por pedido.','Puedes apartar hasta 5 playeras sin pagar. Paga o cancela tu pedido pendiente.','Inventario cambió: revisa tu carrito','Demasiados intentos por hoy. Escríbenos por WhatsApp y te ayudamos.','Este apartado venció. Puedes volver mañana o escríbenos por WhatsApp y te ayudamos.'].includes(why)?why:'No pudimos apartar tus playeras. Intenta nuevamente.'},409);
  }
  if(!preview&&b.action==='hold_release'){
   const h=await json(base+'/rest/v1/rpc/icmx_live_shop_hold_release',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});
   return h.ok?response(h.d):response({message:'No pudimos soltar tus playeras. Se liberan solas en unos minutos.'},503);
  }
  const c=preview?{count:1,subtotal:29900,items:[]}:cart(b),d=preview?{postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro'}:delivery(b.delivery);
+ const local=!preview?await verifiedPostal(d):false;
  if(!preview&&gate.d!==true&&c.count!==1)return response({message:'La validación privada permite una sola playera.'},400);
  if(b.action==='quote'||preview){
- if(!preview&&isLocal(d.postalCode))return response({local:true,rates:[localRate],ticket:await sign({uid:u.d.id,source,expires:Date.now()+15*60*1000,cart:c,destination:destination(d),quoteId:'local',rates:[localRate]})});
+ if(!preview&&local)return response({local:true,rates:[localRate],ticket:await sign({uid:u.d.id,source,expires:Date.now()+15*60*1000,cart:c,destination:destination(d),quoteId:'local',rates:[localRate]})});
  // Retoma la misma cotización si Skydropx seguía trabajando: no crea otra ni gasta otro intento.
  let resumeId='';
  if(!preview&&b.resume!==undefined){const w=await verify(b.resume);if(w.kind!=='resume'||w.uid!==u.d.id||w.source!==source||JSON.stringify(w.cart)!==JSON.stringify(c)||JSON.stringify(w.destination)!==JSON.stringify(destination(d)))return response({message:'La compra cambió. Vuelve a cotizar.'},409);resumeId=w.quoteId}
@@ -179,7 +180,7 @@ Deno.serve(async(req:Request)=>{
  if(b.freeId!==undefined&&b.freeId!==null){if(b.bonusId!==undefined&&b.bonusId!==null)return response({message:'Usa una sola carta por pedido.'},400);free=source==='album'&&!guest?await albumFree(auth):null;if(!free||free.id!==b.freeId)return response({message:'Tu carta Playera gratis ya no está vigente. Revisa tu total.'},409)}
  if(b.bonusId!==undefined&&b.bonusId!==null){bonus=source==='album'&&(!guest||playerGuest)?await albumBonus(auth):null;if(!bonus||bonus.id!==b.bonusId)return response({message:'Tu carta de descuento ya no está vigente. Revisa tu total.'},409)}
  const order=await json(base+'/rest/v1/rpc/'+(free?'icmx_live_shop_buyer_place_free':bonus?'icmx_live_shop_buyer_place_bonus_v25':source==='album'?'icmx_live_shop_buyer_place':'icmx_live_shop_place_shipping'),{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,...(source==='album'?{request_id:b.requestId,p_method:b.method,p_items:c.items,expected_subtotal:c.subtotal}:{p_id:b.requestId,p_method:b.method,p_items:c.items,p_subtotal:c.subtotal}),p_shipping_cost:r.cost,p_shipping:{quoteId:q.quoteId,rateId:r.rateId,carrier:r.carrier,service:r.service,days:r.days},p_delivery:d,...(bonus?{p_bonus_id:bonus.id,p_pct:bonus.pct,p_expires_at_ms:bonus.expiresAt}:free?{p_bonus_id:free.id,p_expires_at_ms:free.expiresAt}:{})})});
- if(!order.ok){const reason=String(order.d?.message||'');const messages=['Ya existe una compra de validación. Consulta ese pedido.','La tienda aún no está abierta.','Tienes pedidos pendientes. Consulta su estado antes de crear otro.','Máximo 5 playeras por pedido.','Puedes apartar hasta 5 playeras sin pagar. Paga o cancela tu pedido pendiente.','El precio cambió: revisa tu carrito','Inventario cambió: revisa tu carrito','La validación privada permite una sola playera.','Tu carta ya está en uso en otro pedido.','Tu carta de descuento ya no está vigente.','Tienes una carta reservada en otro pedido.','La Playera gratis es una por persona.'];return response({message:messages.includes(reason)?reason:'No se pudo reservar el pedido. Revisa el inventario y vuelve a intentar.'},409)}
+ if(!order.ok){const reason=String(order.d?.message||'');const messages=['Ya existe una compra de validación. Consulta ese pedido.','La tienda aún no está abierta.','Tienes pedidos pendientes. Consulta su estado antes de crear otro.','Máximo 5 playeras por pedido.','Puedes apartar hasta 5 playeras sin pagar. Paga o cancela tu pedido pendiente.','El precio cambió: revisa tu carrito','Inventario cambió: revisa tu carrito','La validación privada permite una sola playera.','Tu carta ya está en uso en otro pedido.','Tu carta de descuento ya no está vigente.','Tienes una carta reservada en otro pedido.','La Playera gratis es una por persona.','Este apartado venció. Puedes volver mañana o escríbenos por WhatsApp y te ayudamos.'];return response({message:messages.includes(reason)?reason:'No se pudo reservar el pedido. Revisa el inventario y vuelve a intentar.'},409)}
  const o=order.d;delete o.delivery;delete o.manualReference;
  if(b.method!=='card'){
  const result=await json(base+'/rest/v1/rpc/icmx_live_shop_manual_status',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_id:b.requestId})});
@@ -188,5 +189,5 @@ Deno.serve(async(req:Request)=>{
  }return response(o);
  }
  return response({message:'Acción inválida.'},400);
- }catch(e){return response({message:e instanceof Error&&/^(Código postal inválido|Completa |Carrito inválido|Máximo 5 playeras|Cotización inválida|La cotización venció|Credenciales Skydropx|Skydropx no autorizó)/.test(e.message)?e.message:'No fue posible completar la solicitud de envío.'},400)}
+ }catch(e){return response({message:e instanceof Error&&/^(Código postal inválido|El código postal, municipio y estado no coinciden|No pudimos validar el domicilio|Completa |Carrito inválido|Máximo 5 playeras|Cotización inválida|La cotización venció|Credenciales Skydropx|Skydropx no autorizó)/.test(e.message)?e.message:'No fue posible completar la solicitud de envío.'},400)}
 });
