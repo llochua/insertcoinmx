@@ -3,9 +3,11 @@ on:
   pull_request:
     paths:
       - 'content/shop-analytics.js'
+      - 'content/shop-meta.js'
       - 'tienda/index.html'
       - 'tienda/condiciones.html'
       - 'tests/shop-analytics*.cjs'
+      - 'tests/shop-meta*.cjs'
       - '.github/workflows/qa-shop-analytics.yml'
   push:
     branches:
@@ -13,8 +15,10 @@ on:
       - 'lab/analytics-tienda-*'
     paths:
       - 'content/shop-analytics.js'
+      - 'content/shop-meta.js'
       - 'tienda/index.html'
       - 'tests/shop-analytics*.cjs'
+      - 'tests/shop-meta*.cjs'
       - '.github/workflows/qa-shop-analytics.yml'
 permissions:
   contents: read
@@ -28,7 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/shop-analytics.cjs
+      - run: node --test tests/shop-analytics.cjs tests/shop-meta.cjs
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/shop-analytics-browser.cjs
+      - run: node tests/shop-meta-browser.cjs
