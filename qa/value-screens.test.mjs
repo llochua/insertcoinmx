@@ -109,18 +109,19 @@ test('POP remains secondary and GOTY remains only a reaction',()=>{
  assert.doesNotMatch(html,/class="pop-meter"|class="pop-sources"/);
 });
 
-test('Invitación real: una elección por sobre regular y sólo Base original sin voto',()=>{
+test('Invitación real: una elección por sobre regular en Común, Holo o Dorada sin voto; Arte Especial no',()=>{
  const a=html.indexOf('function choosePackRating('),b=html.indexOf('// Pausa de lectura',a);
  assert.ok(a>=0&&b>a);
  const choose=new Function('DB','storyFor','editorialDesignId',html.slice(a,b)+';return choosePackRating')({a:{},b:{},bonus:{bx:true},navidadgamer:{}},()=>false,c=>c.ng?(c.original==='navidadgamer'?'navidadgamer':null):c.d);
  const base={v:'b',d:'a',_new:false},cards=[{v:'e',d:'a'},base,{v:'r',d:'b'},{v:'f',d:'b'},{v:'l',d:'b'},{v:'b',d:'bonus'},{v:'b',d:'b',ng:true}];
  assert.equal(choose(cards,{},()=>.30),-1);
- assert.equal(choose(cards,{},()=>.299),1);
- assert.equal(choose(cards,{a:0},()=>0),-1);
+ assert.equal(choose(cards,{},()=>.299),0);
+ assert.equal(choose(cards,{a:0},()=>0),2);
+ assert.equal(choose([{v:'f',d:'a'},{v:'l',d:'a'}],{},()=>0),-1);
  const seasonal={v:'b',d:'ngnavidadgamer',ng:true,original:'navidadgamer'};
  assert.equal(choose([seasonal],{},()=>0),0);
  assert.equal(choose([seasonal],{navidadgamer:0},()=>0),-1);
- assert.equal(choose([{...seasonal,v:'e'}],{},()=>0),-1);
+ assert.equal(choose([{...seasonal,v:'e'}],{},()=>0),0);
  assert.equal(choose([{...seasonal,d:'nggameover',original:'gameover'}],{},()=>0),-1);
  assert.match(html,/packRatingIndex=choosePackRating\(hand,S.rate\)/);
  assert.doesNotMatch(html,/labForceRating|data-lab-action="rating"/);
@@ -138,6 +139,6 @@ test('Navidad Gamer usa los textos originales y el mismo formato de revelación'
  assert.equal(api.storyFor({...card,original:'gameover',v:'e'}),'');
  assert.equal(api.editorialDesignId(card),'navidadgamer');
  assert.match(html,/disc on dx editorial-reveal-v2 v-/);
- assert.match(html,/if\(v==='b'\)mountPackRating\(D,c\)/);
+ assert.match(html,/!\['b','e','r'\]\.includes\(c\.v\)\)return/);
  assert.match(html,/c\.ng\?'\+'\+NG_POINTS\[v\]\+' PTS'/);
 });
