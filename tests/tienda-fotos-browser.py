@@ -45,6 +45,8 @@ with sync_playwright() as p:
   for i in FOTOS:
    g.evaluate("id=>openDetail(id)",i)
    if g.locator('.nota-accesorios').count():con.append(i)
+   expect(g.locator('.detail-body .color')).to_have_text(re.compile('^Color: .+'))
+   assert g.evaluate("COLOR[detail.id].includes('jaspe')===JASPE.has(detail.id)"),i
    g.evaluate("$('detailDialog').close()")
   assert sorted(con)==['aku','controls','docecasas','humangamer','hyrule','neo','portatiles','snes','thankyou','triforce','zodiac'],con
   g.evaluate("openDetail('controls')");assert g.evaluate("fotoVista")==0;expect(g.locator('.tela')).to_be_attached()
