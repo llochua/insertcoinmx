@@ -13,6 +13,86 @@ create table if not exists shop_live.checkout_holds(
 alter table shop_live.checkout_holds enable row level security;
 revoke all on shop_live.checkout_holds from public,anon,authenticated,service_role;
 
+-- Una pieza (diseño + talla) que vence sin pago queda bloqueada para esa identidad hasta medianoche de México.
+create table if not exists shop_live.expired_hold_items(
+ album_user_id uuid not null,
+ product_id text not null,
+ size text not null,
+ expiry_day date not null,
+ primary key(album_user_id,product_id,size,expiry_day)
+);
+alter table shop_live.expired_hold_items enable row level security;
+revoke all on shop_live.expired_hold_items from public,anon,authenticated,service_role;
+
+create or replace function shop_live.remember_expired_items(p_user uuid,p_items jsonb,p_until timestamptz) returns void language sql set search_path='' as $$
+ insert into shop_live.expired_hold_items(album_user_id,product_id,size,expiry_day)
+ select p_user,x->>'id',x->>'size',(p_until at time zone 'America/Mexico_City')::date
+ from pg_catalog.jsonb_array_elements(p_items) x
+ where p_user is not null
+ on conflict do nothing
+$$;
+create or replace function shop_live.check_expired_items(p_user uuid,p_items jsonb) returns void language plpgsql set search_path='' as $$
+begin
+ if exists(select 1 from shop_live.expired_hold_items e
+ join pg_catalog.jsonb_array_elements(p_items) x on e.product_id=x->>'id' and e.size=x->>'size'
+ where e.album_user_id=p_user and e.expiry_day=(now() at time zone 'America/Mexico_City')::date) then
+  raise exception 'Este apartado venció. Puedes volver mañana o escríbenos por WhatsApp y te ayudamos.';
+ end if;
+end$$;
+create or replace function shop_live.expired_items_order_guard() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ if tg_op='INSERT' then
+  if new.status='pending' then perform shop_live.check_expired_items(new.album_user_id,new.items);end if;
+ elsif old.status='pending' and new.status='expired' then
+  perform shop_live.remember_expired_items(new.album_user_id,new.items,new.expires_at);
+ end if;
+ return new;
+end$$;
+revoke all on function shop_live.remember_expired_items(uuid,jsonb,timestamptz),shop_live.check_expired_items(uuid,jsonb),shop_live.expired_items_order_guard() from public,anon,authenticated,service_role;
+drop trigger if exists expired_items_order_guard on shop_live.orders;
+create trigger expired_items_order_guard before insert or update of status on shop_live.orders
+ for each row execute function shop_live.expired_items_order_guard();
+
+-- Catálogo privado y validación de domicilio. Cargar el catálogo oficial antes de producción.
+create table if not exists shop_live.postal_locations(
+ postal_code text not null check(postal_code ~ '^[0-9]{5}$'),
+ municipality text not null,
+ state text not null,
+ primary key(postal_code,municipality,state)
+);
+alter table shop_live.postal_locations enable row level security;
+revoke all on shop_live.postal_locations from public,anon,authenticated,service_role;
+create or replace function shop_live.postal_normalize(p_text text) returns text language sql immutable set search_path='' as $fn$
+ select pg_catalog.btrim(pg_catalog.regexp_replace(pg_catalog.translate(pg_catalog.lower(coalesce(p_text,'')),'áéíóúüñ','aeiouun'),'[^a-z0-9]+',' ','g'))
+$fn$;
+create or replace function shop_live.postal_state(p_text text) returns text language sql immutable set search_path='' as $fn$
+ select case shop_live.postal_normalize(p_text)
+ when 'cdmx' then 'ciudad de mexico' when 'distrito federal' then 'ciudad de mexico'
+ when 'estado de mexico' then 'mexico' when 'edomex' then 'mexico'
+ when 'coahuila' then 'coahuila de zaragoza' when 'michoacan' then 'michoacan de ocampo'
+ when 'veracruz' then 'veracruz de ignacio de la llave'
+ when 'slp' then 'san luis potosi' else shop_live.postal_normalize(p_text) end
+$fn$;
+create or replace function shop_live.postal_municipality(p_text text,p_state text) returns text language sql immutable set search_path='' as $fn$
+ select case when shop_live.postal_state(p_state)='san luis potosi' then
+ case shop_live.postal_normalize(p_text) when 'soledad' then 'soledad de graciano sanchez' when 'pozos' then 'villa de pozos' when 'slp' then 'san luis potosi' else shop_live.postal_normalize(p_text) end
+ else shop_live.postal_normalize(p_text) end
+$fn$;
+create or replace function shop_live.postal_match(p_cp text,p_city text,p_state text) returns jsonb language sql stable set search_path='' as $fn$
+ select pg_catalog.jsonb_build_object('valid',true,'local',p.state='san luis potosi' and p.municipality in ('san luis potosi','villa de pozos','soledad de graciano sanchez') and p.postal_code ~ '^(78[0-3][0-9]{2}|7842[0134]|7843[0-9])$')
+ from shop_live.postal_locations p
+ where p.postal_code=p_cp and p.state=shop_live.postal_state(p_state) and p.municipality=shop_live.postal_municipality(p_city,p_state)
+$fn$;
+create or replace function public.icmx_live_shop_postal_match(p_cp text,p_city text,p_state text) returns jsonb language sql stable security definer set search_path='' as $fn$
+ select shop_live.postal_match(p_cp,p_city,p_state)
+$fn$;
+revoke all on function public.icmx_live_shop_postal_match(text,text,text) from public,anon,authenticated;
+grant execute on function public.icmx_live_shop_postal_match(text,text,text) to service_role;
+revoke all on function shop_live.postal_normalize(text),shop_live.postal_state(text),shop_live.postal_municipality(text,text),shop_live.postal_match(text,text,text) from public,anon,authenticated,service_role;
+create or replace function shop_live.is_local_delivery(p_shipping jsonb,p_delivery jsonb) returns boolean language sql stable set search_path='' as $fn$
+ select coalesce(p_shipping->>'rateId'='local' and (shop_live.postal_match(p_delivery->>'postalCode',p_delivery->>'city',p_delivery->>'state')->>'local')::boolean,false)
+$fn$;
+
 create or replace function shop_live.manual_grace() returns interval language sql immutable set search_path='' as $$select interval '0'$$;
 
 -- Suelta lo apartado por una persona y devuelve su hora límite si seguía vigente. Quien llama ya tiene el candado de inventario.
@@ -21,6 +101,7 @@ declare h shop_live.checkout_holds;
 begin
  select * into h from shop_live.checkout_holds where album_user_id=p_user and items is not null for update;
  if not found then return null;end if;
+ if h.expires_at<=now() then perform shop_live.remember_expired_items(p_user,h.items,h.expires_at);end if;
  update shop_live.inventory i set reserved=i.reserved-(x->>'qty')::integer from pg_catalog.jsonb_array_elements(h.items) x where i.product_id=x->>'id' and i.size=x->>'size';
  update shop_live.checkout_holds set items=null where album_user_id=p_user;
  return case when h.expires_at>now() then h.expires_at end;
@@ -33,6 +114,7 @@ begin
  for u in select album_user_id from shop_live.checkout_holds where items is not null and expires_at<=now() loop
   perform shop_live.release_hold(u);
  end loop;
+ delete from shop_live.expired_hold_items where expiry_day<(now() at time zone 'America/Mexico_City')::date-1;
  delete from shop_live.checkout_holds where items is null and window_start<now()-interval '1 day';
  for r in select * from shop_live.orders o where o.status='pending' and not shop_live.order_alive(o) loop
   for x in select value from pg_catalog.jsonb_array_elements(r.items) loop
@@ -57,6 +139,7 @@ begin
  from (select value->>'id' id,value->>'size' size,sum((value->>'qty')::int)::int qty from pg_catalog.jsonb_array_elements(p_items) group by 1,2) q;
  if asked>5 then raise exception 'Máximo 5 playeras por pedido.';end if;
  perform shop_live.lock_inventory();perform shop_live.expire_orders();
+ perform shop_live.check_expired_items(p_user,normalized);
  select coalesce(sum((i->>'qty')::integer),0) into held from shop_live.orders o cross join lateral pg_catalog.jsonb_array_elements(o.items) i where o.album_user_id=p_user and o.status='pending';
  if held+asked>5 then raise exception 'Puedes apartar hasta 5 playeras sin pagar. Paga o cancela tu pedido pendiente.';end if;
  until_at:=shop_live.release_hold(p_user);
