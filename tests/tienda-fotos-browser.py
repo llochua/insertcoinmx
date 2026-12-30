@@ -26,7 +26,7 @@ with sync_playwright() as p:
   # Ningún diseño se queda con el estampado suelto.
   expect(g.locator('.product')).to_have_count(len(FOTOS));expect(g.locator('.ref-label')).to_have_count(0)
   if shots:g.wait_for_timeout(500);g.screenshot(path=f'{shots}/fotos-{w}-lista.png')
-  for i,n,nota in(('controls',3,[0,0,1]),('snes',2,[1,0]),('bort',1,[0]),('docecasas',2,[0,1]),('neo',2,[0,1])):
+  for i,n,nota in(('controls',3,[1,1,1]),('snes',2,[1,1]),('bort',1,[0]),('docecasas',2,[1,1]),('neo',2,[1,1])):
    g.evaluate("id=>openDetail(id)",i);m=g.locator('[data-foto]');expect(m).to_have_count(n if n>1 else 0)
    for k in range(n):
     if n>1:m.nth(k).click();expect(m.nth(k)).to_have_attribute('aria-pressed','true')
@@ -37,6 +37,13 @@ with sync_playwright() as p:
     src=g.locator('.galeria .photo img').get_attribute('src');g.locator('[data-size=M]').click();assert g.locator('.galeria .photo img').get_attribute('src')==src
    assert g.evaluate("()=>{const d=$('detailBody');return d.scrollWidth<=d.clientWidth}"),(w,i)
    g.evaluate("$('detailDialog').close()")
+  # La nota se ve desde que abre la ficha, en todas las que tienen alguna foto con accesorios.
+  con=[]
+  for i in FOTOS:
+   g.evaluate("id=>openDetail(id)",i)
+   if g.locator('.nota-accesorios').count():con.append(i)
+   g.evaluate("$('detailDialog').close()")
+  assert sorted(con)==['aku','controls','docecasas','humangamer','hyrule','neo','portatiles','snes','thankyou','triforce','zodiac'],con
   g.evaluate("openDetail('controls')");assert g.evaluate("fotoVista")==0;expect(g.locator('.tela')).to_be_attached()
   assert not errs,errs;c.close()
  b.close();print('PASS fotos reales: archivos, orden, miniaturas, accesorios; 320, 390, 820 y 1280.')
