@@ -5609,6 +5609,12 @@ function closeEntryAccount(signed=false){
  if(signed){go('home');$('home').focus({preventScroll:true})}
  else requireEntryIdentity();
 }
+/* Desde la tienda («Crear cuenta»): abre el registro sin pasar por la portada. */
+document.addEventListener('DOMContentLoaded',()=>{
+ if(new URLSearchParams(location.search).get('cuenta')!=='crear'||ON_PREVIEW)return;
+ history.replaceState(null,'',location.pathname);if(!needsEntryAccess())return;
+ $('title').classList.remove('on');renderHome();onStarted=true;openEntryAccount('signup');
+});
 $('entryAccountBack').onclick=()=>{
  if($('profileAuthSend').disabled||$('profileSignedSave').disabled&&globalThis.icmxAvatarAuthUser?.id)return;
  closeEntryAccount(!!globalThis.icmxAvatarAuthUser?.id);
