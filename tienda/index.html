@@ -860,6 +860,13 @@ function leaveGuestView(){
  try{activeCardOrder=JSON.parse(sessionStorage.getItem(pendingKey())||'null')}catch{activeCardOrder=null}
  loadBonus();
 }
+// Igual que el servidor (shop_live_hold_limit.sql): máximo 5 playeras por pedido. Para más, WhatsApp.
+const MAX_ORDER=5,overLimit=()=>cartItems().reduce((t,x)=>t+x.n,0)>MAX_ORDER;
+function limitError(){
+ cartError('Máximo '+MAX_ORDER+' playeras por pedido. Quita algunas o escríbenos si quieres más.');
+ const text='Hola, quiero más de '+MAX_ORDER+' playeras: '+cartItems().map(x=>x.n+' '+x.p.name+' talla '+x.size).join(', ')+'.';
+ $('cartBody').querySelector('.cart-error').insertAdjacentHTML('beforeend','<span class="quote-help-links"><a href="'+safe(waLink(text))+'" target="_blank" rel="noopener noreferrer">WhatsApp</a></span>');
+}
 function renderCart(){
  leaveGuestView();unmountCard();const items=cartItems();
  const content=items.length?items.map(({p,size,n,key})=>'<div class="cart-row">'+photo(p,true)+'<div><h3>'+safe(p.name)+'</h3><div class="meta">Talla '+size+' · '+money(finalPrice(p))+' por pieza</div>'+wasPrice(n*p.price,n*finalPrice(p))+'<strong>'+money(n*finalPrice(p))+'</strong><div class="cart-actions"><div class="counter"><button data-cart-act="minus" data-key="'+key+'" aria-label="Disminuir '+safe(p.name)+'" '+(n<=1?'disabled':'')+'>−</button><span>'+n+'</span><button data-cart-act="plus" data-key="'+key+'" aria-label="Aumentar '+safe(p.name)+'" '+(n>=p.stock[size]?'disabled':'')+'>+</button></div><button class="remove" data-cart-act="remove" data-key="'+key+'">Quitar</button></div></div></div>').join(''):emptyCart();
@@ -1149,7 +1156,7 @@ if(btn.id==='manualRelease'){releaseManual(btn);return}
 if(btn.dataset.resumeOrder){resumeOrder(btn.dataset.resumeOrder);return}
 if(btn.id==='myOrdersNext'||btn.id==='myOrdersPrev'){renderMyOrders(Math.max(0,historyOffset+(btn.id==='myOrdersNext'?20:-20)));return}
 if(['myOrdersNav','myOrdersTop','myOrdersCart','myOrdersRefresh'].includes(btn.id)){if(!$('cartDialog').open)$('cartDialog').showModal();renderMyOrders();return}
-if(btn.id==='continueCheckout'){if(checkoutBusy||placing)return;if(cartItems().length)window.ShopAnalytics?.beginCheckout(analyticsCart());cartInventoryNotice='';renderCheckout();}
+if(btn.id==='continueCheckout'){if(checkoutBusy||placing)return;if(overLimit()){limitError();return}if(cartItems().length)window.ShopAnalytics?.beginCheckout(analyticsCart());cartInventoryNotice='';renderCheckout();}
 if(btn.id==='cartBack'&&!placing&&!checkoutBusy&&!loginBusy&&!cardBusy&&!quoteBusy&&!recoveryHandle?.busy()){
  if(cartStep==='recovery')renderCheckoutLogin();else if(cartStep==='shipping')renderDelivery();else if(cartStep==='method'&&shippingEnabled)renderRates();else if(['login','method','delivery','orders'].includes(cartStep)){resumeHistory=false;renderCart()}
 }

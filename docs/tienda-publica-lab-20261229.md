@@ -34,3 +34,4 @@ El test navegador simula Auth, Skydropx y transferencia y bloquea cualquier llam
 - /tienda/?playera=ID abre esa ficha.
 - Prueba: node tests/shop-guest-orders-browser.cjs. No cambia las dos funciones de servidor propuestas.
 - Pendiente: protección contra apartados masivos con identidades nuevas.
+- Incluye el límite de 5 playeras (`lab/limite-apartados-pantalla-20261229` y `lab/limite-apartados-servidor-20261229`). Orden: funciones, pantalla y al final el SQL de `qa/staged-shop-public-checkout/sql/`.
