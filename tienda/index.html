@@ -891,7 +891,7 @@ function abrirPlayera(id){pendingDetail=null;if(!byId[id]){if(!catalogLoaded)pen
 function openDetail(id){detail=byId[id];if(!detail)return;guiaAbierta=false;selected=SIZE.includes(filter)&&detail.stock[filter]?filter:null;qty=1;renderDetail();$('detailDialog').showModal();window.ShopAnalytics?.viewItem([analyticsLine(detail,selected)])}
 // Medidas tomadas por Jos con la prenda extendida, en cm: [ancho, largo]. No cambiar sin volver a medir.
 const MEDIDAS={normal:{S:[50,66],M:[52,74],L:[56,76],XL:[61,77]},jaspe:{S:[47,69],M:[52,72],L:[55,77],XL:[60,80]}};
-const JASPE=new Set(['aku','arcade','controls','nerv','poketaco','portatiles','thankyou']);
+const JASPE=new Set(['aku','arcade','controls','nerv','poketaco','portatiles','snes']);
 let guiaAbierta=false;
 const telaHtml=p=>'<div class="tela"><b>Edición limitada</b><p>'+(JASPE.has(p.id)?'Playera jaspeada de algodón con poliéster, impresa en serigrafía.':'Playera 100% algodón, impresa en serigrafía.')+'</p></div>';
 function guiaHtml(p){const m=MEDIDAS[JASPE.has(p.id)?'jaspe':'normal'];
