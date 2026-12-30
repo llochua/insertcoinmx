@@ -56,3 +56,8 @@ No impide publicar a mano: es una señal para GPT y Jos, no un permiso.
 - Abrir sobres: se simula el registro del sobre; la entrega de la carta sí usa la lógica real.
 - Los límites por dirección IP y el CAPTCHA de Supabase Auth: dependen de la configuración del proyecto.
 - El comportamiento real de Mercado Pago, Skydropx y Resend.
+
+## Validación de domicilios (candidata)
+La tabla privada `shop_live.postal_locations` debe llenarse con el catálogo nacional vigente de Correos de México antes de desplegar la candidata. La suite solo usa cinco tuplas de prueba. No se almacena ni publica el catálogo nacional en este repositorio. El script `qa/staged-shop-public-checkout/preparar-codigos-postales.py` convierte el ZIP/TXT obtenido directamente de Correos de México a CSV normalizado, para importación privada posterior. No conecta a Supabase ni escribe en producción. Una tabla vacía bloquea cotizaciones, por diseño.
+
+La restricción de reapartado usa la identidad autenticada y diseño+talla durante el día calendario de México. No identifica por sí sola a visitantes que cambien de sesión; LIM-05 y LIM-09 siguen siendo pruebas obligatorias.
