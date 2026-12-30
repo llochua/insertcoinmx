@@ -64,7 +64,7 @@ with sync_playwright() as p:
   assert g.evaluate("()=>{const x=$('cartBody');return x.scrollWidth<=x.clientWidth}");assert not g.errs,g.errs;c.close()
   # Se acaba el tiempo en entrega.
   c=nueva(b,w,h);entra();g.clock.fast_forward(781000);expect(bar()).to_contain_text('Queda poco tiempo');st['hold']=[];g.clock.fast_forward(121000)
-  expect(g.locator('.cart-error')).to_contain_text('regresa mañana',timeout=8000);expect(g.locator('.cart-error a')).to_have_attribute('href',__import__('re').compile('wa.me/524444233271'));expect(g.locator('.cart-error')).not_to_contain_text('otra vez');expect(g.locator('.cart-row')).to_have_count(1);expect(bar()).to_be_hidden();foto(f'{w}-4');assert not g.errs,g.errs;c.close()
+  expect(g.locator('.cart-error')).to_contain_text('puedes apartarlas otra vez',timeout=8000);expect(g.locator('.cart-row')).to_have_count(1);expect(bar()).to_be_hidden();foto(f'{w}-4');assert not g.errs,g.errs;c.close()
   # Se acaba con tarjeta: se cancela el pedido y vuelve el carrito. A medio pago se espera el resultado.
   c=nueva(b,w,h,left=6e5);entra();pago('card');g.locator('#placeTestOrder').click();expect(g.locator('#cardPaymentBrick_container')).to_contain_text('Formulario',timeout=8000);expect(bar()).to_be_visible();assert g.evaluate('cardUntil-Date.now()')<=600000
   g.evaluate('cardBusy=true');g.clock.fast_forward(601000);assert 'cancel_card' not in st['calls'];g.evaluate('cardBusy=false');g.clock.fast_forward(1000);expect(g.locator('.cart-error')).to_contain_text('Se acabó el tiempo',timeout=8000);assert 'cancel_card' in st['calls'];expect(g.locator('.cart-row')).to_have_count(1);assert not g.errs,g.errs;c.close()
