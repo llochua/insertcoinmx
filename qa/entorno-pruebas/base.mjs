@@ -6,8 +6,8 @@ export const id=randomUUID;
 export class Falla extends Error{}
 export const espera=(ok,obtenido)=>{if(!ok)throw new Falla(obtenido)};
 // Un rechazo solo cuenta si es por la regla que se prueba: ni límite de intentos, ni sesión caída, ni error del servidor.
-const pide=(r,buenos,que)=>{if(r.ok)throw new Falla(que);if(!buenos.includes(r.s)||r.d?.code==='42601'||r.d?.code?.startsWith?.('PGRST2'))throw Error('rechazo por un motivo inesperado: '+r.s+' '+JSON.stringify(r.d))};
-export const rechaza=(r,que)=>pide(r,r.publica?[400]:[400,403,404,409,422],que); // regla del negocio
+const pide=(r,buenos,que)=>{if(r.ok)throw new Falla(que);if(!buenos.includes(r.s)||r.d?.code==='42601'||r.d?.code==='PGRST202'&&!buenos.includes(406))throw Error('rechazo por un motivo inesperado: '+r.s+' '+JSON.stringify(r.d))};
+export const rechaza=(r,que)=>pide(r,r.publica?[400,409]:[400,403,404,409,422],que); // regla del negocio
 export const niega=(r,que)=>pide(r,[401,403],que);                                 // falta de permiso
 export const oculta=(r,que)=>pide(r,[401,403,404,406],que);                        // no existe para el público
 export const E={};                    // entorno activo

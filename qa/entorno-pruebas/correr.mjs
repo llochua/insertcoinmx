@@ -28,7 +28,7 @@ for(const v of ['produccion','candidata']){
   try{await B.limpiarTodo();r.obtenido=await p.correr({v});r.resultado='PASA'}
   catch(x){r.obtenido=x.message;if(x instanceof B.Falla){r.resultado='FALLA';r.gravedad=typeof p.gravedad==='function'?p.gravedad(v):p.gravedad}else{r.resultado='ERROR';r.gravedad='Sin evaluar';r.pila=x.stack}}
   try{const mal=await B.auditar();if(mal.length){r.resultado='FALLA';r.gravedad='Crítica';r.obtenido+=' | Existencias descuadradas: '+mal.join('; ')}}catch(x){r.resultado='ERROR';r.obtenido+=' | auditoría: '+x.message}
-  r.ms=Date.now()-t0;R.push(r);console.log(`${r.resultado.padEnd(5)} ${v.padEnd(10)} ${p.clave} ${p.titulo}${r.resultado==='ERROR'||(r.resultado==='FALLA'&&!process.env.CI)?'\n      '+r.obtenido:''}`);
+  r.ms=Date.now()-t0;R.push(r);console.log(`${r.resultado.padEnd(5)} ${v.padEnd(10)} ${p.clave} ${p.titulo}${r.resultado==='ERROR'||(r.resultado==='FALLA'&&!process.env.CI)?'\n      '+r.obtenido:r.resultado==='PASA'?'\n      → '+r.obtenido:''}`);
  }
 }
 await B.apagar();
