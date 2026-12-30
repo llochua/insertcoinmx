@@ -250,6 +250,10 @@ body:has(dialog[open]){overflow:hidden}
 #cartDialog .field input::placeholder{color:#9690aa;opacity:1;font-size:14px}
 #cartDialog .field input:hover{border-color:#77718f}
 #cartDialog .field input:focus{border-color:var(--yellow);box-shadow:0 0 0 2px #ffd40024;background:#100e36;outline:none}
+#cartDialog .field select{border:1px solid var(--form-border);background:var(--form-bg);border-radius:10px;padding:12px 13px;color:var(--text);min-height:52px;width:100%;min-width:0;font:600 16px/1.25 Avenir,system-ui,sans-serif;outline:none}
+#cartDialog .field select:focus{border-color:var(--yellow);box-shadow:0 0 0 2px #ffd40024}
+#cartDialog .field input[readonly]{background:transparent;border-style:dashed;cursor:default}
+#postalHint a{color:inherit;text-decoration:underline}
 #cartDialog .delivery-form{display:grid;gap:25px}
 #cartDialog .field-group{border:0;padding:0;margin:0;min-width:0}
 #cartDialog .field-group legend{padding:0;margin:0 0 14px;font-size:17px;font-weight:700;color:var(--text);letter-spacing:-.2px}
@@ -737,6 +741,7 @@ globalThis.ShopConfig=Object.freeze({mode:'remote',shippingEnabled:true,albumEna
   myOrders:async(offset=0)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'orders',offset},a.token,'POST',a.source)},
   quoteShipping:async(x)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{...x,action:'quote'},a.token,'POST',a.source)},
   hold:async(items,expectedSubtotal)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'hold',items,expectedSubtotal},a.token,'POST',a.source)},
+  postal:async postalCode=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'postal',postalCode},a.token,'POST',a.source)},
   holdRelease:async()=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'hold_release'},a.token,'POST',a.source)},
   placeShipping:async(x)=>{const a=await checkoutAuth();const r=await api('/functions/v1/shop-live-shipping',{...x,action:'place'},a.token,'POST',a.source);channel?.postMessage('change');emit();return r},
   salesStatus:async()=>{if(!albumOrigin&&!privatePreview)return rpc('status');const a=await checkoutAuth();return (await api('/functions/v1/shop-live-shipping',{action:'access'},a.token,'POST',a.source)).allowed===true}, buyerEmail:()=>guestView?'':albumSession()?.user?.email||'',
@@ -981,6 +986,28 @@ function streetOnly(street,number){
  const generic=/^(?:calle|c\.?|avenida|av\.?|ave\.?|calzada|calz\.?|boulevard|bulevar|blvd\.?|privada|priv\.?|cerrada|cda\.?|andador|and\.?|circuito|eje|carretera|carr\.?|km\.?|kil[oó]metro|retorno|prolongaci[oó]n|prol\.?|diagonal|pasaje|paseo|callej[oó]n|norte|sur|oriente|poniente|ote\.?|pte\.?|nte\.?)$/i;
  return !rest||rest.split(/\s+/).every(w=>generic.test(w))?s:streetOnly(rest,n);
 }
+// El código postal llena estado y municipio. Si la consulta falla, se escriben a mano y el servidor los valida igual.
+const postalCache=new Map();let postalWait=null,postalSeq=0,postalMode='empty';
+function showPlaces(f,mode,places=[]){
+ postalMode=mode;const many=mode==='ok'&&places.length>1,manual=mode==='manual',state=f.elements.state;let city=f.elements.city;
+ if((city.tagName==='SELECT')!==many){const el=document.createElement(many?'select':'input');el.name='city';el.required=true;el.autocomplete='address-level2';if(!many)el.maxLength=100;city.replaceWith(el);city=el}
+ if(many){city.innerHTML='<option value="">Elige el tuyo</option>'+places.map(x=>'<option value="'+safe(x.city)+'">'+safe(x.city)+'</option>').join('');const pick=places.find(x=>x.city===deliveryData.city);city.value=pick?pick.city:'';state.value=(pick||places[0]).state}
+ else if(mode==='ok'){city.value=places[0].city;state.value=places[0].state}
+ else if(manual||mode==='loading'){city.value=deliveryData.city||'';state.value=deliveryData.state||''}
+ else{city.value='';state.value=''}
+ state.readOnly=!manual;if(!many)city.readOnly=!manual;
+ for(const el of [state,city])if(el.tagName==='INPUT')el.placeholder=mode==='loading'?'Buscando…':manual?'':'Se llena solo';
+ if(mode!=='loading'){deliveryData.city=city.value;deliveryData.state=state.value}
+ const hint=$('postalHint');hint.hidden=mode==='ok'&&!many;
+ hint.innerHTML=mode==='none'?'No encontramos ese código postal. Revísalo o <a href="'+safe(waLink('Hola, la tienda no reconoce mi código postal.'))+'" target="_blank" rel="noopener noreferrer">escríbenos por WhatsApp</a>.':many?'Este código postal abarca varios municipios. Elige el tuyo.':manual?'No pudimos llenarlos solos. Escribe tu estado y tu municipio o alcaldía.':'Con tu código postal llenamos tu estado y municipio.';
+}
+async function fillPostal(){
+ const f=$('deliveryForm');if(!f)return;const cp=f.elements.postalCode.value.trim(),seq=++postalSeq;postalWait=null;
+ if(!/^\d{5}$/.test(cp)){showPlaces(f,'empty');return}
+ let places=postalCache.get(cp);
+ if(!places){showPlaces(f,'loading');const work=postalWait=ShopStore.postal(cp).then(r=>Array.isArray(r?.places)?r.places:null,()=>null);places=await work;if(places?.length)postalCache.set(cp,places);if(seq!==postalSeq||!f.isConnected)return;postalWait=null}
+ showPlaces(f,!places?'manual':places.length?'ok':'none',places||[]);
+}
 function renderDelivery(){
  if(!cartItems().length){renderCart();return}
  unmountCard();if(!deliveryData.email&&ShopStore.buyerEmail())deliveryData.email=ShopStore.buyerEmail();
@@ -991,10 +1018,11 @@ function renderDelivery(){
  deliveryField('phone','Teléfono','Ej. 444 123 4567','type="tel" autocomplete="tel" required minlength="10" maxlength="30"','contact-wide')+
  '<p class="caption full" style="margin:-6px 0 0">Tu pedido y el número de rastreo te llegan por correo.</p>'+
  '</div></fieldset><fieldset class="field-group"><legend>Domicilio de entrega</legend><div class="field-grid">'+
- deliveryField('postalCode','Código postal','Ej. 78000','inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" required maxlength="5"')+
- deliveryField('state','Estado','Ej. San Luis Potosí','autocomplete="address-level1" required maxlength="100"')+
- deliveryField('city','Municipio o ciudad','Ej. San Luis Potosí','autocomplete="address-level2" required maxlength="100"')+
- deliveryField('colony','Colonia','Ej. Centro','autocomplete="address-level3" required maxlength="100"')+
+ deliveryField('postalCode','Código postal','Ej. 78000','inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" required maxlength="5" aria-describedby="postalHint"','full')+
+ '<p class="caption full" id="postalHint" role="status" style="margin:-6px 0 0"></p>'+
+ deliveryField('state','Estado','','autocomplete="address-level1" required maxlength="100"')+
+ deliveryField('city','Municipio o alcaldía','','autocomplete="address-level2" required maxlength="100"')+
+ deliveryField('colony','Colonia','Ej. Centro','autocomplete="address-level3" required maxlength="100"','full')+
  deliveryField('street','Calle (sin número)','Ej. Avenida Carranza','autocomplete="address-line1" required maxlength="45"','full')+
  deliveryField('number','Núm. exterior','Ej. 123','required maxlength="30"','half')+
  deliveryField('interior','Núm. interior','Ej. 2B','maxlength="30"','half',true)+
@@ -1003,14 +1031,19 @@ function renderDelivery(){
  '<p class="caption full">Calle y números: máximo 45 caracteres en total (incluidos espacios e interior).</p></div></fieldset><p id="deliveryStatus" class="form-message" role="status"></p></form><p class="caption" style="margin:18px 0 0">Enviamos solo dentro de México. Usamos estos datos para tu entrega. <a href="condiciones.html#privacidad" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a></p></div>';
  cartScreen('delivery','Datos de entrega',body,'<button type="submit" form="deliveryForm" class="btn wide" id="quoteShipping">Cotizar envío</button>',true);
  function updateStreetNameChoice(){const f=$('deliveryForm'),box=f.elements.streetNumberIsName,street=f.elements.street.value.trim(),num=f.elements.number.value.trim();const eligible=!!num&&street.toLowerCase().endsWith(num.toLowerCase())&&streetOnly(street,num)!==street;$('streetNameNumber').hidden=!eligible;if(!eligible){box.checked=false;deliveryData.streetNumberIsName=''}}
- updateStreetNameChoice();
- $('deliveryForm').addEventListener('input',e=>{if(!quoteBusy&&e.target.name){deliveryData[e.target.name]=e.target.type==='checkbox'?(e.target.checked?e.target.value:''):e.target.value;updateStreetNameChoice()}});
+ updateStreetNameChoice();fillPostal();
+ $('deliveryForm').addEventListener('input',e=>{if(!quoteBusy&&e.target.name){if(e.target.name==='postalCode'&&e.target.value.trim()!==deliveryData.postalCode){deliveryData.postalCode=e.target.value.trim();deliveryData.city=deliveryData.state='';fillPostal()}
+  if(e.target.name==='city'&&e.target.tagName==='SELECT'){const x=postalCache.get(deliveryData.postalCode)?.find(x=>x.city===e.target.value);if(x)deliveryData.state=$('deliveryForm').elements.state.value=x.state}
+  deliveryData[e.target.name]=e.target.type==='checkbox'?(e.target.checked?e.target.value:''):e.target.value;updateStreetNameChoice()}});
  $('deliveryForm').addEventListener('submit',async e=>{
-  e.preventDefault();if(quoteBusy)return;const f=e.currentTarget,b=$('quoteShipping');deliveryData=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));if(deliveryData.streetNumberIsName!=='1')deliveryData.street=streetOnly(deliveryData.street||'',deliveryData.number||'');clearQuote();const problem=deliveryValidation(deliveryData);if(problem){$('deliveryStatus').textContent=problem;return}const signature=signatureForQuote();
-  window.ShopAnalytics?.quote('request',analyticsCart());quoteBusy=true;f.querySelectorAll('input').forEach(el=>el.disabled=true);b.disabled=true;b.textContent='Cotizando…';const line=$('cartBody').querySelector('.help-line');if(line)line.hidden=false;$('deliveryStatus').textContent='Consultando paqueterías…';
+  e.preventDefault();if(quoteBusy)return;const f=e.currentTarget,b=$('quoteShipping');
+  if(postalWait){$('deliveryStatus').textContent='Revisando tu código postal…';postalWait.then(()=>setTimeout(()=>{if(f.isConnected){$('deliveryStatus').textContent='';f.requestSubmit()}}));return}
+  if(postalMode==='none'){$('deliveryStatus').textContent='Revisa tu código postal.';f.elements.postalCode.focus();return}
+  deliveryData=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,String(v).trim()]));if(deliveryData.streetNumberIsName!=='1')deliveryData.street=streetOnly(deliveryData.street||'',deliveryData.number||'');clearQuote();const problem=deliveryValidation(deliveryData);if(problem){$('deliveryStatus').textContent=problem;return}const signature=signatureForQuote();
+  window.ShopAnalytics?.quote('request',analyticsCart());quoteBusy=true;f.querySelectorAll('input,select').forEach(el=>el.disabled=true);b.disabled=true;b.textContent='Cotizando…';const line=$('cartBody').querySelector('.help-line');if(line)line.hidden=false;$('deliveryStatus').textContent='Consultando paqueterías…';
   try{const still=()=>cartStep==='delivery'&&signature===signatureForQuote(),q=await quoteWithPatience(quoteInput(),still);if(!still())return;if(q?.pending===true)throw Error('Las paqueterías no respondieron a tiempo.');if(!Array.isArray(q?.rates)||!q.rates.length||!q.ticket)throw Error('No se encontraron tarifas.');shippingRates=q.rates;if(q.rates.length===1&&isLocalRate(q.rates[0]))chosenRate=q.rates[0];shippingTicket=q.ticket;quoteSignature=signature;window.ShopAnalytics?.quote('success',analyticsCart(),shippingRates);renderRates()}
   catch(err){if(cartStep==='delivery'){if(signature===signatureForQuote())window.ShopAnalytics?.quote('failure',analyticsCart());quoteFailed(err.message||'No se pudo cotizar el envío.',err.code!=='AUTH_REQUIRED')}}
-  finally{quoteBusy=false;if($('deliveryForm'))$('deliveryForm').querySelectorAll('input').forEach(el=>el.disabled=false);if($('quoteShipping')){$('quoteShipping').disabled=false;$('quoteShipping').textContent='Cotizar envío'}}
+  finally{quoteBusy=false;if($('deliveryForm'))$('deliveryForm').querySelectorAll('input,select').forEach(el=>el.disabled=false);if($('quoteShipping')){$('quoteShipping').disabled=false;$('quoteShipping').textContent='Cotizar envío'}}
  });
 }
 // Si no se pudo cotizar, el comprador puede cerrar su compra por WhatsApp o correo. El mensaje lleva las playeras, nunca el domicilio.

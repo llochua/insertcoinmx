@@ -31,20 +31,20 @@ def main():
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         text = raw.decode("latin1")
-    rows = set()
+    rows = {}
     for line in text.splitlines():
         p = line.split("|")
         if len(p) < 6 or not re.fullmatch(r"[0-9]{5}", p[0]):
             continue
         city, state = norm(p[3]), norm(p[4])
         if city and state:
-            rows.add((p[0], city, state))
+            rows[(p[0], city, state)] = (p[3].strip(), p[4].strip())
     if len(rows) < 20000 or len({x[2] for x in rows}) != 32:
         raise ValueError("El catálogo no parece nacional o está incompleto")
     with args.salida.open("x", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
-        w.writerow(("postal_code", "municipality", "state"))
-        w.writerows(sorted(rows))
+        w.writerow(("postal_code", "municipality", "state", "municipality_name", "state_name"))
+        w.writerows(k + rows[k] for k in sorted(rows))
     print(f"{len(rows)} tuplas; archivo local generado. No publicar el catálogo.")
 
 if __name__ == "__main__":

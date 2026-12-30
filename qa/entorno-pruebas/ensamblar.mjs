@@ -35,4 +35,4 @@ export function identidad(){
  const h=(dir,quitar=()=>false)=>sha(fs.readdirSync(dir,{recursive:true}).map(String).filter(f=>!quitar(f)&&fs.statSync(path.join(dir,f)).isFile()).sort().map(f=>f+':'+sha(fs.readFileSync(path.join(dir,f)))).join('\n'));
  return {candidata:h(ORIGEN.candidata),pruebas:h(AQUI,f=>/^(node_modules|\.armado|\.reporte|\.temp|entorno\.json|package-lock\.json)/.test(f))};
 }
-export const sqlCandidata=()=>['shop_live_order_link.sql','shop_live_hold_limit.sql','shop_live_checkout_hold.sql'].map(f=>[f,fs.readFileSync(path.join(ORIGEN.candidata,'sql',f),'utf8')]);
+export const sqlCandidata=()=>['shop_live_postal_catalog.sql','shop_live_order_link.sql','shop_live_hold_limit.sql','shop_live_checkout_hold.sql'].map(f=>[f,fs.readFileSync(path.join(ORIGEN.candidata,'sql',f),'utf8')]);

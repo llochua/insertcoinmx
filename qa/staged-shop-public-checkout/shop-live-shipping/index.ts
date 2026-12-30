@@ -137,6 +137,12 @@ Deno.serve(async(req:Request)=>{
   const why=String(h.d?.message||'');
   return response({message:['La tienda aún no está abierta.','Máximo 5 playeras por pedido.','Puedes apartar hasta 5 playeras sin pagar. Paga o cancela tu pedido pendiente.','Inventario cambió: revisa tu carrito','Demasiados intentos por hoy. Escríbenos por WhatsApp y te ayudamos.','Este apartado venció. Puedes volver mañana o escríbenos por WhatsApp y te ayudamos.'].includes(why)?why:'No pudimos apartar tus playeras. Intenta nuevamente.'},409);
  }
+ // Con el código postal se llenan municipio y estado; al cotizar se vuelve a validar.
+ if(!preview&&b.action==='postal'){
+  if(typeof b.postalCode!=='string'||!/^\d{5}$/.test(b.postalCode))return response({message:'Código postal inválido.'},400);
+  const p=await json(base+'/rest/v1/rpc/icmx_live_shop_postal_lookup',{method:'POST',headers:spHeaders,body:JSON.stringify({p_cp:b.postalCode})});
+  return p.ok&&Array.isArray(p.d)?response({places:p.d}):response({message:'No pudimos consultar el código postal.'},503);
+ }
  if(!preview&&b.action==='hold_release'){
   const h=await json(base+'/rest/v1/rpc/icmx_live_shop_hold_release',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});
   return h.ok?response(h.d):response({message:'No pudimos soltar tus playeras. Se liberan solas en unos minutos.'},503);
