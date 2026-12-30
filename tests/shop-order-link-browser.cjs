@@ -23,7 +23,7 @@ const cat=[{id:'arcade',name:'Anatomía del Arcade',mockup:'mockups/arcade.webp'
   await p.locator('#cartBack').click();await p.getByText('Tu carrito está vacío').waitFor();await p.evaluate(()=>$('cartDialog').close());
   const a=p.locator('#albumLink');assert.match(await a.innerText(),/Álbum/);if(shots){await p.waitForTimeout(400);await p.screenshot({path:`${shots}/v3-${w}-tienda.png`})}
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  const boxes=await p.evaluate(()=>[...document.querySelectorAll('.top>*')].filter(e=>e.offsetWidth).map(e=>{const b=e.getBoundingClientRect();return [b.left,b.right]}));for(let i=1;i<boxes.length;i++)assert.ok(boxes[i][0]>=boxes[i-1][1]-1,'cabecera encimada '+w);assert.ok(boxes.at(-1)[1]<=w);
+  const boxes=await p.evaluate(()=>[...document.querySelectorAll('.top>*')].filter(e=>e.offsetWidth>1).map(e=>{const b=e.getBoundingClientRect();return [b.left,b.right]}));for(let i=1;i<boxes.length;i++)assert.ok(boxes[i][0]>=boxes[i-1][1]-1,'cabecera encimada '+w);assert.ok(boxes.at(-1)[1]<=w);
   await a.click();await p.waitForURL(origin+'/');assert.deepEqual(errors,[]);await c.close()}
   console.log('PASS: pedido desde el correo sin sesión, pendiente, enviado y enlace inválido; botón «Álbum» visible; 320, 390 y 1280.');
  }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

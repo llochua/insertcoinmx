@@ -429,6 +429,20 @@ dialog::backdrop{background:#0a0932!important;backdrop-filter:none!important}dia
 #myOrdersNav{height:44px;padding:0 14px;border-radius:22px;border:1px solid #ffffff3d;background:#ffffff12;color:#fff;font:600 14px Avenir,system-ui,sans-serif;white-space:nowrap;flex:none}
 @media(max-width:359px){.top{gap:7px;padding-inline:12px}#myOrdersNav{padding:0 10px;font-size:13px}.vt{font-size:19px}}
 html.solo{background:#08072b!important}
+/* Con espacio de sobra, las ventanas miden lo que ocupa su contenido y la tienda se sigue viendo detrás. */
+@media(min-width:721px){
+dialog::backdrop{background:#050412b8!important}
+#cartDialog.is-checkout:not([data-step="card"]){height:fit-content}
+}
+/* Computadora, tienda abierta directo: mismo marco y medidas que la Tienda dentro del álbum (.crt en index.html). */
+@media(min-width:1000px){
+html.solo{--fw:min(1160px,calc(100vw - 64px));--fh:min(1020px,calc(100dvh - 56px));--iw:calc(var(--fw) - 20px);--ih:calc(var(--fh) - 20px);background:radial-gradient(ellipse at 50% 45%,#14112d 0%,#07060b 65%,#050409 100%)!important}
+html.solo body{position:fixed;top:50%;left:50%;width:var(--fw);height:var(--fh);transform:translate(-50%,-50%);box-sizing:border-box;border:10px solid #000;border-radius:26px;overflow:hidden;background:radial-gradient(90% 70% at 50% 15%,#0b0a34 0,#07062a 100%)!important;box-shadow:0 0 0 4px #2b2536,0 0 46px rgba(80,90,255,.3)}
+html.solo dialog::backdrop{inset:0;margin:auto;width:var(--iw);height:var(--ih);border-radius:16px}
+html.solo #detailDialog{max-height:calc(var(--ih) - 24px)}
+html.solo #cartDialog:not(.is-checkout){height:var(--ih);max-height:var(--ih);margin:calc((100dvh - var(--ih))/2) calc((100vw - var(--iw))/2) 0 auto;border-radius:15px 16px 16px 15px}
+html.solo #cartDialog.is-checkout{max-height:calc(var(--ih) - 48px)}
+}
 .shop-legal{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;padding:22px 4px 8px;border-top:1px solid var(--line);margin-top:18px;font-size:13px;color:var(--muted)}
 .shop-legal a,.legal-note a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 #cartDialog .legal-note{font-size:12px;line-height:1.5;color:var(--muted);margin:8px 0}
