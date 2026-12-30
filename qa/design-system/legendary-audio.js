@@ -13,7 +13,7 @@ function prepare(){
   pending[kind]=fetch(src).then(r=>{if(!r.ok)throw Error('audio '+r.status);return r.arrayBuffer()}).then(b=>context.decodeAudioData(b)).then(b=>{buffers[kind]=b;return b}).catch(()=>null);
  }
 }
-function unlock(){prepare();if(context?.state==='suspended')context.resume().catch(()=>{})}
+function unlock(){prepare();if(context&&context.state!=='running')context.resume().catch(()=>{})}
 function stop(){
  generation++;active=null;
  if(source){try{source.stop()}catch(_){}source.disconnect();source=null}
