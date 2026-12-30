@@ -869,14 +869,12 @@ const wasPrice=(was,now)=>now<was?'<span class="sr">Precio normal </span><s>'+mo
 const priceHtml=(p,note=false)=>{const now=finalPrice(p),cut=now<p.price,pct=cardPct();return '<div class="price'+(cut?' has-offer':'')+'">'+(cut?'<span class="old-price">'+wasPrice(p.price,now)+'<span class="sale-label">−'+Math.round((1-now/p.price)*100)+'%</span></span>':'')+'<span class="now-price">'+money(now)+' <span class="currency">MXN</span></span>'+(note&&pct?'<span class="price-note">Con tu carta de '+pct+'%. Envío aparte.</span>':'')+'</div>'};
 const subtotal=()=>cartItems().reduce((t,x)=>t+x.n*salePrice(x.p),0);
 function updateCart(){if(catalogLoaded&&!Object.keys(cart).length&&!placing&&ownHold()){setHold(null);ShopStore.holdRelease().then(()=>refreshCatalog()).catch(()=>{})}try{localStorage.setItem(CART_KEY,JSON.stringify(cart))}catch{}const count=cartItems().reduce((t,x)=>t+x.n,0);$('cartCount').textContent=count;$('mobileCartBar').hidden=count===0;$('mobileCartItems').textContent=count+' '+(count===1?'playera':'playeras');$('mobileCartTotal').textContent=money(subtotal()-(cardPct()?bonusCut():0))+' MXN';document.body.classList.toggle('has-cart',count>0);renderProducts();}
-// Fotos reales en tienda/fotos/<id>-<n>.webp: cuántas hay por diseño.
+// Fotos reales en tienda/fotos/<id>-<n>.webp: cuántas hay por diseño. La 1 es la portada; el mockup va de segunda imagen.
 const FOTOS={aku:2,arcade:1,bort:1,bustfiction:1,controls:2,docecasas:2,futbolito:2,gameover:1,gatosamurai:1,god:1,humangamer:1,hyrule:1,invader:1,king:1,mrkarate:1,neo:1,nerv:1,poketaco:1,polystation:1,portatiles:2,samus:2,shenzalcoatl:1,snes:1,thankyou:1,theworldwarrior:1,triforce:1,zero:2,zodiac:1};
-// Sin mockup, o con un mockup que no coincide con la prenda: la foto real va primero.
-const FOTO_PRIMERO=new Set(['aku','bort','docecasas','futbolito','mrkarate','portatiles','snes','thankyou','triforce','zero']);
 // Fotos donde salen controles, cartuchos o figuras que no vienen con la playera.
 const CON_ACCESORIOS=new Set(['aku-2','controls-2','docecasas-2','humangamer-1','hyrule-1','neo-1','portatiles-2','snes-1','thankyou-1','triforce-1','zodiac-1']);
 function imagenes(p){const f=Array.from({length:FOTOS[p.id]||0},(_,i)=>{const k=p.id+'-'+(i+1);return {src:'fotos/'+k+'.webp',alt:'Foto de la playera '+p.name,foto:true,extra:CON_ACCESORIOS.has(k)}}),m=p.mockup?[{src:p.mockup,alt:'Mockup de '+p.name,mock:true}]:[];
- const l=FOTO_PRIMERO.has(p.id)?[...f,...m]:[...m,...f];return l.length?l:[{src:'../../d/'+p.id+'.webp',alt:'Estampado de '+p.name}]}
+ const l=[...f.slice(0,1),...m,...f.slice(1)];return l.length?l:[{src:'../../d/'+p.id+'.webp',alt:'Estampado de '+p.name}]}
 function photo(p,small=false,first=true,im=imagenes(p)[0]){const arte=!im.mock&&!im.foto;return '<div class="photo'+(arte?'':' is-mockup')+'"><img src="'+safe(asset(im.src))+'" alt="'+safe(im.alt)+'" '+(small||!first?'loading="lazy"':'')+' decoding="async">'+(arte&&!small?'<span class="ref-label">Arte de referencia</span>':'')+'</div>'}
 let fotoVista=0;
 const notaAccesorios='<p class="nota-accesorios">*Accesorios se venden por separado</p>';

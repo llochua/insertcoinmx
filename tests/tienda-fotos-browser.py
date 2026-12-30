@@ -25,6 +25,9 @@ with sync_playwright() as p:
   g.goto(O+'/tienda/index.html',wait_until='domcontentloaded');g.wait_for_function("catalogLoaded")
   # Ningún diseño se queda con el estampado suelto.
   expect(g.locator('.product')).to_have_count(len(FOTOS));expect(g.locator('.ref-label')).to_have_count(0)
+  # Todas las portadas son la foto real; el mockup queda de segunda imagen.
+  assert sorted(g.evaluate("[...document.querySelectorAll('.product .photo img')].map(x=>x.getAttribute('src'))"))==sorted(f'fotos/{i}-1.webp' for i in FOTOS)
+  assert g.evaluate("imagenes(byId.controls).map(x=>x.src)")==['fotos/controls-1.webp','mockups/controls.webp','fotos/controls-2.webp']
   if shots:g.wait_for_timeout(500);g.screenshot(path=f'{shots}/fotos-{w}-lista.png')
   for i,n,nota in(('controls',3,[1,1,1]),('snes',2,[1,1]),('bort',1,[0]),('docecasas',2,[1,1]),('neo',2,[1,1])):
    g.evaluate("id=>openDetail(id)",i);m=g.locator('[data-foto]');expect(m).to_have_count(n if n>1 else 0)
