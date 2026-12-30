@@ -21,7 +21,7 @@ function create({album=null,origin=true,preview=false,guest=null,failRefresh=fal
  y=create({guest:{...x.session,expires_at:1},failRefresh:true});await assert.rejects(y.t.ensureCheckoutSession(true));assert.equal(y.stats().created,0,'lost session never replaced');
  const registered={user:{id:'registered',email:'test@example.test'},access_token:'registered-token',expires_at:Date.now()/1000+3600};y=create({album:registered,guest:x.session});assert.equal((await y.t.checkoutAuth()).token,'registered-token');assert.equal(y.stats().created,0);
  y=create({origin:false});assert.equal(await y.t.ensureCheckoutSession(true),false);y=create({preview:true});assert.equal(await y.t.ensureCheckoutSession(true),false);
- assert.match(shop,/ensureCheckoutSession\(true\)\)\{renderCheckoutLogin/);
+ assert.match(shop,/ensureCheckoutSession\(asGuest\)\)\{renderCheckoutChoice/);
  assert.match(shop,/const who=await ShopStore.ensureAlbumSession\(\)/);
  assert.match(index,/id="titleShopLink"/);assert.match(index,/id!=='home'&&!ON_PREVIEW&&needsEntryAccess\(\)/);
  console.log('PASS: public guest session, one-time creation, expiry/refresh, lost-session protection, separate album session, no auto BONUS, origin guards and unchanged album identify gate.');

@@ -55,7 +55,7 @@ const sdk=`export function createClient(url,key,{auth}){return {auth:{signInAnon
   await page.locator('[data-size="M"]').click();
   await page.locator('#addCartMobile').click();
   await page.locator('#cartOpen').click();
-  await page.locator('#continueCheckout').click();
+  await page.locator('#continueCheckout').click();await page.locator('#buyAsGuest').click();
   await page.locator('#deliveryForm').waitFor();
   assert.equal(await page.evaluate(()=>window.labGuestCreates),1);
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),albumKey),null,'album session untouched');

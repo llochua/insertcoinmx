@@ -21,7 +21,7 @@ button,input,select{font:inherit}button,a,input{touch-action:manipulation}button
 .nav{display:flex;align-items:center;gap:12px}.return{display:flex;gap:8px;align-items:center;color:var(--muted);padding:12px 9px}.return:hover{color:white}
 .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .btn{background:var(--yellow);color:#171224;border-radius:8px;padding:11px 17px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:9px}
-.solo-album{display:none}.solo #albumLink{width:auto;border-radius:999px;padding:0 16px 0 12px;display:inline-flex;align-items:center;gap:6px}.solo .solo-album{display:inline;font:700 14px/1 Avenir,system-ui,sans-serif;color:#fff}.solo #albumLink svg{flex:none}@media(max-width:359px){.solo .vt{display:none}}.history-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.btn.outline{background:transparent;border:1px solid var(--line);color:var(--text)}
+.inline-link{background:none;border:0;padding:4px 0;color:#fff;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}#cartDialog .buyer-choice{display:grid;gap:24px}#cartDialog .buyer-choice p{margin:9px 0 0;text-align:center;font-size:14px;line-height:1.45;color:var(--muted)}#cartDialog .buyer-choice .new{text-align:center}#cartDialog .buyer-choice .new p{margin-top:2px}.solo-album{display:none}.solo #albumLink{width:auto;border-radius:999px;padding:0 16px 0 12px;display:inline-flex;align-items:center;gap:6px}.solo .solo-album{display:inline;font:700 14px/1 Avenir,system-ui,sans-serif;color:#fff}.solo #albumLink svg{flex:none}@media(max-width:359px){.solo .vt{display:none}}.history-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.btn.outline{background:transparent;border:1px solid var(--line);color:var(--text)}
 .btn.wide{width:100%}.btn:not(:disabled):hover{filter:brightness(1.06)}.cart-badge{background:#171224;color:var(--yellow);border-radius:5px;min-width:23px;text-align:center;padding:2px 5px;font-size:12px}
 main{padding-bottom:64px}
 .intro{padding:39px 0 26px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px}.intro h2{font-size:clamp(34px,5vw,54px);letter-spacing:-1.7px;line-height:1.05;margin:0 0 9px;font-weight:700}.intro p{margin:0;color:var(--muted);font-size:15px}.lab-note{color:var(--muted);font-size:12px;line-height:1.45;max-width:310px;text-align:right}
@@ -546,6 +546,18 @@ globalThis.ShopConfig=Object.freeze({mode:'remote',shippingEnabled:true,albumEna
   }catch{return false}finally{albumRefresh=null}})();
   return albumRefresh;
  }
+ async function albumClient(){const sdk=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm');return sdk.createClient(cfg.albumUrl,cfg.albumKey,{auth:{storageKey:albumStorage,persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}})}
+ async function albumCaptcha(){return cfg.guestCaptchaSiteKey?{captchaToken:await (await import('../content/guest-captcha.mjs?v=20261121')).requestCaptcha(cfg.guestCaptchaSiteKey)}:{}}
+ async function signInAlbum(email,password){
+  if(!albumOrigin||privatePreview)throw error('Abre la tienda desde insertcoinmx.com.');
+  let result;try{result=await (await albumClient()).auth.signInWithPassword({email,password,options:await albumCaptcha()})}catch{throw error('No se pudo conectar. Intenta de nuevo.')}
+  const e=result.error;if(e)throw error(e.code==='email_not_confirmed'?'Primero confirma tu correo con el enlace que te mandamos.':e.status===429?'Demasiados intentos. Espera unos minutos.':e.status===400?'Correo o contraseña incorrectos.':'No se pudo iniciar sesión. Intenta de nuevo.');
+  if(!albumSession())throw error('Tu cuenta aún no está lista. Termina tu registro en el álbum.');
+ }
+ async function recoverAlbum(email){
+  let result;try{result=await (await albumClient()).auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/qa/registro/',...await albumCaptcha()})}catch{throw error('No se pudo conectar. Intenta de nuevo.')}
+  if(result.error)throw error(result.error.status===429?'Demasiados intentos. Espera unos minutos.':'No se pudo enviar el correo. Intenta de nuevo.');
+ }
  // La identidad de compra no es un jugador del álbum. Se conserva en este navegador.
  const shopGuestStorage='icmx.shop.guest.auth.v1';
  function shopGuestSession(allowExpired=false){
@@ -690,7 +702,7 @@ globalThis.ShopConfig=Object.freeze({mode:'remote',shippingEnabled:true,albumEna
   getCatalog:()=>rpc('catalog'),
   getAdmin:()=>rpc('admin',{},true),
   // Enlace privado del correo: consulta un solo pedido, sin sesión.
-  linkedOrder:link=>api('/functions/v1/shop-live-shipping',{link},null,'POST','link'),
+  signInAlbum,recoverAlbum,linkedOrder:link=>api('/functions/v1/shop-live-shipping',{link},null,'POST','link'),
   myBonus:async()=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'bonus'},a.token,'POST',a.source)},
   myOrders:async(offset=0)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'orders',offset},a.token,'POST',a.source)},
   quoteShipping:async(x)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{...x,action:'quote'},a.token,'POST',a.source)},
@@ -872,7 +884,7 @@ function limitError(){
 function renderCart(){
  leaveGuestView();unmountCard();const items=cartItems();
  const content=items.length?items.map(({p,size,n,key})=>'<div class="cart-row">'+photo(p,true)+'<div><h3>'+safe(p.name)+'</h3><div class="meta">Talla '+size+' · '+money(finalPrice(p))+' por pieza</div>'+wasPrice(n*p.price,n*finalPrice(p))+'<strong>'+money(n*finalPrice(p))+'</strong><div class="cart-actions"><div class="counter"><button data-cart-act="minus" data-key="'+key+'" aria-label="Disminuir '+safe(p.name)+'" '+(n<=1?'disabled':'')+'>−</button><span>'+n+'</span><button data-cart-act="plus" data-key="'+key+'" aria-label="Aumentar '+safe(p.name)+'" '+(n>=p.stock[size]?'disabled':'')+'>+</button></div><button class="remove" data-cart-act="remove" data-key="'+key+'">Quitar</button></div></div></div>').join(''):emptyCart();
- cartScreen('cart','Tu carrito',content,(items.length?(cardPct()?amountSummary(subtotal(),'Sin descuento')+'<div class="subtotal is-cut"><span>Tu carta de '+cardPct()+'%</span><strong>−'+money(bonusCut())+' MXN</strong></div>':'')+amountSummary(subtotal()-(cardPct()?bonusCut():0))+'<button class="btn wide" id="continueCheckout">Continuar compra</button>'+(ShopStore.albumOrigin&&!ShopStore.hasAlbumSession()?'<p class="caption" style="text-align:center;margin:12px 0 0">¿Tienes una carta de descuento? <a id="albumLogin" style="color:var(--text);text-decoration:underline;text-underline-offset:3px" target="_top" href="https://insertcoinmx.com/">Entra con tu cuenta del álbum</a></p>':''):'<button class="btn wide" data-close="cartDialog">Ver playeras</button>')+'<button class="text-link wide" type="button" id="myOrdersCart">Mis pedidos</button>');
+ cartScreen('cart','Tu carrito',content,(items.length?(cardPct()?amountSummary(subtotal(),'Sin descuento')+'<div class="subtotal is-cut"><span>Tu carta de '+cardPct()+'%</span><strong>−'+money(bonusCut())+' MXN</strong></div>':'')+amountSummary(subtotal()-(cardPct()?bonusCut():0))+'<button class="btn wide" id="continueCheckout">Continuar compra</button>'+(ShopStore.isShopGuest?.()?'<p class="caption" style="text-align:center;margin:12px 0 0">Compras como invitado. <button type="button" class="inline-link" id="changeBuyer">Cambiar</button></p>':''):'<button class="btn wide" data-close="cartDialog">Ver playeras</button>')+'<button class="text-link wide" type="button" id="myOrdersCart">Mis pedidos</button>');
  if(cartInventoryNotice)cartError(cartInventoryNotice);
 }
 const shippingEnabled=ShopStore.mode==='remote'&&ShopConfig.shippingEnabled===true;
@@ -949,13 +961,14 @@ function renderRates(){
  const body='<div class="flow-panel"><div class="destination-card">'+iconSvg('<path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>')+'<div><strong>'+safe(deliveryData.city)+', '+safe(deliveryData.state)+'</strong><small>'+safe(deliveryData.colony)+' · CP '+safe(deliveryData.postalCode)+'</small></div></div><section class="checkout-section" aria-label="Opciones de envío"><div class="section-title">'+(isLocalRate(shippingRates[0])?'Entrega local':'Paqueterías disponibles')+'</div>'+shippingRates.map(r=>'<label class="payment shipping-option"><input type="radio" name="shipRate" value="'+safe(r.rateId)+'" '+(chosenRate?.rateId===r.rateId?'checked':'')+'><span class="pay-label">'+safe(r.carrier)+(isLocalRate(r)?'<small>La acordamos contigo</small></span><strong>A convenir</strong></label>':'<small>'+safe(r.service)+(r.days?' · '+safe(r.days)+(r.days===1?' día':' días'):'')+'</small></span><strong>'+money(r.cost)+'<small>MXN</small></strong></label>')).join('')+'</section><p class="caption">'+(isLocalRate(shippingRates[0])?localNote:'El costo de envío se sumará al total de tu pedido.')+'</p></div>';
  cartScreen('shipping','Elige tu envío',body,amountSummary(subtotal(),'Subtotal de playeras')+(chosenRate?shippingSummary(chosenRate)+amountSummary(subtotal()+chosenRate.cost,'Total'):'')+'<button class="btn wide" id="confirmShipping" '+(!chosenRate?'disabled':'')+'>Continuar al pago</button>',true);
 }
-async function renderCheckout(){
+async function renderCheckout(asGuest=false){
  if(checkoutBusy||placing)return;leaveGuestView();checkoutBusy=true;
  const button=$('continueCheckout');if(button)button.disabled=true;
  try{
  if(await refreshCatalog(true)){renderCart();return}
  if(!$('cartDialog').open)return;
- if(!await ShopStore.ensureCheckoutSession(true)){renderCheckoutLogin();return}
+ // Nadie entra como invitado sin decidirlo: la elección aparece hasta que quiere pagar.
+ if(!await ShopStore.ensureCheckoutSession(asGuest)){renderCheckoutChoice();return}
  if(!ShopConfig.mpPublicKey||!await ShopStore.salesStatus().catch(()=>false)){cartError('La tienda aún no está abierta.');return}
  if(manualId()){await checkManual();return}
  if(!cartItems().length){renderCart();return}
@@ -1049,6 +1062,23 @@ async function renderMyOrders(offset=0){
   cartScreen('orders','Mis pedidos',historyTabs()+'<p class="lead" role="alert">No pudimos consultar tus pedidos. Intenta nuevamente.</p>','<button type="button" class="btn wide" id="myOrdersRefresh">Reintentar</button>',true);
  }
 }
+const albumHome=()=>location.hostname==='llochua.github.io'?'/insertcoinmx/':'https://insertcoinmx.com/';
+function renderCheckoutChoice(){
+ resumeHistory=false;
+ if(ShopStore.privatePreview||!ShopStore.albumOrigin||resumePayment){renderCheckoutLogin();return}
+ cartScreen('choice','¿Cómo quieres comprar?','<div class="flow-panel buyer-choice"><section><button type="button" class="btn wide" id="buyAsGuest">Continuar como invitado</button><p>Solo tus datos de entrega. El rastreo te llega por correo.</p></section><section>'+(host?'<a class="btn outline wide" id="albumLogin" target="_top" href="'+albumHome()+'">Iniciar sesión</a>':'<button type="button" class="btn outline wide" id="goSignIn">Iniciar sesión</button>')+'<p>Si tienes una carta de descuento, se aplica aquí.</p></section><section class="new"><a class="inline-link" target="_top" href="'+albumHome()+'?cuenta=crear">Crear cuenta</a><p>Es en el álbum. Tu carrito se queda guardado.</p></section></div>','',true);
+}
+// Misma cuenta y misma sesión del álbum, sin salir de la compra.
+function renderSignIn(){
+ cartScreen('signin','Inicia sesión','<div class="flow-panel qa-auth"><p class="lead">Usa tu cuenta del álbum.</p><form id="signInForm"><label class="field">Correo electrónico<input name="email" type="email" required autocomplete="username" inputmode="email" autocapitalize="none" maxlength="254" placeholder="correo@ejemplo.com"></label><label class="field">Contraseña<input name="password" type="password" required autocomplete="current-password" placeholder="Tu contraseña"></label><button type="button" class="qa-forgot" id="signInForgot">¿Olvidaste tu contraseña?</button><p id="signInMessage" class="form-message" role="status" aria-live="polite"></p><button class="btn wide" id="signInSubmit" type="submit">Iniciar sesión</button></form></div>','',true);
+ const f=$('signInForm'),pw=f.elements.password,mail=f.elements.email,submit=$('signInSubmit'),forgot=$('signInForgot'),note=$('signInMessage');mail.value=lastLoginEmail;
+ const msg=(m,ok=false)=>{note.textContent=m;note.classList.toggle('is-success',ok)},busy=b=>{loginBusy=b;submit.disabled=forgot.disabled=b;submit.textContent=b?'Un momento…':'Iniciar sesión'};
+ forgot.addEventListener('click',async()=>{if(loginBusy)return;if(!mail.reportValidity())return;lastLoginEmail=mail.value.trim();busy(true);msg('');
+  try{await ShopStore.recoverAlbum(lastLoginEmail);if(f.isConnected)msg('Si ese correo tiene cuenta, te llegará un enlace para crear otra contraseña. Revisa también spam.',true)}catch(e){if(f.isConnected)msg(e.message)}finally{if(f.isConnected)busy(false);else loginBusy=false}});
+ f.addEventListener('submit',async e=>{e.preventDefault();if(loginBusy)return;lastLoginEmail=mail.value.trim();busy(true);msg('');
+  try{await ShopStore.signInAlbum(lastLoginEmail,pw.value);pw.value='';ShopStore.viewGuest(false);await loadBonus();loginBusy=false;if(!f.isConnected||!$('cartDialog').open)return;if(resumeHistory)renderMyOrders();else renderCheckout()}
+  catch(err){if(f.isConnected){busy(false);msg(err.message);pw.focus()}else loginBusy=false}});
+}
 function renderCheckoutLogin(message=''){
  unmountCard();
  if(ShopStore.privatePreview){
@@ -1062,7 +1092,7 @@ function renderCheckoutLogin(message=''){
   return;
  }
  const albumHref=location.hostname==='llochua.github.io'?'/insertcoinmx/':'https://insertcoinmx.com/';
- if(resumeHistory){cartScreen('login','Mis pedidos','<div class="flow-panel"><h3>No encontramos pedidos en este navegador</h3><p class="lead">Si compraste sin cuenta, abre «Ver mi pedido» desde el correo que te mandamos. Si tienes una cuenta, identifícate para ver tus compras.</p><a class="btn wide" id="albumLogin" target="_top" href="'+albumHref+'">Identificarme en el álbum</a><p class="help-line">¿Necesitas ayuda? <a href="mailto:holaincomx@gmail.com">Contáctanos</a>.</p></div>','',true);return}
+ if(resumeHistory){cartScreen('login','Mis pedidos','<div class="flow-panel"><h3>No encontramos pedidos en este navegador</h3><p class="lead">Si compraste sin cuenta, abre «Ver mi pedido» desde el correo que te mandamos. Si tienes una cuenta, identifícate para ver tus compras.</p>'+(host?'<a class="btn wide" id="albumLogin" target="_top" href="'+albumHref+'">Identificarme en el álbum</a>':'<button type="button" class="btn wide" id="goSignIn">Iniciar sesión</button>')+'<p class="help-line">¿Necesitas ayuda? <a href="mailto:holaincomx@gmail.com">Contáctanos</a>.</p></div>','',true);return}
  cartScreen('login','Tu cuenta del álbum','<div class="flow-panel"><h3>Entra con tu cuenta del álbum</h3><p class="lead">Si ya tienes una cuenta, puedes identificarte en el álbum. Tu carrito se queda guardado.</p><a class="btn wide" id="albumLogin" target="_top" href="'+albumHref+'">Ir a mi cuenta</a></div>','',!resumePayment);
 }
 function renderRecovery(){
@@ -1168,12 +1198,15 @@ if(btn.id==='cartOpen'||btn.id==='mobileCartOpen'){openCart();return}
 if(btn.dataset.cartAct){if(checkoutBusy||placing)return;const key=btn.dataset.key;const [id,s]=key.split('|');const n=cart[key]||0;if(btn.dataset.cartAct==='remove')delete cart[key];else if(btn.dataset.cartAct==='plus'&&n<byId[id].stock[s])cart[key]=n+1;else if(btn.dataset.cartAct==='minus'&&n>1)cart[key]=n-1;const delta=(cart[key]||0)-n;if(delta&&byId[id]){const line=[analyticsLine(byId[id],s,Math.abs(delta))];if(delta>0)window.ShopAnalytics?.addToCart(line);else window.ShopAnalytics?.removeFromCart(line)}updateCart();renderCart();return}
 if(btn.id==='manualRelease'){releaseManual(btn);return}
 if(btn.dataset.resumeOrder){resumeOrder(btn.dataset.resumeOrder);return}
+if(btn.id==='buyAsGuest'){renderCheckout(true);return}
+if(btn.id==='goSignIn'){renderSignIn();return}
+if(btn.id==='changeBuyer'){resumeHistory=false;renderCheckoutChoice();return}
 if(btn.id==='linkedRefresh'){renderLinkedOrder(linkedToken());return}
 if(btn.id==='myOrdersNext'||btn.id==='myOrdersPrev'){renderMyOrders(Math.max(0,historyOffset+(btn.id==='myOrdersNext'?20:-20)));return}
 if(['myOrdersNav','myOrdersTop','myOrdersCart','myOrdersRefresh'].includes(btn.id)){if(!$('cartDialog').open)$('cartDialog').showModal();renderMyOrders();return}
 if(btn.id==='continueCheckout'){if(checkoutBusy||placing)return;if(overLimit()){limitError();return}if(cartItems().length)window.ShopAnalytics?.beginCheckout(analyticsCart());cartInventoryNotice='';renderCheckout();}
 if(btn.id==='cartBack'&&!placing&&!checkoutBusy&&!loginBusy&&!cardBusy&&!quoteBusy&&!recoveryHandle?.busy()){
- if(cartStep==='recovery')renderCheckoutLogin();else if(cartStep==='shipping')renderDelivery();else if(cartStep==='method'&&shippingEnabled)renderRates();else if(['login','method','delivery','orders','linked'].includes(cartStep)){resumeHistory=false;renderCart()}
+ if(cartStep==='recovery')renderCheckoutLogin();else if(cartStep==='shipping')renderDelivery();else if(cartStep==='method'&&shippingEnabled)renderRates();else if(cartStep==='signin'&&!resumeHistory)renderCheckoutChoice();else if(['login','choice','signin','method','delivery','orders','linked'].includes(cartStep)){resumeHistory=false;renderCart()}
 }
 if(btn.id==='forgotPassword'&&!loginBusy)renderRecovery();
 if(btn.id==='confirmShipping'&&chosenRate){if(shippingTicket&&quoteSignature===signatureForQuote())window.ShopAnalytics?.shippingSelected(analyticsCart(),chosenRate.cost,isLocalRate(chosenRate)?'local':'paqueteria');renderPaymentSelection();}
