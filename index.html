@@ -2435,6 +2435,8 @@ dialog.zoom{box-sizing:border-box;width:100%;height:100%;max-width:none;max-heig
 #pack .env.is-empty .pk{animation:none;transform:none}
 #pack .env.is-empty .hand{display:none!important}
 #pack .env.is-empty .packs-state strong{color:#fff}
+#pack .env:not(.is-empty) .pk{touch-action:none;cursor:pointer}
+#pack .pk-top{pointer-events:none}
 #pack #packHint{margin:0!important;font:600 11px/1.3 AV,system-ui!important;color:#c0b7d4!important}
 #pack #packHint[hidden],#pack #packTrade[hidden]{display:block!important;visibility:hidden;pointer-events:none}
 #pack #openBtn{margin:0!important;min-height:48px;width:100%;box-sizing:border-box;border-radius:10px!important;background:#ffd400!important;color:#120f1a!important;box-shadow:0 4px 0 #ad8f00!important;letter-spacing:.045em!important}
@@ -2473,7 +2475,12 @@ button.editorial-story:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .rs2 .rg .rc .editorial-story,.editorial-story-ficha{gap:6px;padding:8px!important}
 .rs2 .rg .rc .editorial-story-icon,.editorial-story-ficha .editorial-story-icon{width:17px}.rs2 .rg .rc .editorial-story-icon svg,.editorial-story-ficha .editorial-story-icon svg{width:17px;height:17px}
 .rs2 .rg .rc .editorial-story-copy strong,.editorial-story-ficha .editorial-story-copy strong{font-size:12px}.rs2 .rg .rc .editorial-story-copy small,.editorial-story-ficha .editorial-story-copy small{font-size:10px}
-.rs2 .rh .editorial-story{max-width:320px}.editorial-story-ficha{width:100%;margin-top:6px}
+.rs2 .rh .editorial-story{max-width:320px;flex-wrap:nowrap}
+/* Resumen: título y estado en dos renglones, y texto legible sobre ilustraciones claras */
+.rs2 .rh .editorial-story-copy,.rs2 .rg .rc .editorial-story-copy{display:flex;white-space:normal}.rs2 .rh .editorial-story-icon,.rs2 .rg .rc .editorial-story-icon{display:grid}
+.rs2 .rh .editorial-story-copy small{display:none}.rs2 .rh .editorial-story{min-height:46px}
+.rs2 .rh:not(.v-f):not(.v-l) .dx-fade{height:80%;background:linear-gradient(to top,#080710fa 0%,#080710e6 50%,#080710a8 72%,transparent 100%)}
+.editorial-story-ficha{width:100%;margin-top:6px}
 .editorial-story-detail{width:min(100%,440px);flex:none;margin:6px auto 0}.editorial-story-detail[hidden]{display:none!important}.editorial-story-detail .editorial-story{width:100%}
 #editorialStoryReader{--st:#9ee9ff;position:fixed;inset:0;margin:auto;width:min(100%,520px);max-width:100%;height:min(100%,820px);max-height:100%;padding:0;border:1px solid #514c6b;border-radius:18px;background:#151329;color:#fff;overflow:hidden;font-family:AV,system-ui,sans-serif}
 #editorialStoryReader[data-variant="r"]{--st:#f5d273}#editorialStoryReader[open]{display:flex;flex-direction:column}#editorialStoryReader::backdrop{background:#080713d9}
@@ -2688,7 +2695,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
    <div class="pack-footer">
     <div class="packs-state"><small id="packStateLabel"></small><strong id="packStateValue"></strong></div>
     <button class="big" id="openBtn" style="visibility:hidden">ABRIR SOBRE</button>
-    <div class="pkhint" id="packHint">Rasga la orilla con el dedo</div>
+    <div class="pkhint" id="packHint">Desliza o toca el sobre</div>
     <button type="button" class="packs-trade" id="packTrade" hidden>Canjear 15 repetidas</button>
    </div>
   </div>
@@ -3420,14 +3427,36 @@ const revealSfx=new Audio();
 revealSfx.preload='auto';
 const revealSfxSeen=new Set();
 let revealFadeFrame=0,revealToken=0;
-function stopRevealSfx(){
+/* La música cede ante el efecto: Holo la baja a la mitad, Dorada casi a cero y Arte Especial la calla.
+   Al volumen 0 también se pausa, porque el iPhone no deja cambiar el volumen por código. */
+const MUSIC_DUCK={e:.5,r:.08,f:0};
+let musicHeld=false,musicHoldT=0;
+function musicRamp(to,ms,done){
+ const a=MUSIC[musicWanted];if(!a)return;const frame=++musicFade,from=a.volume,start=performance.now();
+ const step=now=>{if(frame!==musicFade)return;const p=Math.min(1,Math.max(0,(now-start)/ms));a.volume=Math.min(1,Math.max(0,from+(to-from)*p));if(p<1)requestAnimationFrame(step);else done?.(a)};
+ requestAnimationFrame(step);
+}
+function musicDuck(level,ms=350){
+ if(soundMuted||!musicWanted||level===undefined)return;
+ musicHeld=true;clearTimeout(musicHoldT);musicHoldT=setTimeout(musicRelease,12000); // nunca se queda callada
+ musicRamp(MUSIC_VOLUME*level,ms,a=>{if(!level)a.pause()});
+}
+function musicRelease(ms=1400){
+ if(!musicHeld)return;musicHeld=false;clearTimeout(musicHoldT);
+ if(soundMuted||!musicAllowed||document.hidden||!musicWanted)return;
+ const a=MUSIC[musicWanted];if(a.paused)a.play()?.catch?.(()=>{});
+ musicRamp(MUSIC_VOLUME,typeof ms==='number'?ms:1400);
+}
+function stopRevealSfx(keep=false){
+ if(keep!==true)musicRelease();
  window.ICMX_LG_AUDIO?.stop();revealToken++;cancelAnimationFrame(revealFadeFrame);
- revealSfx.onplaying=null;revealSfx.pause();
+ revealSfx.onplaying=revealSfx.onended=revealSfx.onerror=null;revealSfx.pause();
  try{revealSfx.currentTime=0}catch(e){}
 }
 function playSpecialSfx(v){
  if(!REVEAL_SFX_FILES[v]||soundMuted||document.hidden)return;
- stopRevealSfx();
+ stopRevealSfx(true);musicDuck(MUSIC_DUCK[v]);
+ revealSfx.onended=revealSfx.onerror=()=>musicRelease();
  const token=revealToken,target=REVEAL_SFX_GAIN[v],initial=target*.65;
  // Nunca se inicia en silencio; el fade es un ajuste opcional, no un requisito para oír.
  revealSfx.volume=initial;
@@ -3444,7 +3473,7 @@ function playSpecialSfx(v){
   };
   revealFadeFrame=requestAnimationFrame(fade);
  };
- try{const p=revealSfx.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+ try{const p=revealSfx.play();if(p&&p.catch)p.catch(()=>{if(token===revealToken)musicRelease()})}catch(e){musicRelease()}
 }
 function playRevealSfx(v,i){
  if(!REVEAL_SFX_FILES[v]||v==='level'||revealSfxSeen.has(i))return;
@@ -3466,11 +3495,13 @@ function notifyRetaSound(){
  if(f&&f.contentWindow)f.contentWindow.postMessage({type:'icmx-audio-state',muted:soundMuted},location.origin);
 }
 function musicStop(){
+ musicHeld=false;clearTimeout(musicHoldT);
  musicFade++;musicWanted=null;
  for(const a of Object.values(MUSIC)){a.pause();a.volume=0}
 }
 function musicForScreen(){
  if(soundMuted||!musicAllowed||document.hidden||window.ICMX_LG_AUDIO?.active()){musicStop();return}
+ if(musicHeld)return; // un efecto de carta especial tiene la palabra
  const target=cur==='torneo'?'reta':cur==='tienda'?'tienda':(cur==='pack'&&ngPack)?'event':'general',next=MUSIC[target];
  if(musicWanted===target&&!next.paused)return;
  const previousVolumes=Object.fromEntries(Object.entries(MUSIC).map(([key,a])=>[key,a.volume]));
@@ -3940,19 +3971,37 @@ const PACK_PRESENTATIONS=Object.freeze({
 function setPackPresentation(kind='standard'){
  const active=Object.hasOwn(PACK_PRESENTATIONS,kind)?kind:'standard';
  const pack=$('pk'),img=pack.querySelector('.pkimg');
- pack.dataset.packVariant=active;
+ pack.dataset.packVariant=active;tearSet(0);
  img.src=PACK_PRESENTATIONS[active].image;
  img.alt=PACK_PRESENTATIONS[active].label;
  return active;
 }
-function resetPack(){clearPackRateGate($('disc'));$('disc').querySelector('#dcRatePanel')?.remove();$('disc').classList.remove('has-pack-rating');packRatingIndex=-1;packRatingShown=false;stopRevealSfx();pendingLevelUp=false;setPackPresentation(ngPack?'navidad':'standard');document.querySelector('#pack .vt').textContent='Sobres';$('disc').classList.remove('on');$('leak').className='leak';{const F=FA;const d=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);const a=$('pkArt');if(a&&F.length)a.style.backgroundImage=`url(fa/${F[d%F.length].fk.slice(2)}.webp?v=${IMGV})`}const e=$('env');e.style.display='flex';e.classList.remove('cut','lg-secret','lg-odd');$('pk').querySelector('.lg-corruption')?.remove();$('cutp').style.width='0';$('hand').style.display='';
- $('stack').classList.remove('on');$('sum').classList.remove('on');$('stHint').style.display='none';$('openBtn').style.visibility='visible';tx=null;updatePackSelector()}
-let tx=null;
-$('tearZone').addEventListener('pointerdown',e=>{if(!canStartPack())return;tx=e.clientX;$('hand').style.display='none';try{$('tearZone').setPointerCapture(e.pointerId)}catch(_){}});
-$('tearZone').addEventListener('pointermove',e=>{if(tx===null)return;const r=$('tearZone').getBoundingClientRect();const p=Math.min(1,Math.abs(e.clientX-tx)/(r.width*.7));
- $('cutp').style.width=(p*88)+'%';if(p>.1&&Math.random()<.3)beep(200+Math.random()*200,.02);if(p>=1){tx=null;openPack()}});
-$('tearZone').addEventListener('pointerup',()=>{if(tx!==null){tx=null;$('cutp').style.width='0'}});
-$('openBtn').onclick=openPack;
+function resetPack(){window.ICMX_MESA?.cierra();clearPackRateGate($('disc'));$('disc').querySelector('#dcRatePanel')?.remove();$('disc').classList.remove('has-pack-rating');packRatingIndex=-1;packRatingShown=false;stopRevealSfx();pendingLevelUp=false;setPackPresentation(ngPack?'navidad':'standard');document.querySelector('#pack .vt').textContent='Sobres';$('disc').classList.remove('on');$('leak').className='leak';{const F=FA;const d=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);const a=$('pkArt');if(a&&F.length)a.style.backgroundImage=`url(fa/${F[d%F.length].fk.slice(2)}.webp?v=${IMGV})`}const e=$('env');e.style.display='flex';e.classList.remove('cut','lg-secret','lg-odd');$('pk').querySelector('.lg-corruption')?.remove();$('cutp').style.width='0';$('hand').style.display='';
+ $('stack').classList.remove('on');$('sum').classList.remove('on');$('stHint').style.display='none';$('openBtn').style.visibility='visible';tearStop();tearSet(0);updatePackSelector()}
+/* Abrir: vale todo el sobre, un deslizón corto en cualquier dirección o un toque; lo avanzado no se regresa. */
+const tear={on:false,p:0,x:0,y:0,moved:0,raf:0};
+const tearZip=()=>$('pk').dataset.packVariant==='hoodieranger'&&!!window.ICMX_RANGER_ZIPPER?.ready();
+function tearSet(p){
+ const step=Math.floor(p*14)>Math.floor(tear.p*14);tear.p=p;
+ if(!ngPack&&window.ICMX_MESA){ICMX_MESA.rasga(p);$('cutp').style.width='0';return}
+ const zip=p>0&&tearZip();$('pk').classList.toggle('zip-on',zip);if(zip){$('pk').style.setProperty('--tp',Math.min(1,p*1.4).toFixed(2));ICMX_RANGER_ZIPPER.draw($('pk'),p)}
+ $('cutp').style.width=p&&!zip?(p*88)+'%':'0';
+ if(step)beep(zip?380+p*700:200+Math.random()*200,.02);
+}
+function tearStop(){cancelAnimationFrame(tear.raf);tear.raf=0;tear.on=false}
+function tearFinish(){
+ if(tear.raf||!canStartPack())return;tear.on=false;$('hand').style.display='none';
+ const from=tear.p,ms=matchMedia('(prefers-reduced-motion: reduce)').matches?1:(tearZip()?520:260)*(1-from),t0=performance.now();
+ const step=now=>{if(!canStartPack()){tear.raf=0;return}
+  const u=Math.min(1,Math.max(0,(now-t0)/ms));tearSet(from+(1-from)*u*u*(3-2*u));if(u<1){tear.raf=requestAnimationFrame(step);return}tear.raf=0;openPack()};
+ tear.raf=requestAnimationFrame(step);
+}
+$('pk').addEventListener('pointerdown',e=>{if(e.button>0||tear.raf||!canStartPack())return;tear.on=true;tear.x=e.clientX;tear.y=e.clientY;tear.moved=0;$('hand').style.display='none';try{$('pk').setPointerCapture(e.pointerId)}catch(_){}});
+$('pk').addEventListener('pointermove',e=>{if(!tear.on)return;const d=Math.hypot(e.clientX-tear.x,e.clientY-tear.y);tear.x=e.clientX;tear.y=e.clientY;tear.moved+=d;if(tear.moved<8)return;
+ tearSet(Math.min(1,tear.p+d/($('pk').clientWidth*.6)));if(tear.p>=1){tear.on=false;openPack()}});
+$('pk').addEventListener('pointerup',()=>{if(!tear.on)return;tear.on=false;if(tear.moved<8||tear.p>.12)tearFinish()});
+$('pk').addEventListener('pointercancel',()=>{tear.on=false});
+$('openBtn').onclick=()=>tearZip()||(!ngPack&&window.ICMX_MESA)?tearFinish():openPack();
 /* abrir sobre: en un solo bloque, dentro del candado, se adopta lo guardado, se revisa que haya sobre,
    se suman las cartas, se gasta el sobre y se guarda. La animación empieza después. */
 let opening=false,serverPackBusy=false;
@@ -4041,6 +4090,7 @@ function openPack(){
   {const u1=uniq();GOALS.forEach(g=>{if(u0<g[0]&&u1>=g[0])ga('hito',{hito:g[1],cartas:u1})})}
   animateOpenedPack()})}
 function animateOpenedPack(){
+ if(!ngPack&&window.ICMX_MESA?.abre())return;
  const env=$('env'),special=ngPack&&hand.some(c=>c.v==='l'),odd=ngPack&&!special&&Math.random()<.1;const activeHand=hand,activeEvent=ngPack;
  const best=hand.reduce((a,c)=>VORD[c.v]<VORD[a]?c.v:a,'b');
  const delay=special||odd?2200:best==='b'?450:1000;
@@ -4147,7 +4197,7 @@ const icAwardsSeen=new Set(); // sellos vistos en el sobre actual
 let lastPack=new Set(); // diseños del último sobre (marca "nuevo" en el álbum, solo en esta sesión)
 function buildStack(){$('stack').classList.remove('on');$('stHint').style.display='none';idx=0;pi=0;REV=new Set();CINEMATIC_SHOWN.clear();revealSfxSeen.clear();stopRevealSfx();icAwardsSeen.clear();
  for(const c of hand)c._comp=c.v!=='l'&&!c._doneB&&dState(ngDesign(c.d)).done&&hand.filter(x=>x.d===c.d&&x.v!=='l').pop()===c; // completó en este sobre
- lastPack=new Set(hand.filter(c=>c._new).map(c=>c.d));packRatingShown=false;packRatingHasVoted=false;packRatingIndex=choosePackRating(hand,S.rate);showCard()}
+ lastPack=new Set(hand.filter(c=>c._new).map(c=>c.d));packRatingShown=false;packRatingHasVoted=false;packRatingIndex=choosePackRating(hand,S.rate);if(!window.ICMX_MESA?.retiene())showCard()}
 function caseOf(c){return !c._new?'rep':c._comp?'comp':c._dnew?'dnew':'vnew'}
 /* Solo hay dos mensajes de logro; duplicados sin celebración. */
 function icAward(c){
@@ -4204,11 +4254,11 @@ function commitDesignRating(id,r,{toggle=true,source='detail'}={}){
  if(saved&&source!=='sobre'&&next!==null)rateEvent(previous===undefined?'calificacion_realizada':'calificacion_modificada',{diseno:id,valor:next,origen:source});
  return {next,saved};
 }
-/* Una tirada por sobre; Base de diseño original sin calificar. Sólo Navidad Gamer es calificable en el evento. */
+/* Una tirada por sobre; Común, Holo o Dorada de un diseño sin calificar (la Arte Especial no). Sólo Navidad Gamer es calificable en el evento. */
 let packRatingIndex=-1,packRatingShown=false,packRatingHasVoted=false;
 function rateEvent(name,params){ga(name,params)}
 function choosePackRating(cards,rates,random=Math.random){
- const eligible=cards.map((c,i)=>({c,i})).filter(({c})=>c.v==='b'&&DB[editorialDesignId(c)]&&!DB[editorialDesignId(c)].bx&&rates[editorialDesignId(c)]===undefined&&!storyFor(c));
+ const eligible=cards.map((c,i)=>({c,i})).filter(({c})=>['b','e','r'].includes(c.v)&&DB[editorialDesignId(c)]&&!DB[editorialDesignId(c)].bx&&rates[editorialDesignId(c)]===undefined);
  if(!eligible.length||random()>=.30)return -1;
  return eligible[Math.floor(random()*eligible.length)].i;
 }
@@ -4228,7 +4278,7 @@ function gatePackRating(D,c,ms){
  },ms);
 }
 function mountPackRating(D,c){
- if(idx!==packRatingIndex||c.v!=='b'||D.querySelector('.editorial-story-reveal'))return;
+ if(idx!==packRatingIndex||!['b','e','r'].includes(c.v))return;
  const id=editorialDesignId(c);if(!id||!DB[id]||DB[id].bx)return;
  const returning=packRatingShown;
  if(!returning&&S.rate[id]!==undefined)return;
@@ -4258,6 +4308,8 @@ function mountPackRating(D,c){
   };
  };
  if(returning){render();return}
+ // Holo y Dorada: primero termina su revelación y se ven nombre, puntos y carta; no detiene el avance.
+ if(c.v!=='b'){D._rateCloseTimer=setTimeout(render,c._new?3400:1400);return}
  // 650 ms de revelación normal + 1350 ms de lectura. Las reacciones permanecen activas.
  gatePackRating(D,c,2000);
  D._rateCloseTimer=setTimeout(render,650);
@@ -4299,7 +4351,7 @@ function exitStoryPill(D,done){
  },220);
 }
 function dxNav(){
- const D=$('disc');
+ const D=$('disc');window.ICMX_MESA?.viste(D);
  const move=step=>e=>{
   if(step<0&&idx===0)return;
   if(step>0&&(D.classList.contains('cov')||$('dcNext')?.disabled))return; // La carta especial necesita revelarse
@@ -4307,6 +4359,7 @@ function dxNav(){
   exitStoryPill(D,()=>{
    stopRevealSfx();idx+=step;
    if(idx===hand.length){finishDiscovery();return}
+   if(step>0&&window.ICMX_MESA?.sigue())return;
    showCard();
    if(e&&e.detail===0){
     const dest=$('dcReveal')||(step<0&&!$('dcPrev').disabled?$('dcPrev'):$('dcNext'));
@@ -4459,7 +4512,7 @@ function showCard(){const D=$('disc'),c=hand[idx];if(!c)return;
   <div class="editorial-reveal-panel">
   <div class="dx-info"><div class="editorial-reveal-meta"><span class="editorial-reveal-rarity">${esc((VSHORT[v]||VN[v]||v).toUpperCase())}</span><span class="editorial-reveal-status">${lab==='NUEVA'?'Nuevo diseño':lab==='NUEVA VARIANTE'?'Nueva variante':lab==='COLECCIÓN COMPLETA'?((v==='e'||v==='r')&&c._new&&!c._dnew?'Nueva variante · Colección completa':'Colección completa'):'Repetida · ×'+(ngCount(c)||1)}</span></div><h2>${esc(d.n)}</h2>
    <div class="editorial-reveal-points">${c._new?(c.ng?'+'+NG_POINTS[v]+' PTS':valueVariantPoints(v)===null?'Puntos en preparación':'+'+valueVariantPoints(v)+' PTS'):'0 PTS'}</div>${baseHtml(c)}</div>
-  <button class="dx-card" id="dcCard" aria-label="Ampliar carta">${(v==='e'||v==='r')?icAward(c):''}<span class="fx idle r-${c.img?c.r:'comun'}"><img src="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span><span class="dx-read" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span></button></div><div class="dx-art-flash" id="dcArtStatus" role="status" aria-live="polite"></div>`;
+  <button class="dx-card" id="dcCard" aria-label="Ampliar carta">${v!=='l'?icAward(c):''}<span class="fx idle r-${c.img?c.r:'comun'}"><img src="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span><span class="dx-read" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span></button></div><div class="dx-art-flash" id="dcArtStatus" role="status" aria-live="polite"></div>`;
  if(!c.ng)resolveArtworkBackground(d,D);
  mountFaceValue($('dcCard').querySelector('.fx'),c);
  $('dcCard').onclick=()=>openCard(c.k);
@@ -4479,7 +4532,7 @@ function showCard(){const D=$('disc'),c=hand[idx];if(!c)return;
   ga('vista_ilustracion',{origen:'fondo',accion:show?'ver_arte':'ver_carta'});
  };
  startCinematicReveal(c,D);
- if(v==='b')mountPackRating(D,c);
+ mountPackRating(D,c);
  if(v==='b'){
   if(k==='rep')beep(440,.05);else beep(988,.07);
   if(k==='comp')setTimeout(()=>[1047,1319,1568].forEach((f,i)=>setTimeout(()=>beep(f,.1),i*120)),500);
@@ -4663,8 +4716,7 @@ function showSum(){$('stack').classList.remove('on');$('stHint').style.display='
  $('sShare').onclick=()=>shareGrid(ngPack?'NAVIDAD GAMER':H._comp?'COMPLETE '+d.n.toUpperCase():'ME SALIO EN MI SOBRE',hand.map(c=>c.k),ngPack?'sobre-navidad-gamer.png':'sobre-insertcoinmx.png').catch(err=>{console.error(err);toast('NO SE PUDO PREPARAR LA IMAGEN')})}
 
 /* robustez en celular: evitar que el navegador se robe el gesto y no quedarse trabado */
-['tearZone'].forEach(id=>{const el=$(id);el.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});el.addEventListener('touchstart',e=>{if(id==='tearZone')e.preventDefault()},{passive:false})});
-$('tearZone').addEventListener('pointercancel',()=>{tx=null;$('cutp').style.width='0'});
+$('pk').addEventListener('touchmove',e=>{if(tear.on)e.preventDefault()},{passive:false});
 
 /* sobre: el holográfico sigue al dedo o al giro del teléfono */
 {const P=$('pk');let pt;const aim=(x,y)=>{P.classList.remove('idle');P.style.setProperty('--hx',(x*100).toFixed(1)+'%');P.style.setProperty('--hy',(y*100).toFixed(1)+'%');clearTimeout(pt);pt=setTimeout(()=>P.classList.add('idle'),2500)};
@@ -5948,6 +6000,7 @@ let confirmed=false;
 const refreshStoreGate=()=>fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/v1/rpc/icmx_live_shop_status',{method:'POST',headers:{apikey:'sb_publishable_PPGKmfFIRCeGddg91hX1QA__4TOC3HP','Content-Type':'application/json'},body:'{}',credentials:'omit'}).then(r=>{if(!r.ok)throw Error('Estado de tienda HTTP '+r.status);return r.json()}).then(open=>{const changed=(open===true)!==tiendaOpen;if(confirmed&&!changed)return;confirmed=true;try{localStorage.setItem('icmx-tienda-abierta',open===true?'1':'0')}catch(_){}if(changed){const previous=MODES()[mi]?.id;tiendaOpen=open===true;mi=Math.max(0,MODES().findIndex(m=>m.id===previous));if(cur==='home')renderHome()}if(tiendaOpen)prepare();if(tiendaOpen)document.dispatchEvent(new Event('icmx:tienda-abierta'));else tiendaBonus=null}).catch(()=>{});refreshStoreGate();window.addEventListener('focus',refreshStoreGate);setInterval(refreshStoreGate,60000);
 })();
 </script>
+<script src="content/pack-table.js?v=202612293d6b96d2"></script>
 <script src="content/bonus-card.js?v=20261226siempre" defer></script>
 <script src="content/shop-popup.js?v=20261226ranking" defer></script>
 <script src="content/event-complete.js?v=20261228evento" defer></script>
