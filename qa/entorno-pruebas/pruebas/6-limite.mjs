@@ -1,4 +1,4 @@
-import {prueba,espera,rechaza,niega,oculta,invitado,registrado,apartar,debe,art,envio,pagar,pedido,db,surtir,varios,envejecer,avanzar,catalogo,cotizar,entrega,confirmar,cuentaTienda} from '../base.mjs';
+import {prueba,espera,rechaza,niega,oculta,invitado,registrado,apartar,debe,art,envio,pagar,pedido,db,surtir,existencias,varios,envejecer,avanzar,catalogo,cotizar,entrega,confirmar,cuentaTienda} from '../base.mjs';
 const F='6. Límite de cinco y varias sesiones',n=q=>[art('qa_a','M',q)],apart=async()=>(await db.tienda('select coalesce(sum(reserved),0)::int n from shop_live.inventory'))[0].n;
 prueba('LIM-01',F,'Más de cinco playeras en un pedido','Media','Acepta 5 y rechaza 6',async()=>{const s=await invitado(),r=await apartar(s,n(6));rechaza(r,'Se apartaron 6 en un pedido.');debe(await apartar(s,n(5)));return '5 aceptadas; 6 rechazadas'});
 prueba('LIM-02',F,'Más de cinco sumando pedidos','Alta','La suma de pedidos sin pagar no pasa de 5 por persona',async()=>{
@@ -11,7 +11,7 @@ prueba('LIM-05',F,'Una persona abre muchas sesiones nuevas','Alta','No debería 
  // Inventario del tamaño real: 72 piezas en total.
  for(const l of 'abc')for(const t of ['S','M','L','XL'])await surtir('qa_'+l,t,6);const lugares=['a','b','c'].flatMap(l=>['S','M','L','XL'].map(t=>['qa_'+l,t]));let ses=0,ped=0;
  for(const [i,t] of lugares.flatMap(x=>[x,x])){const s=await invitado({jugador:v==='produccion'});ses++;const r=await apartar(s,[art(i,t,3)]);if(r.ok)ped++}
- if(!ped)throw Error('ninguna sesión pudo apartar: la prueba no demuestra nada');const m=await apart();espera(m<=20,`${ses} sesiones nuevas dejaron apartadas ${m} de 72 playeras sin pagar${v==='candidata'?', sin cuenta ni datos verificados':'; cada sesión solo necesitó iniciales y apodo del álbum'}. Con transferencia duran hasta 48 horas.`);return m+' de 72 apartadas'});
+ if(!ped)throw Error('ninguna sesión pudo apartar: la prueba no demuestra nada');const m=await apart();espera(m<=20,`${ses} sesiones nuevas dejaron apartadas ${m} de 72 playeras sin pagar${v==='candidata'?', sin cuenta ni datos verificados':'; cada sesión solo necesitó iniciales y apodo del álbum'}. Con transferencia duran hasta ${v==='candidata'?2:48} horas.`);return m+' de 72 apartadas'});
 prueba('LIM-06',F,'Apartar una y otra vez','Media','Hay un tope diario por persona',async()=>{const s=await invitado();let ok=0;for(let i=0;i<14;i++){const r=await apartar(s,n(1),{});await db.tienda('delete from shop_live.buyer_quote_limits');if(r.ok){ok++;await envio(s,{action:'cancel_manual',orderId:r.pedido})}}espera(ok===10,ok+' pedidos en un día');return '10 pedidos en 24 horas; los siguientes se rechazan'});
 prueba('LIM-07',F,'Cotizar sin parar','Media','Tope de cotizaciones por persona',async()=>{const s=await invitado(),d=entrega(),r=[];for(let i=0;i<11;i++)r.push((await cotizar(s,n(1),d)).s);espera(r.slice(0,8).every(x=>x===200)&&r.slice(8).every(x=>x===429),r.join());return '8 cotizaciones y después 429'});
 // Simula 24 horas en pasos de 15 minutos: en cuanto la pieza queda libre, el acaparador la vuelve a apartar.
@@ -27,3 +27,10 @@ prueba('LIM-08',F,'Volver a apartar la última pieza cada vez que vence','Alta',
 prueba('LIM-09',F,'Turnarse entre sesiones para no soltar la pieza','Alta',`Diez sesiones de la misma persona no la bloquean más de ${TOPE} horas al día`,async({v})=>{await surtir('qa_a','M',1);return medir(await varios(10,()=>invitado(jug(v))),[art('qa_a','M',1)])});
 prueba('LIM-10',F,'Acaparar un diseño completo','Alta',`Una sesión no deja un diseño agotado en todas sus tallas más de ${TOPE} horas al día`,async({v})=>{const T=['S','M','L','XL'];for(const t of T)await surtir('qa_a',t,1);return medir([await invitado(jug(v))],T.map(t=>art('qa_a',t,1)))});
 prueba('LIM-11',F,'Acaparar una talla con varias piezas','Alta',`Tres sesiones no dejan agotada una talla de 9 piezas más de ${TOPE} horas al día`,async({v})=>{await surtir('qa_a','M',9);return medir(await varios(3,()=>invitado(jug(v))),[art('qa_a','M',3)])});
+prueba('LIM-12',F,'Sumar el reloj del checkout y la transferencia','Alta',`Una sola sesión no encadena los dos tiempos para bloquear una pieza más de ${TOPE} horas al día`,async()=>{
+ await surtir('qa_a','M',1);const s=await invitado({jugador:false}),I=[art('qa_a','M',1)],libre=async()=>{await catalogo();return (await existencias('qa_a','M')).reserved===0};let min=0,rel=0,ped=0,enReloj=false;
+ // Pasos de 5 minutos: entra al checkout y, justo antes de que venza, lo convierte en transferencia.
+ for(let t=0;t<288;t++){if(await libre()){enReloj=(await envio(s,{action:'hold',items:I,expectedSubtotal:29900})).ok;if(enReloj)rel++;else if((await apartar(s,I)).ok)ped++}
+  else if(enReloj){const [h]=await db.tienda('select expires_at from shop_live.checkout_holds where album_user_id=$1',[s.uid]);if(+h.expires_at-Date.now()<=300500){if((await apartar(s,I)).ok)ped++;enReloj=false}}
+  if((await existencias('qa_a','M')).reserved)min+=5;await avanzar(5)}
+ const txt=`${(min/60).toFixed(1)} de 24 horas bloqueada por una sesión: ${rel} entradas al checkout y ${ped} transferencias.`;espera(min/60<=TOPE,txt);return txt},['candidata']);

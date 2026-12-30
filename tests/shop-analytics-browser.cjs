@@ -36,6 +36,7 @@ const headers={'access-control-allow-origin':origin,'access-control-allow-method
       const b=req.postDataJSON();actions.push(b.action);
       switch(b.action){
        case 'access':return respond({allowed:true});
+       case 'hold':return respond({items:b.items,remaining:900000});
        case 'bonus':return respond({bonus:{id:'mock-bonus',pct:20,expiresAt:Date.now()+86400000,reserved:false},free:null});
        case 'quote':{
         attempts++;return respond(attempts===1?{rates:[]}:{rates:[{rateId:'mock-rate',carrier:'QA',service:'Estándar',cost:9900,days:3}],ticket:'mock-ticket'});

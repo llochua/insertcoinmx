@@ -74,7 +74,7 @@ export const surtir=(i,size,n)=>db.tienda('update shop_live.inventory set on_han
 // Mueve el reloj del pedido hacia atrás en lugar de esperar horas.
 export const envejecer=(p,minutos)=>db.tienda('update shop_live.orders set created_at=created_at-make_interval(secs=>$2),updated_at=updated_at-make_interval(secs=>$2),expires_at=expires_at-make_interval(secs=>$2) where id=$1',[p,minutos*60]);
 // Adelanta el reloj de toda la tienda: pedidos y topes de cotización.
-export const avanzar=async m=>{await db.tienda('update shop_live.orders set created_at=created_at-make_interval(secs=>$1),updated_at=updated_at-make_interval(secs=>$1),expires_at=expires_at-make_interval(secs=>$1)',[m*60]);await db.tienda('update shop_live.buyer_quote_limits set window_start=window_start-make_interval(secs=>$1)',[m*60])};
+export const avanzar=async m=>{await db.tienda('update shop_live.orders set created_at=created_at-make_interval(secs=>$1),updated_at=updated_at-make_interval(secs=>$1),expires_at=expires_at-make_interval(secs=>$1)',[m*60]);await db.tienda('update shop_live.buyer_quote_limits set window_start=window_start-make_interval(secs=>$1)',[m*60]);if((await db.tienda("select to_regclass('shop_live.checkout_holds') is not null x"))[0].x)await db.tienda('update shop_live.checkout_holds set expires_at=expires_at-make_interval(secs=>$1),window_start=window_start-make_interval(secs=>$1)',[m*60])};
 export const catalogo=()=>rpc('tienda',null,'icmx_live_shop_catalog');
 export const llaveTienda=(uso,datos)=>{const d=Buffer.from(JSON.stringify(datos)).toString('base64url');return d+'.'+createHmac('sha256',uso+':'+E.tienda.service).update(d).digest('base64url')};
 export const huella=s=>createHash('md5').update(s.replace(/\s+/g,'')).digest('hex');
@@ -85,6 +85,7 @@ let inicial={};
 export async function limpiarTodo(){
  limpiar();
  await db.tienda('truncate shop_live.orders,shop_live.mail_outbox,shop_live.shipment_corrections,shop_live.order_archive,shop_live.free_prizes,shop_live.bonus_retirements_v25,shop_live.buyer_quote_limits,shop_live.inventory,shop_live.products cascade');
+ if((await db.tienda("select to_regclass('shop_live.checkout_holds') is not null x"))[0].x)await db.tienda('truncate shop_live.checkout_holds');
  await db.album('truncate private_sync.bonus_cards,private_sync.bonus_free_cards,private_sync.pack_issues');
  await db.tienda(`insert into shop_live.products(id,name,price) select 'qa_'||l,'Prueba '||upper(l),${PRECIO} from unnest(array['a','b','c']) l`);
  await db.tienda("insert into shop_live.inventory(product_id,size,on_hand) select 'qa_'||l,t,20 from unnest(array['a','b','c']) l cross join unnest(array['S','M','L','XL']) t");
@@ -93,8 +94,10 @@ export async function limpiarTodo(){
 // Después de cada prueba: lo apartado y lo vendido deben cuadrar pieza por pieza con los pedidos.
 export async function auditar(){
  const inv=await db.tienda('select product_id||size k,on_hand,reserved from shop_live.inventory'),o=await db.tienda("select x->>'id' i,x->>'size' t,(x->>'qty')::int q,status from shop_live.orders,jsonb_array_elements(items) x"),mal=[];
- for(const r of inv){const mios=o.filter(x=>x.i+x.t===r.k),n=(...st)=>mios.filter(x=>st.includes(x.status)).reduce((a,x)=>a+x.q,0);
-  if(r.reserved!==n('pending'))mal.push(`${r.k}: ${r.reserved} apartadas y ${n('pending')} en pedidos pendientes`);
+ // Lo apartado al entrar al checkout (solo candidata) también cuenta como apartado.
+ const h=(await db.tienda("select to_regclass('shop_live.checkout_holds') is not null x"))[0].x?await db.tienda("select x->>'id' i,x->>'size' t,(x->>'qty')::int q from shop_live.checkout_holds,jsonb_array_elements(items) x where items is not null"):[];
+ for(const r of inv){const enReloj=h.filter(x=>x.i+x.t===r.k).reduce((a,x)=>a+x.q,0),mios=o.filter(x=>x.i+x.t===r.k),n=(...st)=>mios.filter(x=>st.includes(x.status)).reduce((a,x)=>a+x.q,0);
+  if(r.reserved!==n('pending')+enReloj)mal.push(`${r.k}: ${r.reserved} apartadas, ${n('pending')} en pedidos pendientes y ${enReloj} en checkout`);
   if(r.on_hand!==inicial[r.k]-n('confirmed','shipped'))mal.push(`${r.k}: quedan ${r.on_hand}, deberían ser ${inicial[r.k]-n('confirmed','shipped')}`)}
  if(estado.inesperadas.length)mal.push('llamadas no previstas a proveedores: '+estado.inesperadas.splice(0).join(', '));
  return mal;

@@ -1,12 +1,12 @@
 // Correos de la tienda. Sin direcciones ni datos fijos: todo llega del pedido.
 export const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n/100);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const methods={card:'Tarjeta',transfer:'Transferencia SPEI',deposit:'Depósito bancario'};
+const methods={card:'Tarjeta',transfer:'Transferencia o depósito',deposit:'Depósito bancario'};
 const when=d=>new Intl.DateTimeFormat('es-MX',{dateStyle:'long',timeStyle:'short',timeZone:'America/Mexico_City'}).format(new Date(d));
 const SITE='https://insertcoinmx.com/tienda/';
 const first=n=>esc(String(n||'').trim().split(/\s+/)[0]);
 const copy={
- manual_pending:{buyer:['Apartamos tu pedido',o=>'Hola, '+first(o.name)+'. Tus playeras están apartadas hasta el '+when(o.expiresAt)+' (hora del centro). Haz tu pago por el total exacto y pon tu folio como concepto. Lo confirmamos a mano y te avisamos por aquí.'],operations:['Pago por verificar',()=>'Revisa si ya entró el pago y confírmalo en el administrador. No envíes nada antes.']},
+ manual_pending:{buyer:['Apartamos tu pedido',o=>'Hola, '+first(o.name)+'. Tus playeras están apartadas hasta el '+when(o.expiresAt)+' (hora del centro). Haz tu pago por el total exacto y pon tu folio como concepto. Mándanos tu comprobante por WhatsApp al 444 423 3271. Si necesitas más tiempo, escríbenos por ahí antes de esa hora.'],operations:['Pago por verificar',()=>'Revisa si ya entró el pago y confírmalo en el administrador. No envíes nada antes.']},
  payment_confirmed:{buyer:['Tu pago quedó confirmado',o=>'Gracias, '+first(o.name)+'. Ya estamos preparando tu envío. Te mandamos el número de rastreo en cuanto salga.'],operations:['Nueva venta',()=>'Pago confirmado. Genera la guía en Skydropx y registra el rastreo en el administrador.']},
  shipped:{buyer:['Tu pedido va en camino',o=>'Hola, '+first(o.name)+'. Ya salió tu pedido. Con este número puedes seguirlo en la página de la paquetería.']},
  tracking_updated:{buyer:['Corregimos tu número de rastreo',()=>'El número que te mandamos antes tenía un error. Usa este para seguir tu pedido.']},

@@ -21,6 +21,7 @@ def route(r):
  if 'icmx_live_shop_catalog' in u:return r.fulfill(headers=H,json=CAT)
  if '/functions/v1/' in u:
   d=q.post_data_json or {};a=d.get('action')
+  if a=='hold':return r.fulfill(headers=H,json=dict(items=d['items'],remaining=900000))
   if a=='bonus':return r.fulfill(headers=H,json=dict(bonus=None,free=FREE if st['free'] else None))
   if a=='quote':return r.fulfill(headers=H,json=LOCAL if d['delivery']['postalCode'].startswith('78') else FEDEX)
   if a=='place':
@@ -51,8 +52,8 @@ with sync_playwright() as p:
     if mode=='gratis':
      expect(g.locator('#cartFoot')).to_contain_text('$0');expect(g.locator('[name=pay]')).to_have_count(0);expect(g.locator('#placeTestOrder')).to_have_text('Confirmar pedido')
     else:
-     expect(g.locator('#cartFoot')).to_contain_text('A convenir');g.locator('[name=pay][value=transfer]').check()
-    shot('2');g.click('#placeTestOrder');expect(dlg).to_contain_text('Pedido confirmado' if mode=='gratis' else 'Datos para transferencia');expect(dlg).to_contain_text('acordar la entrega');shot('3')
+     expect(g.locator('#cartFoot')).to_contain_text('Entrega a convenir');g.locator('[name=pay][value=transfer]').check()
+    shot('2');g.click('#placeTestOrder');expect(dlg).to_contain_text('Pedido confirmado' if mode=='gratis' else 'CLABE para transferencia');expect(dlg).to_contain_text('acordar la entrega');shot('3')
     assert st['place']['rateId']=='local' and st['place']['method']=='transfer'
    assert g.evaluate('document.documentElement.scrollWidth<=innerWidth');assert not errs,errs;c.close()
  b.close()
