@@ -5,6 +5,7 @@ PROD="ncsloozpsjhflujpwqoi.supabase.co ynugqxbtszhsupadqdkz.supabase.co db.ncslo
 for h in $PROD; do echo "0.0.0.0 $h" | sudo tee -a /etc/hosts >/dev/null; done
 for h in $PROD; do [ "$(getent ahostsv4 "$h" | awk 'NR==1{print $1}')" = "0.0.0.0" ] || { echo "CANDADO: $h sigue accesible"; exit 1; }; done
 SALIDA="$(ip route show default | awk '{print $5; exit}')"
+# Cubre a todos los contenedores; las bases, que son las que pueden iniciar conexiones, llevan además la dirección anulada.
 sudo iptables -I DOCKER-USER -o "$SALIDA" -j REJECT
-for c in $(docker ps --format '{{.Names}}' | grep '^supabase_'); do for h in $PROD; do docker exec -u 0 "$c" sh -c "echo '0.0.0.0 $h' >> /etc/hosts"; done; done
+for c in $(docker ps --format '{{.Names}}' | grep '^supabase_db_'); do for h in $PROD; do docker exec -u 0 "$c" sh -c "echo '0.0.0.0 $h' >> /etc/hosts"; done; done
 echo "Candado de red puesto: salida por $SALIDA cerrada para los contenedores."
