@@ -1,0 +1,51 @@
+name: Entorno de pruebas · Tienda (aislado)
+on:
+  push:
+    branches: ['lab/entorno-pruebas-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: entorno-pruebas-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pruebas:
+    name: Lógica real, proveedores simulados
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: qa/entorno-pruebas
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.10
+      - run: npm install --no-audit --no-fund
+      - name: Levantar dos Supabase desechables y cortar su salida a internet
+        run: bash arrancar.sh
+      - name: Pruebas en la versión de producción y en la candidata
+        run: node correr.mjs
+      - name: Resumen
+        if: always()
+        run: cat .reporte/resultados.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultados
+          path: qa/entorno-pruebas/.reporte/
+          include-hidden-files: true
+          retention-days: 14
+      - name: Destruir el entorno
+        if: always()
+        run: bash apagar.sh
+      - name: Veredicto de la candidata
+        run: node veredicto.mjs

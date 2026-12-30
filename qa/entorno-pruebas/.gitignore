@@ -1,0 +1,7 @@
+node_modules
+.armado
+.armado-salida.ts
+.reporte
+.temp
+entorno.json
+package-lock.json
