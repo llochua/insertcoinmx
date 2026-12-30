@@ -86,6 +86,7 @@ export async function limpiarTodo(){
  limpiar();
  await db.tienda('truncate shop_live.orders,shop_live.mail_outbox,shop_live.shipment_corrections,shop_live.order_archive,shop_live.free_prizes,shop_live.bonus_retirements_v25,shop_live.buyer_quote_limits,shop_live.inventory,shop_live.products cascade');
  if((await db.tienda("select to_regclass('shop_live.checkout_holds') is not null x"))[0].x)await db.tienda('truncate shop_live.checkout_holds');
+ if((await db.tienda("select to_regclass('shop_live.expired_hold_items') is not null x"))[0].x)await db.tienda('truncate shop_live.expired_hold_items');
  await db.album('truncate private_sync.bonus_cards,private_sync.bonus_free_cards,private_sync.pack_issues');
  await db.tienda(`insert into shop_live.products(id,name,price) select 'qa_'||l,'Prueba '||upper(l),${PRECIO} from unnest(array['a','b','c']) l`);
  await db.tienda("insert into shop_live.inventory(product_id,size,on_hand) select 'qa_'||l,t,20 from unnest(array['a','b','c']) l cross join unnest(array['S','M','L','XL']) t");
