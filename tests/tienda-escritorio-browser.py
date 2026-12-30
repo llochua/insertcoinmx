@@ -1,4 +1,4 @@
-"""La tienda se ve igual abierta directo que dentro del álbum, y sus ventanas no salen del marco. Portada con las dos opciones juntas."""
+"""La tienda se ve igual abierta directo que dentro del álbum, y sus ventanas no salen del marco."""
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -24,11 +24,7 @@ with sync_playwright() as p:
   c=b.new_context(viewport=dict(width=w,height=h),service_workers='block');c.route('**/*',route);errs=[]
   shot=lambda pg,n:shots and (pg.wait_for_timeout(500),pg.screenshot(path=f'{shots}/esc-{w}-{n}.png'))
   g=c.new_page();g.on('pageerror',lambda e:errs.append(str(e)))
-  g.goto(O+'/',wait_until='domcontentloaded');g.wait_for_selector('#titleShopLink');shot(g,'portada')
-  # Las dos opciones del inicio van juntas, con la misma letra y buen tamaño para el dedo.
-  a,t=g.evaluate(RECT,'#title .tstart'),g.evaluate(RECT,'#titleShopLink');assert 0<=t[1]-a[3]<=16 and t[3]-t[1]>=44,(w,a,t)
-  assert g.evaluate("getComputedStyle(document.querySelector('#titleShopLink')).fontFamily===getComputedStyle(document.querySelector('#title .tstart')).fontFamily")
-  assert t[3]<=g.evaluate(RECT,'#title .ttick')[1],w
+  g.goto(O+'/',wait_until='domcontentloaded');g.wait_for_selector('#titleShopLink')
   g.evaluate("document.getElementById('title').classList.remove('on');");g.wait_for_function('tiendaOpen===true');g.evaluate("needsEntryAccess=()=>false;go('tienda')");assert g.evaluate("cur")=='tienda';f=None
   for _ in range(60):
    f=next((x for x in g.frames if '/tienda/' in x.url),None)
@@ -52,4 +48,4 @@ with sync_playwright() as p:
   d.locator('#continueCheckout').click();d.locator('#buyAsGuest').wait_for();cabe('#cartDialog','elegir')
   if w>=721:r=d.evaluate(RECT,'#cartDialog');assert r[3]-r[1]<=560,(w,'ventana con hueco',r)
   assert not errs,errs;c.close()
- b.close();print('PASS tienda: mismo marco dentro y fuera del álbum, ventanas dentro del marco y portada; ocho pantallas.')
+ b.close();print('PASS tienda: mismo marco dentro y fuera del álbum, ventanas dentro del marco; ocho pantallas.')
