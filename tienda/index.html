@@ -429,6 +429,32 @@ html.solo{background:#08072b!important}
 #cartDialog .quote-help{display:block;margin-top:10px;color:var(--text)}
 #cartDialog .quote-help-links{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 #cartDialog .quote-help-links a{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid #ffffff4d;border-radius:12px;color:#fff;font-weight:600;font-size:15px;text-decoration:none}
+
+/* Checkout con reloj */
+#holdBar{display:flex;align-items:center;flex:none;color:var(--text);line-height:1.3}#holdBar[hidden]{display:none}#holdBar strong{line-height:1;color:var(--yellow);font-variant-numeric:tabular-nums}
+#holdBar{margin:0;padding:10px 16px 12px;border-radius:0;background:#17153f;position:relative;gap:12px;min-height:62px}
+#holdBar.low{background:#3a2735}#holdBar.low strong{color:#ffc0ba}
+#holdPics{display:flex;flex:none}#holdPics img{width:40px;height:40px;object-fit:cover;border-radius:8px;border:2px solid #17153f;margin-left:-14px}#holdPics img:first-child{margin-left:0}
+#holdText{flex:1;min-width:0;font-size:14px;font-weight:700}
+#holdBar strong{font-size:26px;letter-spacing:-.4px}
+#holdLine{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--yellow);transform-origin:left}
+#holdBar.low #holdLine{background:#ffc0ba}
+#cartDialog .checkout-progress{padding-top:14px}#cartDialog .checkout-progress span{border-top-width:2px}#cartDialog .checkout-progress .current{border-color:var(--text);color:var(--text)}
+#cartDialog .total-line{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#cartDialog .total-line span{font-size:16px;font-weight:700}#cartDialog .total-line small{display:block;margin-top:2px;font-size:13px;font-weight:600;color:var(--muted)}
+#cartDialog .total-line strong{font-size:25px;letter-spacing:-.6px;color:var(--yellow);white-space:nowrap}
+#cartDialog .payment{min-height:80px}
+#cartDialog .drawer-foot .legal-note{margin:0;font-size:12px}
+.pay-head{margin:4px 0 18px}#cartDialog .pay-head h3{font-size:25px;margin:0 0 6px}.pay-head p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
+.pay-data{border:1px solid var(--line);border-radius:14px;background:#17153f;overflow:hidden}
+.pay-data>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 8px 11px 16px;border-top:1px solid var(--line);min-height:66px}.pay-data>div:first-child{border-top:0;background:#201d4d}
+.pay-data small{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}.pay-data b{display:block;font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pay-data>div:first-child b{font-size:26px;letter-spacing:-.6px;color:var(--yellow)}
+.pay-data button{flex:none;min-width:72px;min-height:44px;background:none;border:0;color:var(--yellow);font:700 14px Avenir,system-ui,sans-serif}
+.pay-note{margin:16px 0 22px;font-size:15px;line-height:1.5;color:var(--text)}
+.pay-items{display:grid;gap:10px;padding-top:16px;border-top:1px solid var(--line)}.pay-items>div{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:700}.pay-items img{width:46px;height:46px;border-radius:8px;object-fit:cover}.pay-items small{display:block;margin-top:2px;color:var(--muted);font-size:13px;font-weight:600}
+.pay-more{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:14px}
+@media(max-width:360px){#holdBar{padding-inline:13px;gap:10px}#holdBar strong{font-size:23px}.pay-data>div{padding-left:13px}#cartDialog .total-line strong{font-size:21px}}
 </style><script>if(parent===window)document.documentElement.classList.add('solo');addEventListener('DOMContentLoaded',()=>{if(parent===window)document.getElementById('albumLink').setAttribute('aria-label','Ir al álbum')})</script></head>
 <body>
 <header class="top"><button type="button" class="vback" id="albumLink" aria-label="Menú"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg><span class="solo-album">Álbum</span></button><h1 class="vt">Tienda</h1><span class="sim"></span><button type="button" id="myOrdersNav"><span>Mis pedidos</span></button><button id="cartOpen" type="button" class="rb" aria-label="Abrir carrito"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.3 12h11.8L22 7H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="19" cy="20" r="1.2"/></svg><span class="cart-badge" id="cartCount">0</span></button><button type="button" class="rb" id="snd" aria-label="Sonido"></button></header>
@@ -440,7 +466,7 @@ html.solo{background:#08072b!important}
 </div></main>
 <footer><div class="shell">Insert Coin MX</div></footer>
 <dialog id="detailDialog" aria-labelledby="detailTitle"><div class="d-top"><h2 id="detailTitle">Detalle de playera</h2><button class="close" data-close="detailDialog" aria-label="Cerrar detalle">✕</button></div><div id="detailBody" class="detail"></div><div class="mobile-detail-foot" id="mobileDetailFoot"></div></dialog>
-<dialog id="cartDialog" class="drawer" aria-labelledby="cartTitle"><div class="d-top"><div class="cart-heading"><button class="back-step" id="cartBack" aria-label="Volver" hidden><svg class="ico" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M5 12h14"/></svg></button><h2 id="cartTitle" tabindex="-1">Tu carrito</h2></div><button class="close" data-close="cartDialog" aria-label="Cerrar compra">✕</button></div><div class="checkout-progress" id="checkoutProgress" aria-label="Progreso de compra" hidden></div><div class="drawer-body" id="cartBody"></div><div class="drawer-foot" id="cartFoot"></div></dialog>
+<dialog id="cartDialog" class="drawer" aria-labelledby="cartTitle"><div class="d-top"><div class="cart-heading"><button class="back-step" id="cartBack" aria-label="Volver" hidden><svg class="ico" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M5 12h14"/></svg></button><h2 id="cartTitle" tabindex="-1">Tu carrito</h2></div><button class="close" data-close="cartDialog" aria-label="Cerrar compra">✕</button></div><div id="holdBar" role="timer" aria-label="Tiempo para terminar tu compra" hidden><span id="holdPics" aria-hidden="true"></span><span id="holdText"></span><strong id="holdTime">15:00</strong><i id="holdLine" aria-hidden="true"></i></div><div class="checkout-progress" id="checkoutProgress" aria-label="Progreso de compra" hidden></div><div class="drawer-body" id="cartBody"></div><div class="drawer-foot" id="cartFoot"></div></dialog>
 <div class="mobile-cart-bar" id="mobileCartBar" hidden><div class="cart-summary"><span id="mobileCartItems">0 playeras</span><strong id="mobileCartTotal">$0 MXN</strong></div><button class="btn" id="mobileCartOpen">Ver carrito</button></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <script src="../content/shop-analytics.js?v=20261226local"></script>
@@ -694,6 +720,8 @@ globalThis.ShopConfig=Object.freeze({mode:'remote',shippingEnabled:true,albumEna
   myBonus:async()=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'bonus'},a.token,'POST',a.source)},
   myOrders:async(offset=0)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'orders',offset},a.token,'POST',a.source)},
   quoteShipping:async(x)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{...x,action:'quote'},a.token,'POST',a.source)},
+  hold:async(items,expectedSubtotal)=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'hold',items,expectedSubtotal},a.token,'POST',a.source)},
+  holdRelease:async()=>{const a=await checkoutAuth();return api('/functions/v1/shop-live-shipping',{action:'hold_release'},a.token,'POST',a.source)},
   placeShipping:async(x)=>{const a=await checkoutAuth();const r=await api('/functions/v1/shop-live-shipping',{...x,action:'place'},a.token,'POST',a.source);channel?.postMessage('change');emit();return r},
   salesStatus:async()=>{if(!albumOrigin&&!privatePreview)return rpc('status');const a=await checkoutAuth();return (await api('/functions/v1/shop-live-shipping',{action:'access'},a.token,'POST',a.source)).allowed===true}, buyerEmail:()=>guestView?'':albumSession()?.user?.email||'',
   readiness:async()=>api('/functions/v1/shop-live-shipping',{action:'readiness'},await token()),
@@ -792,7 +820,7 @@ const finalPrice=p=>salePrice(p)-Math.round(salePrice(p)*cardPct()/100);
 const wasPrice=(was,now)=>now<was?'<span class="sr">Precio normal </span><s>'+money(was)+'</s><span class="sr"> Ahora </span>':'';
 const priceHtml=(p,note=false)=>{const now=finalPrice(p),cut=now<p.price,pct=cardPct();return '<div class="price'+(cut?' has-offer':'')+'">'+(cut?'<span class="old-price">'+wasPrice(p.price,now)+'<span class="sale-label">−'+Math.round((1-now/p.price)*100)+'%</span></span>':'')+'<span class="now-price">'+money(now)+' <span class="currency">MXN</span></span>'+(note&&pct?'<span class="price-note">Con tu carta de '+pct+'%. Envío aparte.</span>':'')+'</div>'};
 const subtotal=()=>cartItems().reduce((t,x)=>t+x.n*salePrice(x.p),0);
-function updateCart(){try{localStorage.setItem(CART_KEY,JSON.stringify(cart))}catch{}const count=cartItems().reduce((t,x)=>t+x.n,0);$('cartCount').textContent=count;$('mobileCartBar').hidden=count===0;$('mobileCartItems').textContent=count+' '+(count===1?'playera':'playeras');$('mobileCartTotal').textContent=money(subtotal()-(cardPct()?bonusCut():0))+' MXN';document.body.classList.toggle('has-cart',count>0);renderProducts();}
+function updateCart(){if(catalogLoaded&&!Object.keys(cart).length&&!placing&&ownHold()){setHold(null);ShopStore.holdRelease().then(()=>refreshCatalog()).catch(()=>{})}try{localStorage.setItem(CART_KEY,JSON.stringify(cart))}catch{}const count=cartItems().reduce((t,x)=>t+x.n,0);$('cartCount').textContent=count;$('mobileCartBar').hidden=count===0;$('mobileCartItems').textContent=count+' '+(count===1?'playera':'playeras');$('mobileCartTotal').textContent=money(subtotal()-(cardPct()?bonusCut():0))+' MXN';document.body.classList.toggle('has-cart',count>0);renderProducts();}
 function photo(p,small=false,first=true){const isMock=!!p.mockup;return '<div class="photo'+(isMock?' is-mockup':'')+'"><img src="'+safe(asset(p.mockup||'../../d/'+p.id+'.webp'))+'" alt="'+safe((isMock?'Mockup de ':'Estampado de ')+p.name)+'" '+(small||!first?'loading="lazy"':'')+' decoding="async">'+(!isMock&&!small?'<span class="ref-label">Arte de referencia</span>':'')+'</div>'}
 function sizesHtml(p){return '<div class="sizes" aria-label="Tallas disponibles">'+SIZE.map(s=>'<span class="size-tag'+(stockLeft(p,s)?'':' off')+'" aria-label="'+s+(stockLeft(p,s)?' disponible':' no disponible')+'">'+s+'</span>').join('')+'</div>'}
 let shown=[];
@@ -834,6 +862,43 @@ const iconSvg=p=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+p+'<
 const waLink=text=>'https://wa.me/524444233271'+(text?'?text='+encodeURIComponent(text):'');
 const mailLink=(subject,text)=>'mailto:holaincomx@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text);
 const helpLine='<p class="help-line">¿Dudas o problemas? <a href="'+waLink()+'" target="_blank" rel="noopener noreferrer">WhatsApp 444 423 3271</a> · <a href="mailto:holaincomx@gmail.com">Correo</a></p>';
+// Checkout con reloj. El servidor aparta y suelta (shop_live_checkout_hold.sql); aquí solo se muestra y se recuerda lo propio.
+let hold=null,cardUntil=0,holdEnding=false;
+const holdKey=()=>'icmx.shop.live.hold:'+ShopStore.checkoutIdentityKey(),HOLD_MS=15*60e3;
+function setHold(h){hold=h;try{if(h)localStorage.setItem(holdKey(),JSON.stringify(h));else localStorage.removeItem(holdKey())}catch{}drawHold()}
+// Tras recargar o cambiar de identidad se recupera el apartado de este navegador.
+function ownHold(){
+ if(hold&&hold.who!==ShopStore.checkoutIdentityKey())hold=null;
+ if(!hold)try{const h=JSON.parse(localStorage.getItem(holdKey())||'null');if(h?.until>Date.now()&&h.until<=Date.now()+HOLD_MS&&Array.isArray(h.items)&&h.who===ShopStore.checkoutIdentityKey())hold=h}catch{}
+ return hold&&hold.until>Date.now()?hold:null;
+}
+async function startHold(){const items=checkoutItems(),h=await ShopStore.hold(items,subtotal());if(!(Number(h?.remaining)>0))throw Error('No pudimos apartar tus playeras. Intenta nuevamente.');setHold({who:ShopStore.checkoutIdentityKey(),items,until:Date.now()+Math.min(HOLD_MS,Math.max(0,Number(h?.remaining)||0))})}
+const pic=id=>'<img src="'+safe(asset(byId[id]?.mockup||'../../d/'+id+'.webp'))+'" alt="">';
+const holdUntil=()=>cartStep==='card'?cardUntil:['delivery','shipping','method'].includes(cartStep)?hold?.until||0:0;
+function drawHold(){
+ const until=holdUntil(),left=Math.max(0,Math.ceil((until-Date.now())/1000));
+ $('holdBar').hidden=!until;if(!until)return;
+ const items=(cartStep==='card'?activeCardOrder?.items:hold.items)||[],n=items.reduce((t,x)=>t+x.qty,0),pics=[...new Set(items.map(x=>x.id))].slice(0,3).map(pic).join('');
+ if($('holdPics').dataset.h!==pics){$('holdPics').dataset.h=pics;$('holdPics').innerHTML=pics}
+ $('holdTime').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('holdLine').style.transform='scaleX('+Math.min(1,left/900)+')';
+ $('holdBar').classList.toggle('low',left<=120);$('holdText').textContent=left<=120?'Queda poco tiempo':n===1?'1 playera apartada':n+' playeras apartadas';
+}
+async function endHold(){
+ // Nunca a mitad de una cotización, un pedido o un pago: se espera el resultado.
+ if(holdEnding||placing||checkoutBusy||quoteBusy||cardBusy)return;
+ holdEnding=true;
+ try{
+  const step=cartStep,order=step==='card'?activeCardOrder:null,wasOpen=$('cartDialog').open;
+  if(order){
+   unmountCard();let done;
+   try{done=await ShopStore.cancelUnpaidCard(order.id)}catch{cardUntil=0;await checkCardResult(order);return}
+   activeCardOrder=null;rememberCard(null);cardUntil=0;for(const x of done.items||order.items||[])cart[x.id+'|'+x.size]=x.qty;loadBonus();
+  }else setHold(null);
+  clearQuote();await refreshCatalog(true).catch(()=>{});
+  if(wasOpen&&$('cartDialog').open){cartInventoryNotice='';renderCart();cartError(cartItems().length?'Se acabó el tiempo y soltamos tus playeras. Tu carrito sigue aquí: puedes intentarlo otra vez.':'Se acabó el tiempo y tus playeras ya no están disponibles.')}
+ }finally{holdEnding=false}
+}
+setInterval(()=>{if(hold&&hold.until<=Date.now()&&!holdUntil()){if(!placing&&!checkoutBusy)setHold(null);return}const u=holdUntil();if(!u)return;drawHold();if(u<=Date.now())endHold()},500);
 function cartScreen(step,title,body,foot='',back=false){
  if(cartStep==='recovery'&&step!=='recovery'){recoveryHandle?.dispose();recoveryHandle=null}if(cartStep==='orders'&&step!=='orders'){historyGeneration++;orderHistory=[]}
  const changed=cartStep!==step;
@@ -844,6 +909,7 @@ function cartScreen(step,title,body,foot='',back=false){
  if(!progress.hidden){const active=Math.min(idx,2);progress.innerHTML=['Entrega','Envío','Pago'].map((label,i)=>'<span class="'+(i===active?'current':i<active?'done':'')+'" '+(i===active?'aria-current="step"':'')+'>'+label+'</span>').join('')}
  $('cartTitle').textContent=title;$('cartBack').hidden=!back;
  $('cartBody').innerHTML=body+helpLine;$('cartFoot').innerHTML=foot;$('cartFoot').hidden=!foot;
+ drawHold();
  if(changed){$('cartBody').scrollTop=0;if(d.open)$('cartTitle').focus({preventScroll:true})}
 }
 const amountSummary=(amount,label='Subtotal')=>'<div class="subtotal'+(label.startsWith('Total')||label==='Subtotal'?' is-total':'')+'"><span>'+label+'</span><strong>'+money(amount)+' MXN</strong></div>';
@@ -901,7 +967,7 @@ function streetOnly(street,number){
 function renderDelivery(){
  if(!cartItems().length){renderCart();return}
  unmountCard();if(!deliveryData.email&&ShopStore.buyerEmail())deliveryData.email=ShopStore.buyerEmail();
- const body='<div class="flow-panel">'+(ShopStore.isShopGuest()?'<p class="caption">Compras sin cuenta. Te mandamos el estatus y el rastreo a tu correo.</p>':'')+'<p class="lead">Ingresa la dirección donde quieres recibir tu pedido. Solo realizamos envíos dentro de la República Mexicana.</p><p class="legal-note">Usamos estos datos para preparar tu entrega. Consulta el <a href="condiciones.html#privacidad" target="_blank" rel="noopener noreferrer">aviso de privacidad</a>.</p><form id="deliveryForm" class="delivery-form">'+
+ const body='<div class="flow-panel">'+(ShopStore.isShopGuest()?'<p class="caption">Compras sin cuenta. Te mandamos el estatus y el rastreo a tu correo.</p>':'')+'<form id="deliveryForm" class="delivery-form">'+
  '<fieldset class="field-group"><legend>Contacto</legend><div class="field-grid">'+
  deliveryField('name','Nombre completo','Ej. Ana García','autocomplete="name" required minlength="3" maxlength="30"','full')+
  deliveryField('email','Correo electrónico','correo@ejemplo.com','type="email" autocomplete="email" required maxlength="254"','contact-wide')+
@@ -916,7 +982,7 @@ function renderDelivery(){
  deliveryField('interior','Núm. interior','Ej. 2B','maxlength="30"','',true)+
  '<label class="field full" style="display:block" id="streetNameNumber" hidden><input type="checkbox" name="streetNumberIsName" value="1" style="width:auto;min-height:0" '+(deliveryData.streetNumberIsName==='1'?'checked':'')+'> El número final forma parte del nombre oficial de la calle</label>'+
   deliveryField('reference','Referencias','Ej. Portón negro','required maxlength="40"','full')+
- '<p class="caption full">Calle y números: máximo 45 caracteres en total (incluidos espacios e interior).</p></div></fieldset><p id="deliveryStatus" class="form-message" role="status"></p></form></div>';
+ '<p class="caption full">Calle y números: máximo 45 caracteres en total (incluidos espacios e interior).</p></div></fieldset><p id="deliveryStatus" class="form-message" role="status"></p></form><p class="caption" style="margin:18px 0 0">Enviamos solo dentro de México. Usamos estos datos para tu entrega. <a href="condiciones.html#privacidad" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a></p></div>';
  cartScreen('delivery','Datos de entrega',body,'<button type="submit" form="deliveryForm" class="btn wide" id="quoteShipping">Cotizar envío</button>',true);
  function updateStreetNameChoice(){const f=$('deliveryForm'),box=f.elements.streetNumberIsName,street=f.elements.street.value.trim(),num=f.elements.number.value.trim();const eligible=!!num&&street.toLowerCase().endsWith(num.toLowerCase())&&streetOnly(street,num)!==street;$('streetNameNumber').hidden=!eligible;if(!eligible){box.checked=false;deliveryData.streetNumberIsName=''}}
  updateStreetNameChoice();
@@ -959,6 +1025,8 @@ async function renderCheckout(){
  if(!ShopConfig.mpPublicKey||!await ShopStore.salesStatus().catch(()=>false)){cartError('La tienda aún no está abierta.');return}
  if(manualId()){await checkManual();return}
  if(!cartItems().length){renderCart();return}
+ try{await startHold()}catch(e){await refreshCatalog(true).catch(()=>{});renderCart();cartError(e.message||'No pudimos apartar tus playeras. Intenta nuevamente.');return}
+ if(!$('cartDialog').open)return;
  if(shippingEnabled){renderDelivery();return}
  renderPaymentSelection();
  }catch(e){if($('cartDialog').open)cartError(e.message||'No se pudo verificar la disponibilidad. Intenta nuevamente.')}finally{checkoutBusy=false;if(button?.isConnected)button.disabled=false}
@@ -985,17 +1053,15 @@ function renderPaymentSelection(fresh=false){
  unmountCard();
  const items=cartItems();if(!items.length){renderCart();return}
  if(shippingEnabled&&(!chosenRate||!shippingTicket||quoteSignature!==signatureForQuote())){clearQuote();renderDelivery();return}
- const count=items.reduce((n,x)=>n+x.n,0);
- const summary='<div class="order-mini">'+photo(items[0].p,true)+'<div class="order-desc"><strong>'+safe(items[0].p.name)+(items.length>1?' y '+(items.length-1)+' más':'')+'</strong><small>'+count+' '+(count===1?'playera':'playeras')+' '+(items.length===1?'· Talla '+safe(items[0].size):'')+'</small></div></div>';
- const methods=[['card','Tarjeta de crédito o débito','Procesado por Mercado Pago'],['transfer','Transferencia SPEI','BBVA · Confirmamos tu pago a mano'],['deposit','Depósito bancario','BBVA · Confirmamos tu pago a mano']];
+ const methods=[['card','Tarjeta de crédito o débito','Pago inmediato con Mercado Pago'],['transfer','Transferencia o depósito','Tendrás 2 horas para pagar']];
  const nothingDue=!!chosenRate&&subtotal()-activeCut().cut+chosenRate.cost===0;
- const body='<div class="flow-panel">'+summary+'<section class="checkout-section"><div class="section-title">Entrega</div><div class="shipping-row">'+iconSvg('<path d="M3 7h12v10H3zM15 10h3l3 4v3h-6"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>')+'<div><strong>'+ (isLocalRate(chosenRate)?'Entrega local a convenir':chosenRate?safe(chosenRate.carrier)+' · '+safe(chosenRate.service):'Envío pendiente de cotizar') +'</strong><span>'+ (isLocalRate(chosenRate)?localNote:chosenRate?safe(deliveryData.postalCode)+' · '+money(chosenRate.cost)+' MXN':'Pendiente de cotizar.') +'</span></div></div></section>'+(nothingDue?'':'<section class="checkout-section" aria-label="Método de pago"><h3 style="font-size:19px">Método de pago</h3>'+methods.map(([value,label,desc])=>'<label class="payment"><input type="radio" name="pay" value="'+value+'" '+(selectedPayment===value?'checked':'')+'><span class="pay-label">'+label+'<small>'+desc+'</small></span>'+iconSvg(payIcons[value])+'</label>').join('')+'</section>')+'</div>';
- const card=activeCut(),cut=card.cut,both=freeCut()&&bonusCut();displayedBonus=cardKey(card);if(cut)window.ShopAnalytics?.bonusOffered(analyticsCart(),analyticsPct(card),cut);const pick=both?'<section class="checkout-section" aria-label="Carta para este pedido"><h3 style="font-size:19px">Elige una carta</h3>'+[['free','Playera gratis','−'+money(freeCut())+' en una playera'],['pct',bonus.pct+'% de descuento','−'+money(bonusCut())+' en tus playeras']].map(([v,l,d])=>'<label class="payment"><input type="radio" name="useCard" value="'+v+'" '+(card.kind===v?'checked':'')+'><span class="pay-label">'+l+'<small>'+d+'. La otra se guarda.</small></span></label>').join('')+'</section>':'';cartScreen('method','Finalizar compra',body.replace('<section class="checkout-section">',m=>pick+m),amountSummary(subtotal(),'Subtotal de playeras')+(cut?'<div class="subtotal is-cut"><span>'+card.label+'</span><strong>−'+money(cut)+' MXN</strong></div>':'')+(chosenRate?shippingSummary(chosenRate)+amountSummary(subtotal()-cut+chosenRate.cost,'Total'):'')+'<p class="legal-note">Al continuar, aceptas los <a href="condiciones.html#terminos" target="_blank" rel="noopener noreferrer">términos de venta</a>. Consulta el <a href="condiciones.html#privacidad" target="_blank" rel="noopener noreferrer">aviso de privacidad</a>.</p><button class="btn wide" id="placeTestOrder">'+(nothingDue?'Confirmar pedido':selectedPayment==='card'?'Continuar al pago':'Ver datos de pago')+'</button>',true);
+ const body='<div class="flow-panel"><section class="checkout-section"><div class="section-title">Entrega</div><div class="shipping-row">'+iconSvg('<path d="M3 7h12v10H3zM15 10h3l3 4v3h-6"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>')+'<div><strong>'+ (isLocalRate(chosenRate)?'Entrega local a convenir':chosenRate?safe(chosenRate.carrier)+' · '+safe(chosenRate.service):'Envío pendiente de cotizar') +'</strong><span>'+ (isLocalRate(chosenRate)?localNote:chosenRate?safe(deliveryData.postalCode)+' · '+money(chosenRate.cost)+' MXN':'Pendiente de cotizar.') +'</span></div></div></section>'+(nothingDue?'':'<section class="checkout-section" aria-label="Método de pago"><div class="section-title">¿Cómo quieres pagar?</div>'+methods.map(([value,label,desc])=>'<label class="payment"><input type="radio" name="pay" value="'+value+'" '+(selectedPayment===value?'checked':'')+'><span class="pay-label">'+label+'<small>'+desc+'</small></span>'+iconSvg(payIcons[value])+'</label>').join('')+'</section>')+'</div>';
+ const card=activeCut(),cut=card.cut,both=freeCut()&&bonusCut();displayedBonus=cardKey(card);if(cut)window.ShopAnalytics?.bonusOffered(analyticsCart(),analyticsPct(card),cut);const pick=both?'<section class="checkout-section" aria-label="Carta para este pedido"><h3 style="font-size:19px">Elige una carta</h3>'+[['free','Playera gratis','−'+money(freeCut())+' en una playera'],['pct',bonus.pct+'% de descuento','−'+money(bonusCut())+' en tus playeras']].map(([v,l,d])=>'<label class="payment"><input type="radio" name="useCard" value="'+v+'" '+(card.kind===v?'checked':'')+'><span class="pay-label">'+l+'<small>'+d+'. La otra se guarda.</small></span></label>').join('')+'</section>':'';cartScreen('method','Finalizar compra',body.replace('<section class="checkout-section">',m=>pick+m),(!cut&&chosenRate?'<div class="total-line"><span>Total<small>'+(isLocalRate(chosenRate)?'Entrega a convenir':'Incluye '+money(chosenRate.cost)+' de envío')+'</small></span><strong>'+money(subtotal()+chosenRate.cost)+' MXN</strong></div>':amountSummary(subtotal(),'Subtotal de playeras'))+(cut?'<div class="subtotal is-cut"><span>'+card.label+'</span><strong>−'+money(cut)+' MXN</strong></div>':'')+(cut&&chosenRate?shippingSummary(chosenRate)+amountSummary(subtotal()-cut+chosenRate.cost,'Total'):'')+'<p class="legal-note">Al continuar, aceptas los <a href="condiciones.html#terminos" target="_blank" rel="noopener noreferrer">términos de venta</a>. Consulta el <a href="condiciones.html#privacidad" target="_blank" rel="noopener noreferrer">aviso de privacidad</a>.</p><button class="btn wide" id="placeTestOrder">'+(nothingDue?'Confirmar pedido':selectedPayment==='card'?'Continuar al pago':'Ver datos de pago')+'</button>',true);
 }
 const historyTabs=()=>ShopStore.hasBothSessions?.()?'<div class="history-tabs" role="group" aria-label="Tus compras">'+[[false,'Con tu cuenta'],[true,'Sin cuenta']].map(([g,l])=>'<button type="button" class="btn '+(ShopStore.viewingGuest()===g?'':'outline')+'" data-history-guest="'+(g?'1':'')+'" aria-pressed="'+(ShopStore.viewingGuest()===g)+'">'+l+'</button>').join('')+'</div>':'';
 function historyMarkup(orders,linked=false){
  const states={pending:'Pendiente',confirmed:'Confirmado',shipped:'Enviado',cancelled:'Cancelado',expired:'Vencido'};
- const methods={card:'Tarjeta',transfer:'Transferencia',deposit:'Depósito'};
+ const methods={card:'Tarjeta',transfer:'Transferencia o depósito',deposit:'Depósito'};
  if(!orders.length)return '<div class="cart-empty"><h3>No tienes pedidos</h3><p>Aquí aparecerán tus futuras compras.</p></div>';
  return orders.map(o=>{
   const local=isLocalOrder(o),state=local&&o.status==='shipped'?'Entregado':states[o.status]||'Por verificar',method=o.total===0?'Sin cobro':methods[o.method]||'Pago',ref=safe(String(o.id||'').slice(0,8).toUpperCase()),pending=o.status==='pending';
@@ -1081,6 +1147,8 @@ async function refreshCatalog(force=false){
   if(revision!==catalogRefreshId||(!force&&(placing||checkoutBusy||loginBusy||quoteBusy)))return false;
   const before=JSON.stringify(cartItems().map(x=>[x.key,x.n,salePrice(x.p)]));
   const rawBefore=JSON.stringify(cart);
+  // Lo que esta persona ya apartó sigue disponible para ella.
+  const mine=ownHold();if(mine)for(const x of mine.items){const p=list.find(p=>p.id===x.id);if(p?.stock)p.stock[x.size]=(p.stock[x.size]||0)+x.qty}
   PRODUCTS=list;byId=Object.fromEntries(list.map(p=>[p.id,p]));
   for(const [key,n] of Object.entries(cart)){
     const [id,size]=key.split('|'),max=byId[id]?.stock[size]||0;
@@ -1113,6 +1181,7 @@ async function placeTestOrder(){
     window.ShopAnalytics?.payment(analyticsCart(),method,cut,analyticsPct(card));
     const o=await (shippingEnabled?ShopStore.placeShipping({...input,requestId}):ShopStore.place({...input,requestId}));
     window.ShopAnalytics?.reserved(o);
+    if(method==='card'&&ownHold())o.expiresAt=ownHold().until;setHold(null);
     cart={};requestId=null;requestSignature='';clearQuote();deliveryData={};bonus=free=null;useCard='free';loadBonus();updateCart();await refreshCatalog(true).catch(()=>{});placing=false;
     if(method==='card'&&ShopStore.mode==='remote'&&ShopConfig.mpPublicKey){await renderCardPayment(o);return}
     if(method!=='card'){rememberManual(o.id);manualResult(o);return}
@@ -1122,7 +1191,16 @@ async function placeTestOrder(){
 const manualKey=()=> 'icmx.shop.live.manualOrder:'+ShopStore.checkoutIdentityKey();
 function manualId(){try{return ShopStore.checkoutIdentityKey().startsWith('album:')?localStorage.getItem(manualKey()):null}catch{return null}}
 function rememberManual(id){try{if(id)localStorage.setItem(manualKey(),id);else localStorage.removeItem(manualKey())}catch{}}
+const payRow=(label,text,copy)=>'<div><span><small>'+safe(label)+'</small><b>'+safe(text)+'</b></span>'+(copy?'<button type="button" data-bank-copy="'+safe(copy)+'" aria-label="Copiar '+safe(label)+'">Copiar</button>':'')+'</div>';
+const payLimit=o=>{const d=new Date(o.expiresAt),hour=d.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'});return (d.getHours()%12===1?'la ':'las ')+hour+(d.toDateString()===new Date().toDateString()?'':' del '+d.toLocaleDateString('es-MX',{day:'numeric',month:'long'}))};
+const orderWa=o=>waLink('Hola, hice el pedido '+o.id.slice(0,8).toUpperCase()+': '+(o.items||[]).map(x=>x.qty+' '+(x.name||x.id)+' talla '+x.size).join(', ')+'. Total: '+money(o.total??o.subtotal)+' MXN. Pago por transferencia o depósito.');
+// Pedido por pagar: el total y las cuentas primero, y WhatsApp como acción principal.
+function manualPending(o){
+ const k=o.bankInstructions,ref=o.id.slice(0,8).toUpperCase(),fresh=o.expiresAt-Date.now()>115*60e3&&o.expiresAt-Date.now()<=121*60e3;
+ cartScreen('result','Pedido '+ref,'<div class="flow-panel"><div class="pay-head"><h3>'+(fresh?'Tienes 2 horas para pagar':'Paga antes de '+safe(payLimit(o)))+'</h3><p>'+(fresh?'Apartamos tus playeras hasta '+safe(payLimit(o)):'Hasta esa hora siguen apartadas tus playeras')+'</p></div><div class="pay-data">'+payRow('Total exacto',money(o.total??o.subtotal)+' MXN',((o.total??o.subtotal)/100).toFixed(2))+payRow('CLABE para transferencia',k.clabe,k.clabe)+payRow('Cuenta para depósito',k.account,k.account)+payRow('Concepto',ref,ref)+payRow(k.bank,k.beneficiary)+'</div><p class="pay-note">'+(isLocalOrder(o)?'Este pago no incluye envío. Te contactamos para acordar la entrega. ':'')+'Cuando pagues, mándanos tu comprobante por WhatsApp. Si necesitas más tiempo, escríbenos por ahí.</p><div class="pay-items">'+(o.items||[]).map(x=>'<div>'+pic(x.id)+'<span>'+safe(x.name||x.id)+'<small>Talla '+safe(x.size)+(x.qty>1?' · '+safe(x.qty)+' piezas':'')+'</small></span></div>').join('')+'</div>'+(o.discount?'<p class="caption" style="margin:14px 0 0">Usaste tu carta '+cardName(o)+': −'+money(o.discount)+' MXN</p>':'')+'<div class="pay-more"><button type="button" class="text-link" id="manualCheck">Consultar estado</button><button type="button" class="text-link" id="manualRelease" data-order="'+safe(o.id)+'">No pagué, liberar mi reserva</button></div></div>','<a class="btn wide" href="'+safe(orderWa(o))+'" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>');
+}
 function manualResult(o){
+ if(o.status==='pending'&&o.bankInstructions&&!o.awaitingReview){manualPending(o);return}
  const pending=o.status==='pending',paid=['confirmed','shipped'].includes(o.status),ref=o.id.slice(0,8).toUpperCase();
  if(paid)window.ShopAnalytics?.purchase(o);
  let details='';
@@ -1295,6 +1373,7 @@ async function changeCardMethod(){
  catch(e){cartScreen('result','Consulta tu pago','<p class="lead">No se canceló la reserva. Revisa el estado de Mercado Pago.</p>','<button class="btn wide" id="cardCheck">Consultar estado</button>');cartError(e.message)}finally{cardBusy=false}
 }
 async function renderCardPayment(o,known=false){
+ if(activeCardOrder?.id!==o.id||!cardUntil)cardUntil=o.mpState?0:o.expiresAt||0;
  unmountCard();activeCardOrder=o;rememberCard(o);
  const generation=cardGeneration;let ready=false,payerEmail=buyerEmail()||o.payerEmail||'';
  cartScreen('card','Pago con tarjeta','<div class="flow-panel"><div class="card-total"><span>Total</span><strong>'+money(o.total??o.subtotal)+' MXN</strong></div><p class="card-note">'+(isLocalOrder(o)?'No incluye envío: lo acordamos contigo. ':o.shippingCost?'Incluye envío. ':'')+'Tu pago con tarjeta es procesado por <strong>Mercado Pago</strong>.</p><p class="loading-line" id="mpLoading" role="status">Cargando formulario seguro…</p><div class="card-wrap" id="cardPaymentBrick_container"></div></div>');

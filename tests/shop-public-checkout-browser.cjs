@@ -37,6 +37,7 @@ const sdk=`export function createClient(url,key,{auth}){return {auth:{signInAnon
       assert.equal(req.headers()['x-icmx-identity'],'album');
       switch(b.action){
        case 'access':return respond({allowed:true});
+       case 'hold':return respond({items:b.items,remaining:900000});
        case 'bonus':throw Error('unidentified buyer must not query album bonus');
        case 'quote':return respond({rates:[{rateId:'mock-rate',carrier:'QA',service:'Estándar',cost:5125,days:3}],ticket:'mock-ticket'});
        case 'place':assert.equal(b.method,'transfer');assert.equal(b.bonusId,undefined);assert.equal(b.freeId,undefined);assert.equal(b.delivery.email,'qa@example.test');placed=true;return respond(o);

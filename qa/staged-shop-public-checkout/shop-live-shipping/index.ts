@@ -130,6 +130,17 @@ Deno.serve(async(req:Request)=>{
  if(!access.ok||access.d!==true)return response({message:'La tienda aún no está abierta.'},403);
  }
 
+ // Apartar el carrito al entrar al checkout: el reloj lo lleva la base; aquí solo se identifica a la persona.
+ if(!preview&&b.action==='hold'){
+  const h=await json(base+'/rest/v1/rpc/icmx_live_shop_hold_start',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id,p_items:cart(b).items})});
+  if(h.ok&&h.d)return response(h.d);
+  const why=String(h.d?.message||'');
+  return response({message:['La tienda aún no está abierta.','Máximo 5 playeras por pedido.','Puedes apartar hasta 5 playeras sin pagar. Paga o cancela tu pedido pendiente.','Inventario cambió: revisa tu carrito','Demasiados intentos por hoy. Escríbenos por WhatsApp y te ayudamos.'].includes(why)?why:'No pudimos apartar tus playeras. Intenta nuevamente.'},409);
+ }
+ if(!preview&&b.action==='hold_release'){
+  const h=await json(base+'/rest/v1/rpc/icmx_live_shop_hold_release',{method:'POST',headers:spHeaders,body:JSON.stringify({p_user:u.d.id})});
+  return h.ok?response(h.d):response({message:'No pudimos soltar tus playeras. Se liberan solas en unos minutos.'},503);
+ }
  const c=preview?{count:1,subtotal:29900,items:[]}:cart(b),d=preview?{postalCode:'64000',state:'Nuevo León',city:'Monterrey',colony:'Centro'}:delivery(b.delivery);
  if(!preview&&gate.d!==true&&c.count!==1)return response({message:'La validación privada permite una sola playera.'},400);
  if(b.action==='quote'||preview){

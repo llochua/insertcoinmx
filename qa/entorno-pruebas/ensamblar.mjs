@@ -30,4 +30,4 @@ export function sql(e,carpeta){
  return fs.readdirSync(d).filter(f=>f.endsWith('.sql')).sort().map(f=>{
   let t=aplicar(fs.readFileSync(path.join(d,f),'utf8'),cambiosSql(e));revisarTexto(f,t);return [f,t]});
 }
-export const sqlCandidata=()=>['shop_live_order_link.sql','shop_live_hold_limit.sql'].map(f=>[f,fs.readFileSync(path.join(ORIGEN.candidata,'sql',f),'utf8')]);
+export const sqlCandidata=()=>['shop_live_order_link.sql','shop_live_hold_limit.sql','shop_live_checkout_hold.sql'].map(f=>[f,fs.readFileSync(path.join(ORIGEN.candidata,'sql',f),'utf8')]);
