@@ -18,19 +18,14 @@ alter table shop_live.checkout_holds add column if not exists held_from timestam
 alter table shop_live.checkout_holds enable row level security;
 revoke all on shop_live.checkout_holds from public,anon,authenticated,service_role;
 
--- Una pieza (diseño + talla) que vence sin pago queda bloqueada para esa identidad hasta medianoche de México.
-create table if not exists shop_live.expired_hold_items(
- album_user_id uuid not null,
- product_id text not null,
- size text not null,
- expiry_day date not null,
- primary key(album_user_id,product_id,size,expiry_day)
-);
-alter table shop_live.expired_hold_items enable row level security;
-revoke all on shop_live.expired_hold_items from public,anon,authenticated,service_role;
-
--- Tiempo que una identidad tuvo apartada cada pieza y la soltó sin pagar, por día de México. Al juntar 2 horas ya no puede
--- volver a apartarla ese día: así cancelar justo antes de vencer no sirve para acapararla.
+-- Regla de Jos (30 dic 2026): quien deja vencer o cancela puede volver a apartar de inmediato. Solo se bloquea hasta la
+-- medianoche de México a quien junta más de 2 horas y media en el día apartando la misma pieza (diseño + talla) sin pagarla.
+-- 2:30 deja vencer una transferencia completa, con sus minutos de checkout, y todavía volver a intentarlo.
+drop trigger if exists expired_items_order_guard on shop_live.orders; -- versión anterior: bloqueaba al primer vencimiento
+drop function if exists shop_live.expired_items_order_guard();
+drop function if exists shop_live.check_expired_items(uuid,jsonb);
+drop function if exists shop_live.remember_expired_items(uuid,jsonb,timestamptz);
+drop table if exists shop_live.expired_hold_items;
 create table if not exists shop_live.held_item_time(
  album_user_id uuid not null,
  product_id text not null,
@@ -44,46 +39,32 @@ revoke all on shop_live.held_item_time from public,anon,authenticated,service_ro
 create or replace function shop_live.mexico_day(p_at timestamptz) returns date language sql stable set search_path='' as $$select (p_at at time zone 'America/Mexico_City')::date$$;
 create or replace function shop_live.remember_held_time(p_user uuid,p_items jsonb,p_from timestamptz,p_to timestamptz) returns void language sql set search_path='' as $$
  insert into shop_live.held_item_time as t(album_user_id,product_id,size,day,held)
- select distinct p_user,x->>'id',x->>'size',shop_live.mexico_day(now()),p_to-p_from
+ select distinct p_user,x->>'id',x->>'size',shop_live.mexico_day(p_to),p_to-p_from
  from pg_catalog.jsonb_array_elements(p_items) x where p_user is not null and p_to>p_from
  on conflict(album_user_id,product_id,size,day) do update set held=t.held+excluded.held
 $$;
-create or replace function shop_live.remember_expired_items(p_user uuid,p_items jsonb,p_until timestamptz) returns void language sql set search_path='' as $$
- insert into shop_live.expired_hold_items(album_user_id,product_id,size,expiry_day)
- select p_user,x->>'id',x->>'size',shop_live.mexico_day(p_until)
- from pg_catalog.jsonb_array_elements(p_items) x
- where p_user is not null
- on conflict do nothing
-$$;
-create or replace function shop_live.check_expired_items(p_user uuid,p_items jsonb) returns void language plpgsql set search_path='' as $$
+create or replace function shop_live.check_held_time(p_user uuid,p_items jsonb) returns void language plpgsql set search_path='' as $$
 begin
- if exists(select 1 from shop_live.expired_hold_items e
- join pg_catalog.jsonb_array_elements(p_items) x on e.product_id=x->>'id' and e.size=x->>'size'
- where e.album_user_id=p_user and e.expiry_day=shop_live.mexico_day(now())) then
-  raise exception 'Este apartado venció. Puedes volver mañana o escríbenos por WhatsApp y te ayudamos.';
- end if;
  if exists(select 1 from shop_live.held_item_time t
  join pg_catalog.jsonb_array_elements(p_items) x on t.product_id=x->>'id' and t.size=x->>'size'
- where t.album_user_id=p_user and t.day=shop_live.mexico_day(now()) and t.held>=interval '2 hours') then
-  raise exception 'Ya apartaste esta playera por hoy. Puedes volver mañana o escríbenos por WhatsApp y te ayudamos.';
+ where t.album_user_id=p_user and t.day=shop_live.mexico_day(now()) and t.held>interval '2 hours 30 minutes') then
+  raise exception 'Ya apartaste esta playera varias veces hoy sin pagarla. Puedes volver mañana o escríbenos por WhatsApp y te ayudamos.';
  end if;
 end$$;
-create or replace function shop_live.expired_items_order_guard() returns trigger language plpgsql security definer set search_path='' as $$
+create or replace function shop_live.held_time_order_guard() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  if tg_op='INSERT' then
-  if new.status='pending' then perform shop_live.check_expired_items(new.album_user_id,new.items);end if;
- elsif old.status='pending' and new.status='expired' then
-  perform shop_live.remember_expired_items(new.album_user_id,new.items,new.expires_at);
+  if new.status='pending' then perform shop_live.check_held_time(new.album_user_id,new.items);end if;
  -- Los que el administrador amplió a 24 horas no cuentan.
- elsif old.status='pending' and new.status='cancelled' and new.expires_at-new.created_at<=interval '3 hours' then
+ elsif old.status='pending' and new.status in ('expired','cancelled') and new.expires_at-new.created_at<=interval '3 hours' then
   perform shop_live.remember_held_time(new.album_user_id,new.items,new.created_at,least(now(),new.expires_at));
  end if;
  return new;
 end$$;
-revoke all on function shop_live.mexico_day(timestamptz),shop_live.remember_held_time(uuid,jsonb,timestamptz,timestamptz),shop_live.remember_expired_items(uuid,jsonb,timestamptz),shop_live.check_expired_items(uuid,jsonb),shop_live.expired_items_order_guard() from public,anon,authenticated,service_role;
-drop trigger if exists expired_items_order_guard on shop_live.orders;
-create trigger expired_items_order_guard before insert or update of status on shop_live.orders
- for each row execute function shop_live.expired_items_order_guard();
+revoke all on function shop_live.mexico_day(timestamptz),shop_live.remember_held_time(uuid,jsonb,timestamptz,timestamptz),shop_live.check_held_time(uuid,jsonb),shop_live.held_time_order_guard() from public,anon,authenticated,service_role;
+drop trigger if exists held_time_order_guard on shop_live.orders;
+create trigger held_time_order_guard before insert or update of status on shop_live.orders
+ for each row execute function shop_live.held_time_order_guard();
 
 create or replace function shop_live.is_local_delivery(p_shipping jsonb,p_delivery jsonb) returns boolean language sql stable set search_path='' as $fn$
  select coalesce(p_shipping->>'rateId'='local' and (shop_live.postal_match(p_delivery->>'postalCode',p_delivery->>'city',p_delivery->>'state')->>'local')::boolean,false)
@@ -97,8 +78,7 @@ declare h shop_live.checkout_holds;
 begin
  select * into h from shop_live.checkout_holds where album_user_id=p_user and items is not null for update;
  if not found then return null;end if;
- if h.expires_at<=now() then perform shop_live.remember_expired_items(p_user,h.items,h.expires_at);
- else perform shop_live.remember_held_time(p_user,h.items,h.held_from,now());end if;
+ perform shop_live.remember_held_time(p_user,h.items,h.held_from,least(now(),h.expires_at));
  update shop_live.inventory i set reserved=i.reserved-(x->>'qty')::integer from pg_catalog.jsonb_array_elements(h.items) x where i.product_id=x->>'id' and i.size=x->>'size';
  update shop_live.checkout_holds set items=null where album_user_id=p_user;
  return case when h.expires_at>now() then h.expires_at end;
@@ -111,7 +91,6 @@ begin
  for u in select album_user_id from shop_live.checkout_holds where items is not null and expires_at<=now() loop
   perform shop_live.release_hold(u);
  end loop;
- delete from shop_live.expired_hold_items where expiry_day<shop_live.mexico_day(now())-1;
  delete from shop_live.held_item_time where day<shop_live.mexico_day(now())-1;
  delete from shop_live.checkout_holds where items is null and window_start<now()-interval '1 day';
  for r in select * from shop_live.orders o where o.status='pending' and not shop_live.order_alive(o) loop
@@ -137,7 +116,7 @@ begin
  from (select value->>'id' id,value->>'size' size,sum((value->>'qty')::int)::int qty from pg_catalog.jsonb_array_elements(p_items) group by 1,2) q;
  if asked>5 then raise exception 'Máximo 5 playeras por pedido.';end if;
  perform shop_live.lock_inventory();perform shop_live.expire_orders();
- perform shop_live.check_expired_items(p_user,normalized);
+ perform shop_live.check_held_time(p_user,normalized);
  select coalesce(sum((i->>'qty')::integer),0) into held from shop_live.orders o cross join lateral pg_catalog.jsonb_array_elements(o.items) i where o.album_user_id=p_user and o.status='pending';
  if held+asked>5 then raise exception 'Puedes apartar hasta 5 playeras sin pagar. Paga o cancela tu pedido pendiente.';end if;
  until_at:=shop_live.release_hold(p_user);

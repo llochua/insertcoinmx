@@ -916,7 +916,7 @@ async function endHold(){
    activeCardOrder=null;rememberCard(null);cardUntil=0;for(const x of done.items||order.items||[])cart[x.id+'|'+x.size]=x.qty;loadBonus();
   }else setHold(null);
   clearQuote();await refreshCatalog(true).catch(()=>{});
-  if(wasOpen&&$('cartDialog').open){cartInventoryNotice='';renderCart();cartError(cartItems().length?'Se acabó el tiempo y soltamos tus playeras. Hoy ya no puedes volver a apartarlas: regresa mañana o escríbenos por WhatsApp y te ayudamos.':'Se acabó el tiempo y tus playeras ya no están disponibles.')}
+  if(wasOpen&&$('cartDialog').open){cartInventoryNotice='';renderCart();cartError(cartItems().length?'Se acabó el tiempo y soltamos tus playeras. Tu carrito sigue aquí: puedes apartarlas otra vez.':'Se acabó el tiempo y tus playeras ya no están disponibles.')}
  }finally{holdEnding=false}
 }
 setInterval(()=>{if(hold&&hold.until<=Date.now()&&!holdUntil()){if(!placing&&!checkoutBusy)setHold(null);return}const u=holdUntil();if(!u)return;drawHold();if(u<=Date.now())endHold()},500);
@@ -940,7 +940,7 @@ const localNote='Este pago no incluye envío. Después de tu compra te contactam
 const shippingSummary=r=>isLocalRate(r)?'<div class="subtotal"><span>Envío</span><strong>A convenir</strong></div>':amountSummary(r.cost,'Envío');
 function cartError(message){
  const div=document.createElement('div');div.className='cart-error';div.setAttribute('role','alert');div.textContent=message;
- if(/^(Este apartado venció|Ya apartaste esta playera|Se acabó el tiempo y soltamos)/.test(message)){const a=document.createElement('a');a.href=waLink('Hola, venció mi apartado y necesito ayuda con mi compra.');a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir WhatsApp';a.className='quote-help-links';div.append(document.createElement('br'),a)}
+ if(message.startsWith('Ya apartaste esta playera')){const a=document.createElement('a');a.href=waLink('Hola, necesito ayuda para apartar una playera.');a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir WhatsApp';a.className='quote-help-links';div.append(document.createElement('br'),a)}
  $('cartBody').querySelector('.cart-error:not(#mpLoading)')?.remove();$('cartBody').prepend(div);$('cartBody').scrollTop=0;
 }
 // Al salir de las compras sin cuenta, el carrito vuelve a la cuenta del álbum. Nunca a mitad de un pago.

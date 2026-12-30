@@ -5,8 +5,8 @@ prueba('LIM-02',F,'Más de cinco sumando pedidos','Alta','La suma de pedidos sin
  const s=await registrado();for(const [q,z] of [[20,'M'],[20,'L'],[3,'S'],[3,'S'],[2,'S'],[1,'S']])await apartar(s,[art('qa_a',z,q)]);const m=await apart();
  espera(m<=5,`Una sola cuenta dejó ${m} playeras apartadas sin pagar.`);return `Máximo ${m} apartadas por persona`});
 prueba('LIM-03',F,'Pedidos simultáneos de la misma persona','Alta','No se rebasa el límite por mandarlos al mismo tiempo',async()=>{const s=await invitado(),d=await varios(6,()=>entrega()),q=await Promise.all(d.map(x=>cotizar(s,n(3),x)));const r=await Promise.all(d.map((x,i)=>apartar(s,n(3),{entrega:x,cotizacion:q[i]}))),m=await apart();espera(m<=5,m+' apartadas con '+r.filter(x=>x.ok).length+' pedidos simultáneos');return '6 pedidos de 3: '+m+' apartadas'});
-prueba('LIM-04',F,'Pagar, cancelar o vencer libera el cupo','Media','Se puede volver a apartar',async({v})=>{
- const s=await invitado(),ad=await cuentaTienda(true);let p=debe(await apartar(s,n(5))).pedido;await envio(s,{action:'cancel_manual',orderId:p});p=debe(await apartar(s,n(5),{metodo:'card'})).pedido;await envejecer(p,16);const libres=v==='candidata'?[art('qa_b','M',5)]:n(5);p=debe(await apartar(s,libres)).pedido;await confirmar(ad,p);debe(await apartar(s,libres));return 'Cupo libre después de cancelar, vencer y pagar'});
+prueba('LIM-04',F,'Pagar, cancelar o vencer libera el cupo','Media','Se puede volver a apartar, también la misma pieza',async()=>{
+ const s=await invitado(),ad=await cuentaTienda(true);let p=debe(await apartar(s,n(5))).pedido;await envio(s,{action:'cancel_manual',orderId:p});p=debe(await apartar(s,n(5),{metodo:'card'})).pedido;await envejecer(p,16);p=debe(await apartar(s,n(5))).pedido;await confirmar(ad,p);debe(await apartar(s,n(5)));return 'Cupo libre después de cancelar, vencer y pagar'});
 prueba('LIM-05',F,'Una persona abre muchas sesiones nuevas','Alta','No debería poder bloquear una parte importante del inventario',async({v})=>{
  // Inventario del tamaño real: 72 piezas en total.
  for(const l of 'abc')for(const t of ['S','M','L','XL'])await surtir('qa_'+l,t,6);const lugares=['a','b','c'].flatMap(l=>['S','M','L','XL'].map(t=>['qa_'+l,t]));let ses=0,ped=0;
@@ -15,14 +15,14 @@ prueba('LIM-05',F,'Una persona abre muchas sesiones nuevas','Alta','No debería 
 prueba('LIM-06',F,'Apartar una y otra vez','Media','Hay un tope diario por persona',async()=>{const s=await invitado();let ok=0;for(let i=0;i<14;i++){const r=await apartar(s,n(1),{});await db.tienda('delete from shop_live.buyer_quote_limits');if(r.ok){ok++;await envio(s,{action:'cancel_manual',orderId:r.pedido})}}espera(ok===10,ok+' pedidos en un día');return '10 pedidos en 24 horas; los siguientes se rechazan'});
 prueba('LIM-07',F,'Cotizar sin parar','Media','Tope de cotizaciones por persona',async()=>{const s=await invitado(),d=entrega(),r=[];for(let i=0;i<11;i++)r.push((await cotizar(s,n(1),d)).s);espera(r.slice(0,8).every(x=>x===200)&&r.slice(8).every(x=>x===429),r.join());return '8 cotizaciones y después 429'});
 // Simula 24 horas en pasos de 15 minutos: en cuanto la pieza queda libre, el acaparador la vuelve a apartar.
-const TOPE=4; // horas al día que una misma persona puede tener bloqueada una pieza sin pagar. Criterio propuesto; lo deciden Jos y GPT.
+const TOPE=5; // horas al día que una misma sesión puede tener bloqueada una pieza sin pagar. Era 4; sube a 5 por la regla de Jos (30 dic): siempre se puede volver, salvo abuso.
 const acaparar=async(sesiones,items,metodo)=>{let paso=0,veces=0;const usadas=new Set();const clave=items.map(x=>x.id+x.size);
  for(let t=0;t<96;t++){await catalogo();const libres=async()=>(await db.tienda('select count(*)::int n from shop_live.inventory where product_id||size=any($1) and on_hand>reserved',[clave]))[0].n;
   if(await libres())for(const s of sesiones){const r=await apartar(s,items,{metodo});if(r.ok){veces++;usadas.add(s.uid);if(!await libres())break}}
   if(!await libres())paso++;await avanzar(15)}
  if(!veces)throw Error('nunca se pudo apartar: la prueba no demuestra nada');return {horas:paso/4,veces,sesiones:usadas.size}};
 const jug=v=>({jugador:v==='produccion'}),dice=x=>`${x.horas} de 24 horas bloqueada, con ${x.veces} apartados y ${x.sesiones} ${x.sesiones===1?'sesión':'sesiones'}`;
-const medir=async(sesiones,items)=>{const o=[];for(const m of ['card','transfer']){await db.tienda('truncate shop_live.orders cascade');if((await db.tienda("select to_regclass('shop_live.expired_hold_items') is not null x"))[0].x)await db.tienda('truncate shop_live.expired_hold_items,shop_live.held_item_time');await db.tienda('update shop_live.inventory set reserved=0');o.push([m==='card'?'Tarjeta':'Transferencia',await acaparar(sesiones,items,m)])}const txt=o.map(([k,x])=>k+': '+dice(x)).join('. ')+'.';espera(o.every(([,x])=>x.horas<=TOPE),txt);return txt};
+const medir=async(sesiones,items)=>{const o=[];for(const m of ['card','transfer']){await db.tienda('truncate shop_live.orders cascade');if((await db.tienda("select to_regclass('shop_live.held_item_time') is not null x"))[0].x)await db.tienda('truncate shop_live.held_item_time');await db.tienda('update shop_live.inventory set reserved=0');o.push([m==='card'?'Tarjeta':'Transferencia',await acaparar(sesiones,items,m)])}const txt=o.map(([k,x])=>k+': '+dice(x)).join('. ')+'.';espera(o.every(([,x])=>x.horas<=TOPE),txt);return txt};
 prueba('LIM-08',F,'Volver a apartar la última pieza cada vez que vence','Alta',`Una sola sesión no la bloquea más de ${TOPE} horas al día`,async({v})=>{await surtir('qa_a','M',1);return medir([await invitado(jug(v))],[art('qa_a','M',1)])});
 prueba('LIM-09',F,'Turnarse entre sesiones para no soltar la pieza','Alta',`Diez sesiones de la misma persona no la bloquean más de ${TOPE} horas al día`,async({v})=>{await surtir('qa_a','M',1);return medir(await varios(10,()=>invitado(jug(v))),[art('qa_a','M',1)])});
 prueba('LIM-10',F,'Acaparar un diseño completo','Alta',`Una sesión no deja un diseño agotado en todas sus tallas más de ${TOPE} horas al día`,async({v})=>{const T=['S','M','L','XL'];for(const t of T)await surtir('qa_a',t,1);return medir([await invitado(jug(v))],T.map(t=>art('qa_a',t,1)))});
@@ -35,11 +35,19 @@ prueba('LIM-12',F,'Sumar el reloj del checkout y la transferencia','Alta',`Una s
   if((await existencias('qa_a','M')).reserved)min+=5;await avanzar(5)}
  const txt=`${(min/60).toFixed(1)} de 24 horas bloqueada por una sesión: ${rel} entradas al checkout y ${ped} transferencias.`;espera(min/60<=TOPE,txt);return txt},['candidata']);
 
-prueba('LIM-13',F,'No volver a apartar el mismo diseño y talla el día que venció','Alta','Vencer checkout o transferencia bloquea ambos caminos; otra talla y otro comprador siguen disponibles',async()=>{const s=await invitado(),I=n(1),h=await envio(s,{action:'hold',items:I,expectedSubtotal:29900});espera(h.ok,'no pudo apartar inicialmente');await db.tienda("update shop_live.checkout_holds set expires_at=now()-interval '1 second' where album_user_id=$1",[s.uid]);await catalogo();const r=await envio(s,{action:'hold',items:I,expectedSubtotal:29900}),p=await apartar(s,I);for(const x of [r,p])espera(!x.ok&&/WhatsApp/.test(x.d?.message||''),'no bloqueó con aviso de WhatsApp');const q=debe(await apartar(s,[art('qa_a','L',1)])).pedido;await db.tienda("update shop_live.orders set expires_at=now()-interval '1 second' where id=$1",[q]);await catalogo();const h2=await envio(s,{action:'hold',items:[art('qa_a','L',1)],expectedSubtotal:29900});espera(!h2.ok&&/WhatsApp/.test(h2.d?.message||''),'transferencia vencida no bloqueó checkout');debe(await apartar(await invitado(),I));debe(await apartar(s,[art('qa_b','M',1)]));return 'Bloqueo cruzado, aviso WhatsApp y otras piezas disponibles'},['candidata']);
+prueba('LIM-13',F,'Volver después de que venció; bloqueo solo si es deliberado','Alta','Quien deja vencer vuelve a apartar la misma pieza de inmediato; quien junta más de 2 horas y media en el día se bloquea',async()=>{
+ const s=await invitado(),I=n(1),pide=(x,y)=>envio(x,{action:'hold',items:y,expectedSubtotal:29900});
+ // Vence en el checkout tres veces y siempre puede volver.
+ for(let i=0;i<3;i++){debe(await pide(s,I));await avanzar(16);await catalogo();espera((await existencias('qa_a','M')).reserved===0,'no se soltó')}
+ // Vence una transferencia completa y también puede volver, por las dos formas de apartar.
+ const c=await invitado();debe(await apartar(c,I));await avanzar(121);await catalogo();const h=await pide(c,I);espera(h.ok,'no dejó volver tras vencer la transferencia: '+JSON.stringify(h.d));debe(await apartar(c,I));
+ // La segunda transferencia vencida ya suma más de 2 horas y media: bloqueo con aviso, en los dos caminos.
+ await avanzar(121);await catalogo();for(const x of [await pide(c,I),await apartar(c,I)])espera(!x.ok&&/varias veces hoy.*WhatsApp/.test(x.d?.message||''),'no bloqueó con aviso: '+JSON.stringify(x.d));
+ debe(await apartar(c,[art('qa_a','L',1)]));debe(await apartar(await invitado(),I));return 'Vuelve tras 3 vencimientos de checkout y tras una transferencia vencida; se bloquea a la segunda transferencia. Otra talla y otra persona siguen libres'},['candidata']);
 prueba('LIM-14',F,'Cancelar justo antes de que venza para volver a apartar','Alta',`Una sola sesión no bloquea una pieza más de ${TOPE} horas al día cancelando y soltando por su cuenta`,async()=>{
  const I=[art('qa_a','M',1)],o=[];
  for(const modo of ['transferencia','checkout','ambos']){
-  await db.tienda('truncate shop_live.orders cascade');await db.tienda('truncate shop_live.expired_hold_items,shop_live.held_item_time,shop_live.checkout_holds');await db.tienda('update shop_live.inventory set reserved=0');await surtir('qa_a','M',1);
+  await db.tienda('truncate shop_live.orders cascade');await db.tienda('truncate shop_live.held_item_time,shop_live.checkout_holds');await db.tienda('update shop_live.inventory set reserved=0');await surtir('qa_a','M',1);
   const s=await invitado({jugador:false}),fuera=async()=>(await existencias('qa_a','M')).reserved===1;let min=0,veces=0,p=null,reloj=false,edad=0;
   // Pasos de 5 minutos: suelta por su cuenta 5 minutos antes de vencer y vuelve a apartar enseguida.
   for(let t=0;t<288;t++){await catalogo();
@@ -54,12 +62,11 @@ prueba('LIM-15',F,'El bloqueo del día termina a la medianoche de México','Alta
  const dia=async x=>(await db.tienda("select shop_live.mexico_day($1::timestamptz)::text d",[x]))[0].d;
  for(const [antes,despues,a,b] of [['2027-01-01T05:59:59.999Z','2027-01-01T06:00:00Z','2026-12-31','2027-01-01'],['2027-07-01T05:59:59.999Z','2027-07-01T06:00:00Z','2027-06-30','2027-07-01']])espera(await dia(antes)===a&&await dia(despues)===b,'la frontera no cae a medianoche: '+await dia(antes)+' / '+await dia(despues));
  const I=n(1),otra=[art('qa_b','M',1)],s=await invitado(),pide=x=>envio(s,{action:'hold',items:x,expectedSubtotal:29900});
- debe(await pide(I));await db.tienda("update shop_live.checkout_holds set expires_at=now()-interval '1 second' where album_user_id=$1",[s.uid]);await catalogo();
- await db.tienda("insert into shop_live.held_item_time values($1,'qa_b','M',shop_live.mexico_day(now()),'2 hours')",[s.uid]);
- rechaza(await pide(I),'no bloqueó el mismo día');rechaza(await pide(otra),'no bloqueó por tiempo acumulado');
+ await db.tienda("insert into shop_live.held_item_time values($1,'qa_a','M',shop_live.mexico_day(now()),'2 hours 31 minutes'),($1,'qa_b','M',shop_live.mexico_day(now()),'2 hours 30 minutes')",[s.uid]);
+ rechaza(await pide(I),'no bloqueó por tiempo acumulado');debe(await pide(otra));
  // Pasa la medianoche: lo anotado ayer ya no cuenta.
- await db.tienda('update shop_live.expired_hold_items set expiry_day=expiry_day-1');await db.tienda('update shop_live.held_item_time set day=day-1');
- debe(await pide(I));debe(await pide(otra));return 'Frontera exacta en enero y julio; al día siguiente se puede volver a apartar'},['candidata']);
+ await db.tienda('update shop_live.held_item_time set day=day-1');
+ debe(await pide(I));return 'Frontera exacta en enero y julio; al día siguiente se puede volver a apartar'},['candidata']);
 prueba('LIM-16',F,'Cancelar de buena fe no castiga','Media','Quien se equivoca, cancela pronto y vuelve a comprar puede hacerlo; lo ampliado por el administrador no cuenta',async()=>{
  const s=await invitado(),I=n(1),ad=await cuentaTienda(true);for(let i=0;i<3;i++){const p=debe(await apartar(s,I)).pedido;await envejecer(p,20);debe(await envio(s,{action:'cancel_manual',orderId:p}))}
  const p=debe(await apartar(s,I)).pedido;debe(await rpc('tienda',ad.token,'icmx_live_shop_extend_manual',{p_id:p}));await envejecer(p,600);debe(await envio(s,{action:'cancel_manual',orderId:p}));
