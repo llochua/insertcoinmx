@@ -1278,7 +1278,8 @@ if(btn.id==='manualRelease'){releaseManual(btn);return}
 if(btn.dataset.resumeOrder){resumeOrder(btn.dataset.resumeOrder);return}
 if(btn.id==='buyAsGuest'){renderCheckout(true);return}
 if(btn.id==='goSignIn'){renderSignIn();return}
-if(btn.id==='changeBuyer'){resumeHistory=false;renderCheckoutChoice();return}
+// Al cambiar de identidad se suelta lo apartado con la anterior: si no, su propia última pieza saldría agotada.
+if(btn.id==='changeBuyer'){resumeHistory=false;if(!ownHold()){renderCheckoutChoice();return}btn.disabled=true;ShopStore.holdRelease().catch(()=>{}).then(()=>{setHold(null);if($('cartDialog').open&&cartStep==='cart')renderCheckoutChoice()});return}
 if(btn.id==='linkedRefresh'){renderLinkedOrder(linkedToken());return}
 if(btn.id==='myOrdersNext'||btn.id==='myOrdersPrev'){renderMyOrders(Math.max(0,historyOffset+(btn.id==='myOrdersNext'?20:-20)));return}
 if(['myOrdersNav','myOrdersTop','myOrdersCart','myOrdersRefresh'].includes(btn.id)){if(!$('cartDialog').open)$('cartDialog').showModal();renderMyOrders();return}

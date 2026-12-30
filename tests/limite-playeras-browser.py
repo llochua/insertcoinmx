@@ -20,6 +20,7 @@ def route(r):
  if 'icmx_live_shop_catalog' in u:return r.fulfill(headers=H,json=CAT)
  if '/functions/v1/' in u:
   d=q.post_data_json or {};a=d.get('action')
+  if a=='hold':return r.fulfill(headers=H,json=dict(items=d['items'],remaining=900000))
   if a=='bonus':return r.fulfill(headers=H,json=dict(bonus=None,free=None))
   if a=='quote':
    st['q'].append(d.get('resume'));m=st['mode']
