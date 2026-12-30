@@ -254,6 +254,8 @@ body:has(dialog[open]){overflow:hidden}
 #cartDialog .field select:focus{border-color:var(--yellow);box-shadow:0 0 0 2px #ffd40024}
 #cartDialog .field input[readonly]{background:transparent;border-style:dashed;cursor:default}
 #postalHint a{color:inherit;text-decoration:underline}
+#cartDialog .btn[aria-busy=true]{display:flex;align-items:center;justify-content:center;gap:10px;opacity:1;cursor:progress}
+.spin{width:18px;height:18px;flex:none;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
 #cartDialog .delivery-form{display:grid;gap:25px}
 #cartDialog .field-group{border:0;padding:0;margin:0;min-width:0}
 #cartDialog .field-group legend{padding:0;margin:0 0 14px;font-size:17px;font-weight:700;color:var(--text);letter-spacing:-.2px}
@@ -1068,20 +1070,24 @@ function renderRates(){
 }
 async function renderCheckout(asGuest=false){
  if(checkoutBusy||placing)return;leaveGuestView();checkoutBusy=true;
- const button=$('continueCheckout');if(button)button.disabled=true;
+ // Respuesta inmediata: crear la sesión y apartar toma unos segundos, y sin aviso parece que el botón no sirve.
+ const button=$(asGuest?'buyAsGuest':'continueCheckout'),label=button?.textContent;
+ if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.innerHTML='<i class="spin" aria-hidden="true"></i><span role="status">'+(asGuest?cartItems().reduce((s,x)=>s+x.n,0)>1?'Apartando tus playeras…':'Apartando tu playera…':'Un momento…')+'</span>'}
+ const others=asGuest?[...document.querySelectorAll('#goSignIn')]:[];others.forEach(x=>x.disabled=true);
  try{
  if(await refreshCatalog(true)){renderCart();return}
  if(!$('cartDialog').open)return;
  // Nadie entra como invitado sin decidirlo: la elección aparece hasta que quiere pagar.
  if(!await ShopStore.ensureCheckoutSession(asGuest)){renderCheckoutChoice();return}
- if(!ShopConfig.mpPublicKey||!await ShopStore.salesStatus().catch(()=>false)){cartError('La tienda aún no está abierta.');return}
+ // Si la tienda está cerrada, el servidor lo dice al apartar: no hace falta otra consulta antes.
+ if(!ShopConfig.mpPublicKey){cartError('La tienda aún no está abierta.');return}
  if(manualId()){await checkManual();return}
  if(!cartItems().length){renderCart();return}
  try{await startHold()}catch(e){await refreshCatalog(true).catch(()=>{});renderCart();cartError(e.message||'No pudimos apartar tus playeras. Intenta nuevamente.');return}
  if(!$('cartDialog').open)return;
  if(shippingEnabled){renderDelivery();return}
  renderPaymentSelection();
- }catch(e){if($('cartDialog').open)cartError(e.message||'No se pudo verificar la disponibilidad. Intenta nuevamente.')}finally{checkoutBusy=false;if(button?.isConnected)button.disabled=false}
+ }catch(e){if($('cartDialog').open)cartError(e.message||'No se pudo verificar la disponibilidad. Intenta nuevamente.')}finally{checkoutBusy=false;if(button?.isConnected){button.disabled=false;button.removeAttribute('aria-busy');button.textContent=label}others.forEach(x=>x.disabled=false)}
 }
 let bonus=null,free=null,useCard='free',bonusFor='',bonusGeneration=0,displayedBonus='';
 // Playera gratis: cubre UNA pieza a elegir. No se combina con la de porcentaje; el pedido usa una sola carta.

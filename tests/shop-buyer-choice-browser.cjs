@@ -11,20 +11,24 @@ signInWithPassword:async({email,password})=>password==='correcta'?save('ALBUM',{
 resetPasswordForEmail:async(e,o)=>{globalThis.__reset=[e,o.redirectTo];return{error:null}}}}}`;
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  try{for(const [w,h] of [[390,844],[320,640],[1280,800]]){
-  const c=await browser.newContext({viewport:{width:w,height:h},serviceWorkers:'block'}),errors=[],released=[];
+  const c=await browser.newContext({viewport:{width:w,height:h},serviceWorkers:'block'}),errors=[],released=[],llamadas=[];let lento=0;
   await c.route('**/*',async r=>{const q=r.request(),u=new URL(q.url());if(q.method()==='OPTIONS')return r.fulfill({status:204,headers:H});
    if(u.origin===origin){if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'album'});let f=path.join(root,u.pathname);if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');return fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404,body:''})}
    if(u.pathname.includes('supabase-js'))return r.fulfill({contentType:'text/javascript',headers:H,body:sdk});
    const json=d=>r.fulfill({headers:H,contentType:'application/json',body:JSON.stringify(d)});
    if(u.pathname.endsWith('icmx_live_shop_catalog'))return json(cat);if(u.pathname.endsWith('icmx_live_shop_status'))return json(true);
-   if(u.pathname.includes('/functions/v1/')){const a=q.postDataJSON().action,t=q.headers().authorization;return json(a==='bonus'?{bonus:t==='Bearer ALBUM'?{id:'eeeeeeee-0000-4000-8000-000000000001',pct:20,expiresAt:Date.now()+864e6,reserved:false}:null,free:null}:a==='orders'?[]:a==='hold'?{remaining:900000}:a==='hold_release'?(released.push(t),{released:true}):{allowed:true})}
+   if(u.pathname.includes('/functions/v1/')){const a=q.postDataJSON().action,t=q.headers().authorization;llamadas.push(a);if(a==='hold'&&lento)await new Promise(s=>setTimeout(s,lento));return json(a==='bonus'?{bonus:t==='Bearer ALBUM'?{id:'eeeeeeee-0000-4000-8000-000000000001',pct:20,expiresAt:Date.now()+864e6,reserved:false}:null,free:null}:a==='orders'?[]:a==='hold'?{remaining:900000}:a==='hold_release'?(released.push(t),{released:true}):{allowed:true})}
    return r.abort()});
   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));const L=s=>p.locator(s),shot=async n=>{if(shots){await p.waitForTimeout(400);await p.screenshot({path:`${shots}/v4-${w}-${n}.png`})}};
   const toPay=async()=>{await p.goto(origin+'/tienda/?playera=arcade');await L('#detailDialog [data-size=S]').click();await p.evaluate(()=>{addCart();openCart()});await L('#continueCheckout').click();await L('#buyAsGuest').waitFor()};
   // Invitado: no hay identidad hasta que él lo elige.
   await toPay();assert.equal(await p.evaluate(()=>globalThis.__guest),undefined);await shot('elegir');
   assert.equal(await p.getByText('Crear cuenta',{exact:true}).getAttribute('href'),origin+'/?cuenta=crear');
-  await L('#cartBack').click();await L('#continueCheckout').click();await L('#buyAsGuest').click();await L('#deliveryForm').waitFor();assert.equal(await p.evaluate(()=>__guest),1);
+  await L('#cartBack').click();await L('#continueCheckout').click();
+  // Responde al instante aunque el servidor tarde, no se puede tocar dos veces y aparta con una sola consulta.
+  lento=1500;llamadas.length=0;await L('#buyAsGuest').click();await p.waitForFunction(()=>document.querySelector('#buyAsGuest')?.textContent==='Apartando tu playera…',null,{timeout:400});
+  assert.equal(await L('#buyAsGuest').isDisabled(),true);assert.equal(await L('#goSignIn').isDisabled(),true);await shot('apartando');await L('#buyAsGuest').click({force:true}).catch(()=>{});
+  await L('#deliveryForm').waitFor();lento=0;assert.equal(await p.evaluate(()=>__guest),1);assert.deepEqual(llamadas.filter(x=>x!=='bonus'),['hold']);
   // Ya como invitado: no vuelve a preguntar, y puede cambiar.
   await L('#cartBack').click();await L('#changeBuyer').waitFor();await L('#continueCheckout').click();await L('#deliveryForm').waitFor();await L('#cartBack').click();await L('#changeBuyer').click();await L('#goSignIn').waitFor();assert.deepEqual(released,['Bearer GUEST'],'suelta lo apartado como invitado');await L('#goSignIn').click();
   // Iniciar sesión aquí mismo: error claro, recuperar y entrar con descuento.
@@ -34,6 +38,8 @@ resetPasswordForEmail:async(e,o)=>{globalThis.__reset=[e,o.redirectTo];return{er
   await L('#signInForm [name=password]').fill('correcta');await L('#signInSubmit').click();await L('#deliveryForm').waitFor();
   assert.equal(await p.evaluate(()=>ShopStore.checkoutIdentityKey()),'album:'+A);assert.ok(p.url().startsWith(origin+'/tienda/'));
   await L('#cartBack').click();await p.getByText('Tu carta de 20%').waitFor();assert.equal(await L('#changeBuyer').count(),0);
+  // Con varias piezas, el aviso va en plural.
+  await p.evaluate(()=>localStorage.clear());await p.goto(origin+'/tienda/?playera=arcade');await L('#detailDialog [data-size=S]').click();await p.evaluate(()=>{addCart();cart['arcade|L']=1;updateCart();openCart()});await L('#continueCheckout').click();lento=1500;await L('#buyAsGuest').click();await p.waitForFunction(()=>document.querySelector('#buyAsGuest')?.textContent==='Apartando tus playeras…',null,{timeout:400});await L('#deliveryForm').waitFor();lento=0;
   // «Mis pedidos» sin sesión también permite entrar.
   await p.evaluate(()=>localStorage.clear());await p.goto(origin+'/tienda/');await L('#myOrdersNav').click();await L('#goSignIn').click();await L('#signInForm [name=email]').fill('a@example.test');await L('#signInForm [name=password]').fill('correcta');await L('#signInSubmit').click();await p.getByText(/Aún no tienes|No tienes|Todavía no/).first().waitFor();
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);await c.close()}
