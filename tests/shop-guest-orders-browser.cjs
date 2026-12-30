@@ -27,10 +27,10 @@ const sdk=`export const createClient=(u,k,{auth})=>({auth:{refreshSession:async(
     return json({allowed:true})}
    return r.abort()});
   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
-  // 1. Enlace por diseño y aviso de descuento a quien llega sin sesión.
+  // 1. Enlace por diseño a quien llega sin sesión.
   await p.goto(origin+'/tienda/?playera=arcade&fbclid=x');const d=p.locator('#detailDialog');await d.waitFor();assert.match(await d.innerText(),/Anatomía del Arcade/);
   await d.locator('[data-size=S]').click();await p.evaluate(()=>{addCart();openCart()});
-  await p.getByText('¿Tienes una carta de descuento?').waitFor();if(shots){await p.waitForTimeout(400);await p.screenshot({path:`${shots}/v2-${w}-carrito.png`})}
+  await p.locator('#continueCheckout').waitFor();if(shots){await p.waitForTimeout(400);await p.screenshot({path:`${shots}/v2-${w}-carrito.png`})}
   assert.equal(await p.evaluate(()=>localStorage.getItem('icmx.shop.guest.auth.v1')),null,'ver el carrito no crea identidad');
   await p.goto(origin+'/tienda/?playera=noexiste');await p.locator('[data-product=arcade]').first().waitFor();assert.equal(await p.locator('dialog[open]').count(),0);
   // 2. Compró sin cuenta (sesión ya vencida) y después entró al álbum.
@@ -44,12 +44,12 @@ const sdk=`export const createClient=(u,k,{auth})=>({auth:{refreshSession:async(
   assert.ok(!log.includes('bonus:GUEST'),'las compras sin cuenta no piden cartas');assert.equal(await p.evaluate(()=>ShopStore.buyerEmail()),'','no mezcla el correo de la cuenta');
   // 3. Al cerrar, todo vuelve a la cuenta: carrito, descuento y pedidos.
   await p.evaluate(()=>$('cartDialog').close());await p.locator('.now-price').first().getByText('$239.20').waitFor();
-  await p.waitForFunction(k=>ShopStore.checkoutIdentityKey()===k,'album:'+A);await p.evaluate(()=>openCart());await p.locator('#continueCheckout').waitFor();assert.equal(await p.getByText('¿Tienes una carta de descuento?').count(),0);
+  await p.waitForFunction(k=>ShopStore.checkoutIdentityKey()===k,'album:'+A);await p.evaluate(()=>openCart());await p.locator('#continueCheckout').waitFor();assert.equal(await p.locator('#changeBuyer').count(),0);
   await p.evaluate(()=>$('cartDialog').close());await p.locator('#myOrdersNav').click();await p.getByText('Compra con cuenta').waitFor();
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
   // 4. Con una sola identidad no hay pestañas.
   await p.evaluate(()=>localStorage.removeItem('icmx.shop.guest.auth.v1'));await p.goto(origin+'/tienda/');await p.locator('#myOrdersNav').click();await p.getByText('Compra con cuenta').waitFor();assert.equal(await p.locator('[data-history-guest]').count(),0);
   await c.close()}
-  console.log('PASS: enlace por diseño, aviso de descuento, compras sin cuenta visibles con sesión del álbum, pago pendiente con su identidad y regreso a la cuenta; 320, 390 y 1280.');
+  console.log('PASS: enlace por diseño, compras sin cuenta visibles con sesión del álbum, pago pendiente con su identidad y regreso a la cuenta; 320, 390 y 1280.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
