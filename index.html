@@ -335,7 +335,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @keyframes tfl{50%{transform:translateY(-10px) rotateX(4deg)}}
 @keyframes tsh{0%,55%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
 #title .tstart{position:relative;font:12px PX;color:#FFD400;letter-spacing:.08em;text-shadow:0 0 12px rgba(255,212,0,.5);animation:b 1.1s steps(2) infinite;margin:0 0 auto}
-#title .title-shop{position:relative;z-index:5;margin:0 auto 14px;color:#fff;font:700 12px AV,system-ui,sans-serif;border:1px solid #ffffff45;border-radius:8px;padding:10px 22px;text-decoration:none;text-align:center;}
+/* Opción secundaria: misma letra pixel que el marcador, discreta y lejos de PRESIONA START, que es la principal. */
+#title .title-shop{position:relative;z-index:5;margin:0 auto 4px;min-height:44px;padding:0 18px;display:flex;align-items:center;color:#ffffffc7;font:9px PX;letter-spacing:.08em;text-decoration:none}
+@media(hover:hover){#title .title-shop:hover{color:#FFD400}}
 #title .title-shop:focus-visible{outline:2px solid #ffd400;outline-offset:3px}
 #title .ttick{position:relative;width:100%;overflow:hidden;border-top:1px solid rgba(255,255,255,.1);padding:11px 0 14px;font:8px PX;color:rgba(255,255,255,.6);white-space:nowrap}
 #title .ttick span{display:inline-block;padding-left:100%;animation:tk 22s linear infinite}
@@ -2662,7 +2664,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
  <div class="tlogo"><img src="logo.png" alt="Insert Coin MX"><div class="tal">EL ÁLBUM</div></div>
  <div class="tfan"><div class="tc l"><div class="fx idle r-dorada" style="--rad:10px;height:100%"><img src="c/fatality.webp"><i class="foil"></i><i class="glare"></i></div></div><div class="tc r"><div class="fx idle r-full" style="--rad:10px;height:100%"><img src="c/F_shenzalcoatl.webp"><i class="foil"></i><i class="glare"></i></div></div><div class="tc m" id="tiHero"><div class="fx idle r-full" style="--rad:10px;height:100%"><img src="c/F_gatosamurai.webp"><i class="foil"></i><i class="glare"></i></div></div></div>
  <div class="tstart">PRESIONA START</div>
- <a class="title-shop" href="tienda/" id="titleShopLink">VISITAR TIENDA</a>
+ <a class="title-shop" href="tienda/" id="titleShopLink">VISITAR TIENDA<span aria-hidden="true">&nbsp;&gt;</span></a>
  <div class="ttick"><span id="tiTick"></span></div>
  <div class="tscan"></div>
 </section>
