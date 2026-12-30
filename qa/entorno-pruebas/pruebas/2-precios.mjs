@@ -1,4 +1,4 @@
-import {prueba,espera,rechaza,niega,oculta,invitado,registrado,apartar,debe,art,envio,pagar,pedido,id,db,cotizar,entrega,PRECIO,bonus,estado,llaveTienda,existencias} from '../base.mjs';
+import {prueba,espera,rechaza,niega,oculta,invitado,registrado,apartar,debe,art,envio,pagar,pedido,id,db,cotizar,entrega,PRECIO,bonus,estado,llaveTienda,existencias,rpc} from '../base.mjs';
 const F='2. Precios, cantidades y descuentos',A=[art('qa_a','M',1)],cero=async()=>(await db.tienda('select 1 from shop_live.orders')).length===0;
 prueba('PRE-01',F,'Subtotal alterado','Crítica','Rechazo; no se crea el pedido con otro precio',async()=>{
  const s=await invitado(),d=entrega();let n=0;for(const p of [100,1,0,-29900,29899,299,'29900',null,1e12]){const q=await envio(s,{action:'quote',items:A,expectedSubtotal:p,delivery:d});if(q.ok){const r=await apartar(s,A,{entrega:d,cotizacion:q,extra:{expectedSubtotal:p}});rechaza(r,'se apartó con subtotal '+p)}else rechaza(q,'');n++;await db.tienda('truncate shop_live.buyer_quote_limits')}
