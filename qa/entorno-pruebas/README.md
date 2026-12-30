@@ -22,7 +22,8 @@ Corre dos versiones con las mismas pruebas: **producción** (código desplegado 
 2. `candado.mjs` bloquea en el proceso de pruebas toda conexión fuera de la propia máquina y rechaza credenciales reales.
 3. Las funciones corren en Deno con permiso de red solo hacia direcciones locales.
 4. `cortar-red.sh` cierra la salida a internet de las bases y anula las direcciones de ambos Supabase.
-5. `ENT-04` a `ENT-07` intentan salir y deben fallar.
+5. `correr-aislado.sh` corre todo en un grupo del sistema (`sinred`) que solo puede hablar con la propia máquina, en IPv4 e IPv6.
+6. `verificar-red.sh` comprueba las barreras antes y después. `ENT-04` a `ENT-07` intentan salir y deben fallar.
 
 Una llamada no prevista a un proveedor, como crear una guía, hace fallar la prueba.
 
@@ -34,7 +35,7 @@ En GitHub corre solo al subir cambios a una rama `lab/entorno-pruebas-*`. En una
 cd qa/entorno-pruebas
 npm install
 bash arrancar.sh     # pide sudo para cortar la red; agrega líneas a /etc/hosts
-node correr.mjs      # SOLO=PAG,ULT corre solo esas familias
+bash correr-aislado.sh   # SOLO=PAG,ULT corre solo esas familias; no sirve para aprobar
 node veredicto.mjs
 bash apagar.sh
 ```
@@ -42,6 +43,12 @@ bash apagar.sh
 El detalle queda en `.reporte/`. En GitHub no se publica qué pasó en una prueba que falla, porque el repositorio es público.
 
 `arrancar.sh` deja en esa computadora una regla de red y líneas en `/etc/hosts` que `apagar.sh` no quita: es preferible usar GitHub.
+
+## Cuándo aprueba el veredicto
+
+`veredicto.mjs` dice NO ante cualquier duda. Exige una corrida completa con todas las pruebas de `obligatorias.json`, sin errores ni pendientes, con la red verificada al terminar, y que la candidata y las pruebas sean exactamente las que se corrieron. `veredicto.test.mjs` comprueba cada caso. Una prueba nueva debe agregarse a `obligatorias.json`.
+
+No impide publicar a mano: es una señal para GPT y Jos, no un permiso.
 
 ## Qué no cubre
 

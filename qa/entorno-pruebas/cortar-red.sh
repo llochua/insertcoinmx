@@ -9,3 +9,9 @@ SALIDA="$(ip route show default | awk '{print $5; exit}')"
 sudo iptables -I DOCKER-USER -o "$SALIDA" -j REJECT
 for c in $(docker ps --format '{{.Names}}' | grep '^supabase_db_'); do for h in $PROD; do docker exec -u 0 "$c" sh -c "echo '0.0.0.0 $h' >> /etc/hosts"; done; done
 echo "Candado de red puesto: salida por $SALIDA cerrada para los contenedores."
+
+# Segunda barrera, del sistema: el grupo «sinred» (pruebas y funciones) solo puede hablar con esta máquina, en IPv4 e IPv6.
+getent group sinred >/dev/null || sudo groupadd sinred
+for t in iptables ip6tables; do sudo $t -I OUTPUT ! -o lo -m owner --gid-owner sinred -j REJECT; done
+sudo ip6tables -L DOCKER-USER -n >/dev/null 2>&1 && sudo ip6tables -I DOCKER-USER -o "$SALIDA" -j REJECT
+bash "$(dirname "$0")/verificar-red.sh"

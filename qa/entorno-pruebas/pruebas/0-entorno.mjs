@@ -20,7 +20,9 @@ prueba('ENT-04',F,'El proceso de pruebas no puede salir a internet','Crítica','
  const net=await import('node:net'),sitios=[PROD.tienda+'.supabase.co',PROD.album+'.supabase.co','db.'+PROD.tienda+'.supabase.co',...PROD.proveedores,'example.com'];
  for(const h of sitios){const n=bloqueos.length;let ok=false;try{await fetch('https://'+h)}catch(e){ok=/CANDADO/.test(e.message)}espera(ok&&bloqueos.length>n,'salió una petición a '+h);
   ok=false;try{net.connect(443,h)}catch(e){ok=/CANDADO/.test(e.message)}espera(ok,'se abrió una conexión a '+h)}
- return sitios.length+' destinos bloqueados por petición y por conexión directa'},['produccion']);
+ const dns=await import('node:dns');const vias={dns:()=>dns.promises.lookup('example.com'),resolver:()=>dns.promises.resolve4('example.com'),udp:async()=>{(await import('node:dgram')).createSocket('udp4').send('x',53,'1.1.1.1')},http2:async()=>{(await import('node:http2')).connect('https://example.com')},websocket:async()=>{new WebSocket('wss://example.com')}};
+ for(const [k,f] of Object.entries(vias)){let ok=false;try{await f()}catch(e){ok=/CANDADO/.test(e.message)}espera(ok,'quedó abierta la vía '+k)}
+ return sitios.length+' destinos bloqueados por petición y conexión directa; también DNS, UDP, HTTP/2 y WebSocket'},['produccion']);
 prueba('ENT-05',F,'Las funciones de servidor no pueden salir a internet','Crítica','Deno niega la salida a ambos Supabase de producción y a los proveedores reales',async()=>{
  const sitios=[PROD.tienda+'.supabase.co',PROD.album+'.supabase.co',...PROD.proveedores];const f=path.join(AQUI,'.armado-salida.ts');
  fs.writeFileSync(f,`const r=[];for(const h of ${JSON.stringify(sitios)}){try{await fetch('https://'+h);r.push('SALIO')}catch(e){r.push(e.name)}}console.log(JSON.stringify(r))`);

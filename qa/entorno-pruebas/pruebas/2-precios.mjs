@@ -21,8 +21,11 @@ prueba('PRE-05',F,'Envío alterado, cotización falsa o vencida','Alta','Rechazo
 prueba('PRE-06',F,'Subir el porcentaje de una carta','Crítica','Se aplica el porcentaje real de la carta y nunca al envío',async()=>{
  const s=await registrado(),c=await bonus(s,20),r=debe(await apartar(s,[art('qa_a','M',3)],{bonus:c,extra:{pct:40,bonusPct:40,bonus:{id:c,pct:40},couponPct:40}})),o=await pedido(r.pedido);
  espera(o.coupon_pct===20&&o.discount===17940&&o.subtotal===71760&&o.shipping_cost===5125,JSON.stringify([o.coupon_pct,o.discount,o.subtotal,o.shipping_cost]));return '3 playeras: 20% ($179.40) sobre playeras; envío completo'});
-prueba('PRE-07',F,'Envío gratis con código postal local y ciudad de otro estado','Baja','No debería aceptarse envío en cero si la ciudad y el estado no son de San Luis Potosí',async()=>{
- const s=await invitado(),r=await apartar(s,A,{entrega:entrega({postalCode:'78000',state:'Nuevo León',city:'Monterrey'})});rechaza(r,'Se apartó con envío $0, código postal 78000 y domicilio en Monterrey. La entrega se acuerda a mano, así que se detecta antes de enviar.');return 'Rechazado'});
+prueba('PRE-07',F,'Código postal que no coincide con municipio o estado','Baja','Capital, Pozos y Soledad quedan a convenir; si el domicilio se contradice, pide corregirlo',async()=>{
+ const L=(postalCode,city,state='San Luis Potosí')=>({postalCode,city,state}),s=await invitado(),mal=[];
+ for(const d of [L('78000','San Luis Potosí'),L('78421','Villa de Pozos'),L('78430','Soledad de Graciano Sánchez')]){const r=await cotizar(s,A,entrega(d));if(!r.ok||r.d.rates[0].service!=='A convenir')throw Error('la regla local dejó de funcionar en '+d.city+': '+JSON.stringify(r.d))}
+ for(const d of [L('78000','Monterrey','Nuevo León'),L('78430','Matehuala'),L('64000','San Luis Potosí')]){const r=await cotizar(await invitado(),A,entrega(d));if(r.ok)mal.push(`${d.postalCode} con ${d.city}, ${d.state} (${r.d.local?'quedó a convenir':'se cotizó'})`)}
+ espera(!mal.length,'Aceptó domicilios contradictorios: '+mal.join('; ')+'. Las tres zonas locales sí quedan a convenir.');return 'Tres zonas a convenir; 3 contradicciones con aviso'});
 prueba('PRE-08',F,'El precio cambia entre cotizar y apartar','Alta','No se aparta con el precio viejo; un pedido ya creado conserva el suyo',async()=>{
  const s=await invitado(),d=entrega(),viejo=debe(await apartar(s,A)).pedido,q=await cotizar(s,A,d);await db.tienda("update shop_live.products set price=39900 where id='qa_a'");
  const r=await apartar(s,A,{entrega:d,cotizacion:q});rechaza(r,'se apartó con el precio viejo');espera((await pedido(viejo)).subtotal===PRECIO,'cambió el pedido anterior');return 'Rechazado; el pedido anterior conserva $299'});

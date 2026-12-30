@@ -4,6 +4,7 @@ import {spawn} from 'node:child_process';import path from 'node:path';import {cr
 import {ARMADO,FUNCIONES,PUERTOS,PUENTE} from './config.mjs';import {estado,limpiar} from './proveedores.mjs';
 export const id=randomUUID;
 export class Falla extends Error{}
+export class Pendiente extends Error{}   // la función a probar todavía no existe en esta versión
 export const espera=(ok,obtenido)=>{if(!ok)throw new Falla(obtenido)};
 // Un rechazo solo cuenta si es por la regla que se prueba: ni límite de intentos, ni sesión caída, ni error del servidor.
 const pide=(r,buenos,que)=>{if(r.ok)throw new Falla(que);if(!buenos.includes(r.s)||r.d?.code==='42601'||r.d?.code==='PGRST202'&&!buenos.includes(406))throw Error('rechazo por un motivo inesperado: '+r.s+' '+JSON.stringify(r.d))};
@@ -72,6 +73,8 @@ export const existencias=async(i,size)=>(await db.tienda('select on_hand,reserve
 export const surtir=(i,size,n)=>db.tienda('update shop_live.inventory set on_hand=$3 where product_id=$1 and size=$2',[i,size,n]).then(()=>{inicial[i+size]=n});
 // Mueve el reloj del pedido hacia atrás en lugar de esperar horas.
 export const envejecer=(p,minutos)=>db.tienda('update shop_live.orders set created_at=created_at-make_interval(secs=>$2),updated_at=updated_at-make_interval(secs=>$2),expires_at=expires_at-make_interval(secs=>$2) where id=$1',[p,minutos*60]);
+// Adelanta el reloj de toda la tienda: pedidos y topes de cotización.
+export const avanzar=async m=>{await db.tienda('update shop_live.orders set created_at=created_at-make_interval(secs=>$1),updated_at=updated_at-make_interval(secs=>$1),expires_at=expires_at-make_interval(secs=>$1)',[m*60]);await db.tienda('update shop_live.buyer_quote_limits set window_start=window_start-make_interval(secs=>$1)',[m*60])};
 export const catalogo=()=>rpc('tienda',null,'icmx_live_shop_catalog');
 export const llaveTienda=(uso,datos)=>{const d=Buffer.from(JSON.stringify(datos)).toString('base64url');return d+'.'+createHmac('sha256',uso+':'+E.tienda.service).update(d).digest('base64url')};
 export const huella=s=>createHash('md5').update(s.replace(/\s+/g,'')).digest('hex');
