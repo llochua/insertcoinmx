@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - 'lab/tienda-publica-checkout-invitado-20261229'
+      - 'lab/tienda-publica-v2-20261229'
 permissions:
   contents: read
 jobs:
@@ -20,4 +21,5 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/shop-public-checkout-browser.cjs
+      - run: node tests/shop-guest-orders-browser.cjs
       - run: node tests/shop-analytics-browser.cjs

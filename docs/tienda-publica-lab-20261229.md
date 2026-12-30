@@ -27,3 +27,10 @@ El test navegador simula Auth, Skydropx y transferencia y bloquea cualquier llam
 4. Acordar comunicación/recuperación de pedidos de invitado si limpia datos o cambia de equipo. La recuperación por correo exige un mecanismo autenticado separado; no consultar por email sin verificación.
 5. Publicar backend y frontend coordinados únicamente tras aprobación explícita, sin exponer credenciales o datos privados.
 
+
+## V2 · Correcciones de Claude (rama lab/tienda-publica-v2-20261229)
+- Mis pedidos: si en el navegador hay cuenta del álbum y compras sin cuenta, dos pestañas separan ambas. Al ver las compras sin cuenta se usa su identidad (incluido retomar un pago); al cerrar o volver al carrito regresa la cuenta.
+- Carrito: aviso para entrar con la cuenta y usar la carta de descuento, solo sin sesión.
+- /tienda/?playera=ID abre esa ficha.
+- Prueba: node tests/shop-guest-orders-browser.cjs. No cambia las dos funciones de servidor propuestas.
+- Pendiente: protección contra apartados masivos con identidades nuevas.
