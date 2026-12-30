@@ -38,12 +38,37 @@ $fn$;
 revoke all on function public.icmx_live_shop_postal_match(text,text,text) from public,anon,authenticated;
 grant execute on function public.icmx_live_shop_postal_match(text,text,text) to service_role;
 revoke all on function shop_live.postal_normalize(text),shop_live.postal_state(text),shop_live.postal_municipality(text,text),shop_live.postal_match(text,text,text) from public,anon,authenticated,service_role;
+-- Catálogo completo y coherente: cantidad, 32 estados, nombres que pasan la validación y las tres zonas a convenir.
+create or replace function shop_live.postal_catalog_ok() returns boolean language sql stable set search_path='' as $fn$
+ select count(*)>=30000 and count(distinct state)=32
+  and count(*) filter(where shop_live.postal_normalize(municipality_name)<>municipality or shop_live.postal_state(state_name)<>state)=0
+  and count(distinct municipality) filter(where state='san luis potosi' and municipality in ('san luis potosi','villa de pozos','soledad de graciano sanchez') and postal_code ~ '^(78[0-3][0-9]{2}|7842[0134]|7843[0-9])$')=3
+ from shop_live.postal_locations
+$fn$;
+revoke all on function shop_live.postal_catalog_ok() from public,anon,authenticated,service_role;
+-- Tope propio de consultas: 40 cada 10 minutos por identidad.
+create table if not exists shop_live.postal_lookup_limits(
+ album_user_id uuid primary key,
+ window_start timestamptz not null default now(),
+ lookups integer not null default 1
+);
+alter table shop_live.postal_lookup_limits enable row level security;
+revoke all on shop_live.postal_lookup_limits from public,anon,authenticated,service_role;
 -- Municipio y estado oficiales de un código postal, para llenar el formulario.
-create or replace function public.icmx_live_shop_postal_lookup(p_cp text) returns jsonb language sql stable security definer set search_path='' as $fn$
- select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+create or replace function public.icmx_live_shop_postal_lookup(p_user uuid,p_cp text) returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare n integer;
+begin
+ if p_user is null then raise exception 'Identidad requerida' using errcode='42501';end if;
+ insert into shop_live.postal_lookup_limits as l(album_user_id) values(p_user) on conflict(album_user_id) do update set
+  lookups=case when l.window_start>now()-interval '10 minutes' then least(l.lookups+1,41) else 1 end,
+  window_start=case when l.window_start>now()-interval '10 minutes' then l.window_start else now() end
+ returning lookups into n;
+ if n>40 then return pg_catalog.jsonb_build_object('limited',true);end if;
+ delete from shop_live.postal_lookup_limits where window_start<now()-interval '1 day';
+ return (select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
   'city',coalesce(p.municipality_name,pg_catalog.initcap(p.municipality)),
   'state',case when p.state='mexico' then 'Estado de México' else coalesce(p.state_name,pg_catalog.initcap(p.state)) end) order by p.municipality,p.state),'[]'::jsonb)
- from shop_live.postal_locations p where p.postal_code=p_cp
-$fn$;
-revoke all on function public.icmx_live_shop_postal_lookup(text) from public,anon,authenticated;
-grant execute on function public.icmx_live_shop_postal_lookup(text) to service_role;
+ from shop_live.postal_locations p where p.postal_code=p_cp);
+end$fn$;
+revoke all on function public.icmx_live_shop_postal_lookup(uuid,text) from public,anon,authenticated;
+grant execute on function public.icmx_live_shop_postal_lookup(uuid,text) to service_role;

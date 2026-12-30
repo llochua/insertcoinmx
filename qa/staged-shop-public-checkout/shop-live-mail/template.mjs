@@ -10,7 +10,7 @@ const copy={
  payment_confirmed:{buyer:['Tu pago quedó confirmado',o=>'Gracias, '+first(o.name)+'. Ya estamos preparando tu envío. Te mandamos el número de rastreo en cuanto salga.'],operations:['Nueva venta',()=>'Pago confirmado. Genera la guía en Skydropx y registra el rastreo en el administrador.']},
  shipped:{buyer:['Tu pedido va en camino',o=>'Hola, '+first(o.name)+'. Ya salió tu pedido. Con este número puedes seguirlo en la página de la paquetería.']},
  tracking_updated:{buyer:['Corregimos tu número de rastreo',()=>'El número que te mandamos antes tenía un error. Usa este para seguir tu pedido.']},
- expired:{buyer:['Se venció tu apartado',()=>'No recibimos el pago a tiempo y soltamos las playeras. Por favor, ya no pagues este folio. Si todavía las quieres, revisa en la tienda si siguen disponibles. Si ya pagaste, responde a este correo.']},
+ expired:{buyer:['Se venció tu apartado',()=>'No recibimos el pago a tiempo y soltamos las playeras. Por favor, ya no pagues este folio. Si todavía las quieres, mañana puedes apartarlas otra vez si siguen disponibles, o escríbenos hoy por WhatsApp al 444 423 3271. Si ya pagaste, responde a este correo.']},
  cancelled:{buyer:['Tu pedido se canceló',()=>'Por favor, no pagues este folio. Si ya habías pagado o tienes dudas, responde a este correo.']}
 };
 // Envío en cero: entrega local a convenir, o Playera gratis con envío a convenir a cualquier estado.

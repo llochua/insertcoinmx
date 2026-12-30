@@ -3,9 +3,9 @@
 -- 2) Transferencia o depósito: 2 horas y se liberan solas. Antes eran 24 horas más 24 de revisión.
 -- 3) El administrador puede dar 24 horas más a un pedido por transferencia o depósito.
 begin;
--- Sin catálogo nadie podría cotizar y se rompería la entrega local: mejor no aplicar nada.
+-- Sin el catálogo completo se rechazarían domicilios y se rompería la entrega local: mejor no aplicar nada.
 do $guard$ begin
- if not exists(select 1 from shop_live.postal_locations) then raise exception 'Carga y comprueba el catálogo postal antes de aplicar este archivo.';end if;
+ if not shop_live.postal_catalog_ok() then raise exception 'Carga y comprueba el catálogo postal antes de aplicar este archivo.';end if;
 end $guard$;
 create table if not exists shop_live.checkout_holds(
  album_user_id uuid primary key,
@@ -14,6 +14,7 @@ create table if not exists shop_live.checkout_holds(
  starts integer not null default 0 check(starts>=0),
  window_start timestamptz not null default now()
 );
+alter table shop_live.checkout_holds add column if not exists held_from timestamptz not null default now(); -- desde cuándo tiene apartado lo actual
 alter table shop_live.checkout_holds enable row level security;
 revoke all on shop_live.checkout_holds from public,anon,authenticated,service_role;
 
@@ -28,9 +29,28 @@ create table if not exists shop_live.expired_hold_items(
 alter table shop_live.expired_hold_items enable row level security;
 revoke all on shop_live.expired_hold_items from public,anon,authenticated,service_role;
 
+-- Tiempo que una identidad tuvo apartada cada pieza y la soltó sin pagar, por día de México. Al juntar 2 horas ya no puede
+-- volver a apartarla ese día: así cancelar justo antes de vencer no sirve para acapararla.
+create table if not exists shop_live.held_item_time(
+ album_user_id uuid not null,
+ product_id text not null,
+ size text not null,
+ day date not null,
+ held interval not null,
+ primary key(album_user_id,product_id,size,day)
+);
+alter table shop_live.held_item_time enable row level security;
+revoke all on shop_live.held_item_time from public,anon,authenticated,service_role;
+create or replace function shop_live.mexico_day(p_at timestamptz) returns date language sql stable set search_path='' as $$select (p_at at time zone 'America/Mexico_City')::date$$;
+create or replace function shop_live.remember_held_time(p_user uuid,p_items jsonb,p_from timestamptz,p_to timestamptz) returns void language sql set search_path='' as $$
+ insert into shop_live.held_item_time as t(album_user_id,product_id,size,day,held)
+ select distinct p_user,x->>'id',x->>'size',shop_live.mexico_day(now()),p_to-p_from
+ from pg_catalog.jsonb_array_elements(p_items) x where p_user is not null and p_to>p_from
+ on conflict(album_user_id,product_id,size,day) do update set held=t.held+excluded.held
+$$;
 create or replace function shop_live.remember_expired_items(p_user uuid,p_items jsonb,p_until timestamptz) returns void language sql set search_path='' as $$
  insert into shop_live.expired_hold_items(album_user_id,product_id,size,expiry_day)
- select p_user,x->>'id',x->>'size',(p_until at time zone 'America/Mexico_City')::date
+ select p_user,x->>'id',x->>'size',shop_live.mexico_day(p_until)
  from pg_catalog.jsonb_array_elements(p_items) x
  where p_user is not null
  on conflict do nothing
@@ -39,8 +59,13 @@ create or replace function shop_live.check_expired_items(p_user uuid,p_items jso
 begin
  if exists(select 1 from shop_live.expired_hold_items e
  join pg_catalog.jsonb_array_elements(p_items) x on e.product_id=x->>'id' and e.size=x->>'size'
- where e.album_user_id=p_user and e.expiry_day=(now() at time zone 'America/Mexico_City')::date) then
+ where e.album_user_id=p_user and e.expiry_day=shop_live.mexico_day(now())) then
   raise exception 'Este apartado venció. Puedes volver mañana o escríbenos por WhatsApp y te ayudamos.';
+ end if;
+ if exists(select 1 from shop_live.held_item_time t
+ join pg_catalog.jsonb_array_elements(p_items) x on t.product_id=x->>'id' and t.size=x->>'size'
+ where t.album_user_id=p_user and t.day=shop_live.mexico_day(now()) and t.held>=interval '2 hours') then
+  raise exception 'Ya apartaste esta playera por hoy. Puedes volver mañana o escríbenos por WhatsApp y te ayudamos.';
  end if;
 end$$;
 create or replace function shop_live.expired_items_order_guard() returns trigger language plpgsql security definer set search_path='' as $$
@@ -49,10 +74,13 @@ begin
   if new.status='pending' then perform shop_live.check_expired_items(new.album_user_id,new.items);end if;
  elsif old.status='pending' and new.status='expired' then
   perform shop_live.remember_expired_items(new.album_user_id,new.items,new.expires_at);
+ -- Los que el administrador amplió a 24 horas no cuentan.
+ elsif old.status='pending' and new.status='cancelled' and new.expires_at-new.created_at<=interval '3 hours' then
+  perform shop_live.remember_held_time(new.album_user_id,new.items,new.created_at,least(now(),new.expires_at));
  end if;
  return new;
 end$$;
-revoke all on function shop_live.remember_expired_items(uuid,jsonb,timestamptz),shop_live.check_expired_items(uuid,jsonb),shop_live.expired_items_order_guard() from public,anon,authenticated,service_role;
+revoke all on function shop_live.mexico_day(timestamptz),shop_live.remember_held_time(uuid,jsonb,timestamptz,timestamptz),shop_live.remember_expired_items(uuid,jsonb,timestamptz),shop_live.check_expired_items(uuid,jsonb),shop_live.expired_items_order_guard() from public,anon,authenticated,service_role;
 drop trigger if exists expired_items_order_guard on shop_live.orders;
 create trigger expired_items_order_guard before insert or update of status on shop_live.orders
  for each row execute function shop_live.expired_items_order_guard();
@@ -69,7 +97,8 @@ declare h shop_live.checkout_holds;
 begin
  select * into h from shop_live.checkout_holds where album_user_id=p_user and items is not null for update;
  if not found then return null;end if;
- if h.expires_at<=now() then perform shop_live.remember_expired_items(p_user,h.items,h.expires_at);end if;
+ if h.expires_at<=now() then perform shop_live.remember_expired_items(p_user,h.items,h.expires_at);
+ else perform shop_live.remember_held_time(p_user,h.items,h.held_from,now());end if;
  update shop_live.inventory i set reserved=i.reserved-(x->>'qty')::integer from pg_catalog.jsonb_array_elements(h.items) x where i.product_id=x->>'id' and i.size=x->>'size';
  update shop_live.checkout_holds set items=null where album_user_id=p_user;
  return case when h.expires_at>now() then h.expires_at end;
@@ -82,7 +111,8 @@ begin
  for u in select album_user_id from shop_live.checkout_holds where items is not null and expires_at<=now() loop
   perform shop_live.release_hold(u);
  end loop;
- delete from shop_live.expired_hold_items where expiry_day<(now() at time zone 'America/Mexico_City')::date-1;
+ delete from shop_live.expired_hold_items where expiry_day<shop_live.mexico_day(now())-1;
+ delete from shop_live.held_item_time where day<shop_live.mexico_day(now())-1;
  delete from shop_live.checkout_holds where items is null and window_start<now()-interval '1 day';
  for r in select * from shop_live.orders o where o.status='pending' and not shop_live.order_alive(o) loop
   for x in select value from pg_catalog.jsonb_array_elements(r.items) loop
@@ -127,7 +157,7 @@ begin
  -- Las piezas de los premios vigentes siguen protegidas; el premio propio no se cuenta dos veces.
  n:=shop_live.free_outstanding((select id from shop_live.free_prizes where album_user_id=p_user and expires_at>now() order by expires_at desc limit 1));
  if n>0 and shop_live.free_units()<n then raise exception 'Inventario cambió: revisa tu carrito';end if;
- update shop_live.checkout_holds set items=normalized,expires_at=until_at where album_user_id=p_user;
+ update shop_live.checkout_holds set items=normalized,expires_at=until_at,held_from=now() where album_user_id=p_user;
  return pg_catalog.jsonb_build_object('items',normalized,'remaining',greatest(0,(extract(epoch from until_at-clock_timestamp())*1000)::bigint));
 end$$;
 create or replace function public.icmx_live_shop_hold_release(p_user uuid) returns jsonb language plpgsql security definer set search_path='' as $$

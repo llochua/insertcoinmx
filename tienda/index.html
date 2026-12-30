@@ -916,7 +916,7 @@ async function endHold(){
    activeCardOrder=null;rememberCard(null);cardUntil=0;for(const x of done.items||order.items||[])cart[x.id+'|'+x.size]=x.qty;loadBonus();
   }else setHold(null);
   clearQuote();await refreshCatalog(true).catch(()=>{});
-  if(wasOpen&&$('cartDialog').open){cartInventoryNotice='';renderCart();cartError(cartItems().length?'Se acabó el tiempo y soltamos tus playeras. Tu carrito sigue aquí: puedes intentarlo otra vez.':'Se acabó el tiempo y tus playeras ya no están disponibles.')}
+  if(wasOpen&&$('cartDialog').open){cartInventoryNotice='';renderCart();cartError(cartItems().length?'Se acabó el tiempo y soltamos tus playeras. Hoy ya no puedes volver a apartarlas: regresa mañana o escríbenos por WhatsApp y te ayudamos.':'Se acabó el tiempo y tus playeras ya no están disponibles.')}
  }finally{holdEnding=false}
 }
 setInterval(()=>{if(hold&&hold.until<=Date.now()&&!holdUntil()){if(!placing&&!checkoutBusy)setHold(null);return}const u=holdUntil();if(!u)return;drawHold();if(u<=Date.now())endHold()},500);
@@ -934,13 +934,13 @@ function cartScreen(step,title,body,foot='',back=false){
  if(changed){$('cartBody').scrollTop=0;if(d.open)$('cartTitle').focus({preventScroll:true})}
 }
 const amountSummary=(amount,label='Subtotal')=>'<div class="subtotal'+(label.startsWith('Total')||label==='Subtotal'?' is-total':'')+'"><span>'+label+'</span><strong>'+money(amount)+' MXN</strong></div>';
-// Entrega local (SLP capital, Villa de Pozos y Soledad): no se cobra envío; un pedido con envío en cero siempre es local.
-const isLocalRate=r=>r?.rateId==='local',isLocalOrder=o=>o?.shippingCost===0;
+// Entrega local (SLP capital, Villa de Pozos y Soledad): no se cobra envío. Se reconoce por la tarifa, igual que en el administrador; si el pedido no la trae, por el envío en cero.
+const isLocalRate=r=>r?.rateId==='local',isLocalOrder=o=>o?.shipping?.rateId?o.shipping.rateId==='local':o?.shippingCost===0;
 const localNote='Este pago no incluye envío. Después de tu compra te contactamos para acordar la entrega y su costo.';
 const shippingSummary=r=>isLocalRate(r)?'<div class="subtotal"><span>Envío</span><strong>A convenir</strong></div>':amountSummary(r.cost,'Envío');
 function cartError(message){
  const div=document.createElement('div');div.className='cart-error';div.setAttribute('role','alert');div.textContent=message;
- if(message.startsWith('Este apartado venció.')){const a=document.createElement('a');a.href=waLink('Hola, venció mi apartado y necesito ayuda con mi compra.');a.target='_blank';a.rel='noopener noreferrer';a.textContent='Escríbenos por WhatsApp';a.className='quote-help-links';div.append(document.createElement('br'),a)}
+ if(/^(Este apartado venció|Ya apartaste esta playera|Se acabó el tiempo y soltamos)/.test(message)){const a=document.createElement('a');a.href=waLink('Hola, venció mi apartado y necesito ayuda con mi compra.');a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir WhatsApp';a.className='quote-help-links';div.append(document.createElement('br'),a)}
  $('cartBody').querySelector('.cart-error:not(#mpLoading)')?.remove();$('cartBody').prepend(div);$('cartBody').scrollTop=0;
 }
 // Al salir de las compras sin cuenta, el carrito vuelve a la cuenta del álbum. Nunca a mitad de un pago.

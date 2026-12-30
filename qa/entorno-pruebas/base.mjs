@@ -74,7 +74,7 @@ export const surtir=(i,size,n)=>db.tienda('update shop_live.inventory set on_han
 // Mueve el reloj del pedido hacia atrás en lugar de esperar horas.
 export const envejecer=(p,minutos)=>db.tienda('update shop_live.orders set created_at=created_at-make_interval(secs=>$2),updated_at=updated_at-make_interval(secs=>$2),expires_at=expires_at-make_interval(secs=>$2) where id=$1',[p,minutos*60]);
 // Adelanta el reloj de toda la tienda: pedidos y topes de cotización.
-export const avanzar=async m=>{await db.tienda('update shop_live.orders set created_at=created_at-make_interval(secs=>$1),updated_at=updated_at-make_interval(secs=>$1),expires_at=expires_at-make_interval(secs=>$1)',[m*60]);await db.tienda('update shop_live.buyer_quote_limits set window_start=window_start-make_interval(secs=>$1)',[m*60]);if((await db.tienda("select to_regclass('shop_live.checkout_holds') is not null x"))[0].x)await db.tienda('update shop_live.checkout_holds set expires_at=expires_at-make_interval(secs=>$1),window_start=window_start-make_interval(secs=>$1)',[m*60])};
+export const avanzar=async m=>{await db.tienda('update shop_live.orders set created_at=created_at-make_interval(secs=>$1),updated_at=updated_at-make_interval(secs=>$1),expires_at=expires_at-make_interval(secs=>$1)',[m*60]);await db.tienda('update shop_live.buyer_quote_limits set window_start=window_start-make_interval(secs=>$1)',[m*60]);if((await db.tienda("select to_regclass('shop_live.checkout_holds') is not null x"))[0].x)await db.tienda('update shop_live.checkout_holds set held_from=held_from-make_interval(secs=>$1),expires_at=expires_at-make_interval(secs=>$1),window_start=window_start-make_interval(secs=>$1)',[m*60])};
 export const catalogo=()=>rpc('tienda',null,'icmx_live_shop_catalog');
 export const llaveTienda=(uso,datos)=>{const d=Buffer.from(JSON.stringify(datos)).toString('base64url');return d+'.'+createHmac('sha256',uso+':'+E.tienda.service).update(d).digest('base64url')};
 export const huella=s=>createHash('md5').update(s.replace(/\s+/g,'')).digest('hex');
@@ -86,7 +86,7 @@ export async function limpiarTodo(){
  limpiar();
  await db.tienda('truncate shop_live.orders,shop_live.mail_outbox,shop_live.shipment_corrections,shop_live.order_archive,shop_live.free_prizes,shop_live.bonus_retirements_v25,shop_live.buyer_quote_limits,shop_live.inventory,shop_live.products cascade');
  if((await db.tienda("select to_regclass('shop_live.checkout_holds') is not null x"))[0].x)await db.tienda('truncate shop_live.checkout_holds');
- if((await db.tienda("select to_regclass('shop_live.expired_hold_items') is not null x"))[0].x)await db.tienda('truncate shop_live.expired_hold_items');
+ if((await db.tienda("select to_regclass('shop_live.expired_hold_items') is not null x"))[0].x)await db.tienda('truncate shop_live.expired_hold_items,shop_live.held_item_time,shop_live.postal_lookup_limits');
  await db.album('truncate private_sync.bonus_cards,private_sync.bonus_free_cards,private_sync.pack_issues');
  await db.tienda(`insert into shop_live.products(id,name,price) select 'qa_'||l,'Prueba '||upper(l),${PRECIO} from unnest(array['a','b','c']) l`);
  await db.tienda("insert into shop_live.inventory(product_id,size,on_hand) select 'qa_'||l,t,20 from unnest(array['a','b','c']) l cross join unnest(array['S','M','L','XL']) t");

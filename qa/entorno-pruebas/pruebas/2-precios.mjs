@@ -29,11 +29,12 @@ prueba('PRE-07',F,'Código postal que no coincide con municipio o estado','Baja'
  espera(!mal.length,'Aceptó domicilios contradictorios: '+mal.join('; ')+'. Las tres zonas locales sí quedan a convenir.');return 'Tres zonas a convenir; 4 contradicciones con aviso'});
 prueba('PRE-11',F,'Llenar municipio y estado con el código postal','Alta','Lo que la tienda llena sola se cotiza; un código inexistente no inventa domicilio y sin sesión no responde',async()=>{
  const s=await invitado(),busca=(x,cp)=>envio(x,{action:'postal',postalCode:cp});
- for(const [cp,estado,local] of [['64000','Nuevo Leon',false],['77500','Quintana Roo',false],['06700','Ciudad De Mexico',false],['53000','Estado de México',false],['78421','San Luis Potosi',true]]){const r=await busca(s,cp);espera(r.ok&&r.d.places.length===1&&r.d.places[0].state===estado,cp+' respondió '+JSON.stringify(r.d));
+ for(const [cp,estado,local] of [['64000','Nuevo León',false],['77500','Quintana Roo',false],['06700','Ciudad de México',false],['53000','Estado de México',false],['78421','San Luis Potosí',true]]){const r=await busca(s,cp);espera(r.ok&&r.d.places.length===1&&r.d.places[0].state===estado,cp+' respondió '+JSON.stringify(r.d));
   const q=await cotizar(await invitado(),A,entrega({postalCode:cp,...r.d.places[0]}));espera(q.ok&&(q.d.local===true)===local,cp+' no cotizó como debía: '+JSON.stringify(q.d).slice(0,200))}
  const n=await busca(s,'99999');espera(n.ok&&n.d.places.length===0,'inventó un domicilio');for(const x of ['1','64000 or 1=1',64000,null])espera(!(await busca(s,x)).ok,'aceptó un código inválido');
- espera(!(await busca(null,'64000')).ok,'respondió sin sesión');niega(await rpc('tienda',null,'icmx_live_shop_postal_lookup',{p_cp:'64000'}),'el catálogo se consulta sin pasar por la tienda');
- return '5 códigos llenados y cotizados; inexistente, inválidos y sin sesión sin respuesta'},['candidata']);
+ espera(!(await busca(null,'64000')).ok,'respondió sin sesión');niega(await rpc('tienda',null,'icmx_live_shop_postal_lookup',{p_user:s.uid,p_cp:'64000'}),'el catálogo se consulta sin pasar por la tienda');
+ const z=await invitado(),v=[];for(let i=0;i<42;i++)v.push((await busca(z,'64000')).s);espera(v.slice(0,40).every(x=>x===200)&&v.slice(40).every(x=>x===429),'sin tope de consultas: '+v.slice(36));espera((await cotizar(z,A,entrega())).ok,'el tope de consultas impidió cotizar');
+ return '5 códigos llenados y cotizados; inexistente, inválidos y sin sesión sin respuesta; tope de 40 consultas en 10 minutos'},['candidata']);
 prueba('PRE-08',F,'El precio cambia entre cotizar y apartar','Alta','No se aparta con el precio viejo; un pedido ya creado conserva el suyo',async()=>{
  const s=await invitado(),d=entrega(),viejo=debe(await apartar(s,A)).pedido,q=await cotizar(s,A,d);await db.tienda("update shop_live.products set price=39900 where id='qa_a'");
  const r=await apartar(s,A,{entrega:d,cotizacion:q});rechaza(r,'se apartó con el precio viejo');espera((await pedido(viejo)).subtotal===PRECIO,'cambió el pedido anterior');return 'Rechazado; el pedido anterior conserva $299'});
