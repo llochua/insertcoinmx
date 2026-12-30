@@ -1,0 +1,29 @@
+# LAB — Tienda pública y compra sin registro (29 dic 2026)
+
+## Decisión
+La tienda se puede visitar y comprar sin crear una cuenta de álbum. El álbum conserva su acceso actual: identidad de jugador invitado o cuenta registrada. No se altera el progreso, el ranking ni las reglas de BONUS/Gratis.
+
+## Implementación
+- Entrada directa desde la portada mediante “VISITAR TIENDA” y URL /tienda/.
+- No se crea una sesión al consultar el catálogo. Al continuar el carrito, el comprador sin sesión obtiene una identidad anónima de Auth, separada del almacenamiento del álbum. No pide nombre de jugador, correo de registro ni contraseña.
+- Los compradores ya identificados mantienen su sesión y sus beneficios elegibles. Una identidad exclusiva de tienda nunca obtiene BONUS ni Gratis.
+- El contacto del envío sigue siendo obligatorio. Se conserva el UID de compra para cotizaciones, reservas, pago y pedidos. El historial del invitado depende de conservar el navegador; no hay recuperación por email ni vinculación automática con una cuenta nueva. Si hay una cuenta activa, se prioriza la identidad del álbum.
+- El catálogo y pago conservan los controles existentes de inventario, cotización firmada y titularidad del pedido.
+
+## Backend pendiente de despliegue
+Los dos archivos en qa/staged-shop-public-checkout/ son candidatos de revisión de las funciones de producción, NO se despliegan desde esta rama. La base insertcoinmx-shop-lab es la utilizada por MAIN y no debe tratarse como sandbox. El cambio de backend admite usuarios anónimos ya validados por Auth, pero conserva el requisito de identidad de jugador para el BONUS y mantiene Gratis fuera del alcance de invitados. Ninguna tabla o política de RLS fue modificada.
+
+## QA
+Ejecutar:
+- node tests/shop-public-checkout.cjs
+- node tests/guest-checkout-registration.cjs
+- CHROMIUM_PATH=/ruta/al/chromium node tests/shop-public-checkout-browser.cjs
+El test navegador simula Auth, Skydropx y transferencia y bloquea cualquier llamada externa real. No se deben probar pagos reales ni cotizaciones contra MAIN durante LAB. El entorno actual no tenía binario Chromium ejecutable; el test de navegador queda pendiente de ejecución. Las pruebas unitarias y regresión anterior pasaron.
+
+## Antes de MAIN
+1. Revisar los cambios de las dos Edge Functions contra sus versiones desplegadas actuales y comprobar acceso cruzado denegado, titularidad y validación de BONUS / Gratis.
+2. Validar anti-abuso de alta anónima y cotizaciones (CAPTCHA y límites, especialmente creación masiva de UID); configurar guestCaptchaSiteKey si aplica. No desactivar protección existente.
+3. Ejecutar la prueba de navegador con tráfico interceptado y verificar móvil, escritorio, sesión registrada, invitado existente y sesión perdida.
+4. Acordar comunicación/recuperación de pedidos de invitado si limpia datos o cambia de equipo. La recuperación por correo exige un mecanismo autenticado separado; no consultar por email sin verificación.
+5. Publicar backend y frontend coordinados únicamente tras aprobación explícita, sin exponer credenciales o datos privados.
+

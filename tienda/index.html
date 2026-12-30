@@ -546,10 +546,49 @@ globalThis.ShopConfig=Object.freeze({mode:'remote',shippingEnabled:true,albumEna
   }catch{return false}finally{albumRefresh=null}})();
   return albumRefresh;
  }
+ // La identidad de compra no es un jugador del álbum. Se conserva en este navegador.
+ const shopGuestStorage='icmx.shop.guest.auth.v1';
+ function shopGuestSession(allowExpired=false){
+  if(!albumOrigin||privatePreview)return null;
+  try{const raw=JSON.parse(localStorage.getItem(shopGuestStorage)||'null');
+   if(!raw?.user?.id||raw.user.is_anonymous!==true||typeof raw.access_token!=='string'||typeof raw.refresh_token!=='string')return null;
+   if(!allowExpired&&(!Number.isFinite(raw.expires_at)||raw.expires_at*1000<=Date.now()+30000))return null;
+   return raw;
+  }catch{return null}
+ }
+ const checkoutSession=(allowExpired=false)=>albumSession(allowExpired)||shopGuestSession(allowExpired);
+ let guestCheckoutInFlight=null;
+ async function ensureCheckoutSession(create=false){
+  if(await ensureAlbumSession())return true;
+  if(shopGuestSession())return true;
+  if(!albumOrigin||privatePreview||(!create&&!shopGuestSession(true)))return false;
+  // No reemplazar una sesión perdida de una compra anterior ni crear una nueva a escondidas.
+  if(albumSession(true))throw error('Tu sesión del álbum venció. Vuelve a identificarte antes de continuar.','AUTH_REQUIRED');
+  if(!guestCheckoutInFlight)guestCheckoutInFlight=(async()=>{
+   const work=async()=>{
+    if(shopGuestSession())return true;
+    if(!shopGuestSession(true)&&localStorage.getItem(shopGuestStorage))throw error('No pudimos recuperar tu sesión de compra. Contáctanos para consultar tu pedido.','AUTH_REQUIRED');
+    const sdk=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.3/+esm');
+    const client=sdk.createClient(cfg.albumUrl,cfg.albumKey,{auth:{storageKey:shopGuestStorage,persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
+    if(shopGuestSession(true)){
+     const {error:e}=await client.auth.refreshSession();
+     if(e||!shopGuestSession())throw error('No pudimos recuperar tu sesión de compra. Reintenta o contáctanos.','AUTH_REQUIRED');
+    }else{
+     if(!create)return false;
+     const captchaToken=cfg.guestCaptchaSiteKey?await (await import('../content/guest-captcha.mjs?v=20261121')).requestCaptcha(cfg.guestCaptchaSiteKey):undefined;
+     const {data,error:e}=await client.auth.signInAnonymously(captchaToken?{options:{captchaToken}}:undefined);
+     if(e||!data?.user?.is_anonymous||!shopGuestSession())throw error('No pudimos preparar tu compra. Reintenta.','AUTH_REQUIRED');
+    }
+    return true;
+   };
+   if(!navigator.locks?.request)throw error('Tu navegador no permite preparar una compra segura. Intenta con otro navegador.','AUTH_REQUIRED');
+   return navigator.locks.request('icmx.shop.guest.checkout',work);
+  })().finally(()=>{guestCheckoutInFlight=null});
+  return guestCheckoutInFlight;
+ }
  async function checkoutAuth(){
-
-  if(await ensureAlbumSession())return {token:albumSession().access_token,source:'album'};
-  throw error('Inicia sesión en el álbum para continuar.','AUTH_REQUIRED');
+  if(await ensureCheckoutSession())return {token:checkoutSession().access_token,source:'album'};
+  throw error('No encontramos tu sesión de compra.','AUTH_REQUIRED');
  }
 
  const error=(message,code='')=>Object.assign(new Error(message),{code});
@@ -641,9 +680,9 @@ globalThis.ShopConfig=Object.freeze({mode:'remote',shippingEnabled:true,albumEna
  setInterval(()=>{if(!document.hidden)emit()},30000);
  g.ShopStore={
   mode:'remote',configured,
-  hasSession:()=>!!session||!!albumSession(),
-  analyticsBuyerKind:()=>{const u=albumSession(true)?.user;return !u?'sin_sesion':u.is_anonymous===true?'invitado':'registrado'},
-  albumOrigin,privatePreview,previewSignIn,previewRecover,previewBeginRecovery,previewRecoveryCallback,ensureAlbumSession,checkoutIdentityKey:()=>albumSession()?.user?.id?'album:'+albumSession().user.id:'none',
+  hasSession:()=>!!session||!!checkoutSession(),
+  analyticsBuyerKind:()=>{const u=checkoutSession(true)?.user;return !u?'sin_sesion':u.is_anonymous===true?'invitado':'registrado'},
+  albumOrigin,privatePreview,previewSignIn,previewRecover,previewBeginRecovery,previewRecoveryCallback,ensureAlbumSession,ensureCheckoutSession,checkoutIdentityKey:()=>checkoutSession()?.user?.id?'album:'+checkoutSession().user.id:'none',isShopGuest:()=>!!shopGuestSession()&&!albumSession(),
   signIn,signOut,beginRecovery,
   getCatalog:()=>rpc('catalog'),
   getAdmin:()=>rpc('admin',{},true),
@@ -843,7 +882,7 @@ function streetOnly(street,number){
 function renderDelivery(){
  if(!cartItems().length){renderCart();return}
  unmountCard();if(!deliveryData.email&&ShopStore.buyerEmail())deliveryData.email=ShopStore.buyerEmail();
- const body='<div class="flow-panel"><p class="lead">Ingresa la dirección donde quieres recibir tu pedido. Solo realizamos envíos dentro de la República Mexicana.</p><p class="legal-note">Usamos estos datos para preparar tu entrega. Consulta el <a href="condiciones.html#privacidad" target="_blank" rel="noopener noreferrer">aviso de privacidad</a>.</p><form id="deliveryForm" class="delivery-form">'+
+ const body='<div class="flow-panel">'+(ShopStore.isShopGuest()?' <p class="caption">Compras como invitado. Guarda este navegador para consultar tu pedido después.</p>':'')+'<p class="lead">Ingresa la dirección donde quieres recibir tu pedido. Solo realizamos envíos dentro de la República Mexicana.</p><p class="legal-note">Usamos estos datos para preparar tu entrega. Consulta el <a href="condiciones.html#privacidad" target="_blank" rel="noopener noreferrer">aviso de privacidad</a>.</p><form id="deliveryForm" class="delivery-form">'+
  '<fieldset class="field-group"><legend>Contacto</legend><div class="field-grid">'+
  deliveryField('name','Nombre completo','Ej. Ana García','autocomplete="name" required minlength="3" maxlength="30"','full')+
  deliveryField('email','Correo electrónico','correo@ejemplo.com','type="email" autocomplete="email" required maxlength="254"','contact-wide')+
@@ -897,7 +936,7 @@ async function renderCheckout(){
  try{
  if(await refreshCatalog(true)){renderCart();return}
  if(!$('cartDialog').open)return;
- if(!await ShopStore.ensureAlbumSession()){renderCheckoutLogin();return}
+ if(!await ShopStore.ensureCheckoutSession(true)){renderCheckoutLogin();return}
  if(!ShopConfig.mpPublicKey||!await ShopStore.salesStatus().catch(()=>false)){cartError('La tienda aún no está abierta.');return}
  if(manualId()){await checkManual();return}
  if(!cartItems().length){renderCart();return}
@@ -960,7 +999,7 @@ async function resumeOrder(id){
  finally{resumeOrderBusy=false}
 }
 async function renderMyOrders(offset=0){
- if(!await ShopStore.ensureAlbumSession()){resumeHistory=true;resumePayment=false;renderCheckoutLogin();return}
+ try{if(!await ShopStore.ensureCheckoutSession()){resumeHistory=true;resumePayment=false;renderCheckoutLogin();return}}catch(e){cartScreen('orders','Mis pedidos','<p class="lead" role="alert">'+safe(e.message||'No pudimos recuperar tu sesión de compra.')+'</p><p class="help-line"><a href="mailto:holaincomx@gmail.com">Contáctanos</a></p>','<button type="button" class="btn wide" id="myOrdersRefresh">Reintentar</button>',true);return}
  resumeHistory=false;unmountCard();orderHistory=[];
  const identity=ShopStore.checkoutIdentityKey();historyIdentity=identity;
  const gen=++historyGeneration;
@@ -991,7 +1030,8 @@ function renderCheckoutLogin(message=''){
   return;
  }
  const albumHref=location.hostname==='llochua.github.io'?'/insertcoinmx/':'https://insertcoinmx.com/';
- cartScreen('login','Tu cuenta del álbum','<div class="flow-panel"><h3>Entra con tu cuenta del álbum</h3><p class="lead">Necesitas una sesión activa del álbum. Puedes comprar como invitado o con tu cuenta. Tu carrito se queda guardado.</p><a class="btn wide" id="albumLogin" target="_top" href="'+albumHref+'">Ir a mi cuenta</a></div>','',!resumePayment);
+ if(resumeHistory){cartScreen('login','Mis pedidos','<div class="flow-panel"><h3>No encontramos pedidos en este navegador</h3><p class="lead">Si compraste sin cuenta, consulta tus pedidos desde el mismo navegador. Si tienes una cuenta, puedes identificarte para consultar tus compras.</p><a class="btn wide" id="albumLogin" target="_top" href="'+albumHref+'">Identificarme en el álbum</a><p class="help-line">¿Necesitas ayuda? <a href="mailto:holaincomx@gmail.com">Contáctanos</a>.</p></div>','',true);return}
+ cartScreen('login','Tu cuenta del álbum','<div class="flow-panel"><h3>Entra con tu cuenta del álbum</h3><p class="lead">Si ya tienes una cuenta, puedes identificarte en el álbum. Tu carrito se queda guardado.</p><a class="btn wide" id="albumLogin" target="_top" href="'+albumHref+'">Ir a mi cuenta</a></div>','',!resumePayment);
 }
 function renderRecovery(){
  const f=$('checkoutLogin');if(f)lastLoginEmail=f.elements.email.value.trim()||lastLoginEmail;
@@ -1032,7 +1072,7 @@ async function placeTestOrder(){
   placing=true;btn.disabled=true;btn.textContent='Verificando…';
   let radios=[...$('cartDialog').querySelectorAll('input[name="pay"]')];radios.forEach(r=>r.disabled=true);
   try{
-  if(!await ShopStore.ensureAlbumSession()){renderCheckoutLogin();return} if(!ShopConfig.mpPublicKey||!await ShopStore.salesStatus().catch(()=>false)){renderCart();cartError('La tienda aún no está abierta.');return}
+  if(!await ShopStore.ensureCheckoutSession()){renderCheckoutLogin();return} if(!ShopConfig.mpPublicKey||!await ShopStore.salesStatus().catch(()=>false)){renderCart();cartError('La tienda aún no está abierta.');return}
   if(shippingEnabled&&(!chosenRate||!shippingTicket||quoteSignature!==signatureForQuote())){renderDelivery();return}
   const card=activeCut(),cut=card.cut;if(displayedBonus!==cardKey(card)){renderPaymentSelection(true);cartError('Tu descuento cambió. Revisa el total antes de continuar.');return}const input={method,items:checkoutItems(),expectedSubtotal:subtotal(),...(cut?(card.kind==='free'?{freeId:card.id}:{bonusId:card.id}):{}),...(shippingEnabled?{delivery:deliveryData,ticket:shippingTicket,rateId:chosenRate.rateId}:{})};
   const signature=JSON.stringify(input);
