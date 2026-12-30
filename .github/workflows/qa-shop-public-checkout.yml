@@ -18,8 +18,10 @@ jobs:
           node-version: '22'
       - run: node tests/shop-public-checkout.cjs
       - run: node tests/guest-checkout-registration.cjs
+      - run: node tests/shop-order-link.cjs
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/shop-public-checkout-browser.cjs
       - run: node tests/shop-guest-orders-browser.cjs
+      - run: node tests/shop-order-link-browser.cjs
       - run: node tests/shop-analytics-browser.cjs

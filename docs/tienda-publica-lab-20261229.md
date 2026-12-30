@@ -35,3 +35,6 @@ El test navegador simula Auth, Skydropx y transferencia y bloquea cualquier llam
 - Prueba: node tests/shop-guest-orders-browser.cjs. No cambia las dos funciones de servidor propuestas.
 - Pendiente: protección contra apartados masivos con identidades nuevas.
 - Incluye el límite de 5 playeras (`lab/limite-apartados-pantalla-20261229` y `lab/limite-apartados-servidor-20261229`). Orden: funciones, pantalla y al final el SQL de `qa/staged-shop-public-checkout/sql/`.
+- Enlace privado del pedido: los correos del comprador abren `/tienda/#pedido=ID.firma` en cualquier navegador, solo para consultar estatus y rastreo. Firma `shop-live-mail`, valida `shop-live-shipping`. No muestra domicilio, contacto ni datos bancarios. Si cambia la llave de servicio de Supabase, los enlaces ya enviados dejan de abrir.
+- Al abrir la tienda directo, el botón de arriba dice «Álbum». Dentro del álbum queda igual.
+- Orden final para publicar: 1) SQL `shop_live_order_link.sql`; 2) `shop-live-shipping` y `shop-live-card`; 3) pantalla; 4) `shop-live-mail` (parte de la v6 vigente); 5) SQL `shop_live_hold_limit.sql`; 6) compra real sin cuenta.

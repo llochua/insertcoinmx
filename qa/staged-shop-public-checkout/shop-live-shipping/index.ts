@@ -2,7 +2,7 @@ const albumBase='https://ynugqxbtszhsupadqdkz.supabase.co', albumKey='sb_publish
 // Production quotes only. No shipment creation. Quote and placed order linked by an HMAC.
 const base=Deno.env.get('SUPABASE_URL')||'', service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const sky='https://api-pro.skydropx.com';
-const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-icmx-identity','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
+const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-icmx-identity, x-icmx-order-link','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
 const response=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json'}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const encoder=new TextEncoder();
@@ -54,9 +54,20 @@ function cleanRates(x:any){return (Array.isArray(x.rates)?x.rates:[]).filter((r:
 async function albumBonus(auth:string){const r=await json(albumBase+'/rest/v1/rpc/icmx_my_bonus',{method:'POST',headers:{apikey:albumKey,Authorization:auth,'Content-Type':'application/json'},body:'{}'});const b=r.ok?r.d:null;return b&&uuid.test(b.id||'')&&[20,30,40].includes(b.pct)&&Number(b.expiresAt)>Date.now()?{id:b.id,pct:b.pct,expiresAt:Number(b.expiresAt)}:null}
 // Carta «Playera gratis»: cubre una pieza a elegir. También se verifica con la sesión del jugador.
 async function albumFree(auth:string){try{const r=await json(albumBase+'/rest/v1/rpc/icmx_my_free',{method:'POST',headers:{apikey:albumKey,Authorization:auth,'Content-Type':'application/json'},body:'{}'});const b=r.ok?r.d:null;return b&&uuid.test(b.id||'')&&b.pct===100&&Number(b.expiresAt)>Date.now()?{id:b.id,pct:100,expiresAt:Number(b.expiresAt),reserved:b.reserved===true}:null}catch{return null}}
+// Enlace privado del correo: abre un solo pedido, sin sesión y solo para consultarlo. La firma la pone shop-live-mail.
+async function linkedOrder(link:any){
+ const m=typeof link==='string'&&link.length<=100?/^([0-9a-f-]{36})\.([\w-]{43})$/.exec(link):null;if(!m||!uuid.test(m[1]))return null;
+ const k=await crypto.subtle.importKey('raw',encoder.encode('ICMX-ORDER-LINK-V1:'+service),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+ if(!await crypto.subtle.verify('HMAC',k,from64(m[2]),encoder.encode(m[1])))return null;
+ const r=await json(base+'/rest/v1/rpc/icmx_live_shop_order_link',{method:'POST',headers:spHeaders,body:JSON.stringify({p_id:m[1]})});if(!r.ok)throw Error('rpc');return r.d;
+}
 Deno.serve(async(req:Request)=>{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  if(req.method!=='POST'||base!=='https://ncsloozpsjhflujpwqoi.supabase.co'||!service)return response({message:'Función de tienda no disponible.'},403);
+ if(req.headers.get('x-icmx-order-link')==='1'){
+  try{const raw=await req.text();const o=raw.length<=300?await linkedOrder(JSON.parse(raw)?.link):null;return o?response(o):response({message:'Este enlace no es válido. Ábrelo desde tu correo o escríbenos.'},404)}
+  catch{return response({message:'No pudimos consultar tu pedido. Intenta de nuevo.'},503)}
+ }
  const auth=req.headers.get('Authorization')||'';if(!/^Bearer [\w.-]+$/.test(auth))return response({message:'Inicia sesión en la tienda.'},401);
  try{
  const source=req.headers.get('x-icmx-identity')==='album'?'album':'lab';
