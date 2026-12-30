@@ -15,7 +15,7 @@ const o={id:orderId,status:'pending',method:'transfer',items:[{id:'nerv',name:'N
 const headers={'access-control-allow-origin':origin,'access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'apikey,authorization,content-type,x-icmx-identity'};
 const sdk=`export function createClient(url,key,{auth}){return {auth:{signInAnonymously:async()=>{window.labGuestCreates=(window.labGuestCreates||0)+1;const user={id:'${uid}',is_anonymous:true};const session={user,access_token:'mock-guest-only',refresh_token:'mock-refresh',expires_at:Math.floor(Date.now()/1000)+3600};localStorage.setItem(auth.storageKey,JSON.stringify(session));return {data:{user,session},error:null}},refreshSession:async()=>{const session=JSON.parse(localStorage.getItem(auth.storageKey));session.expires_at=Math.floor(Date.now()/1000)+3600;localStorage.setItem(auth.storageKey,JSON.stringify(session));return {data:{session},error:null}}}}}`;
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  try{
   const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
   const actions=[],errors=[];let placed=false,confirmed=false;
