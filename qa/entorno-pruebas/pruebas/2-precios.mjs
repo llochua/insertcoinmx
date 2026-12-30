@@ -24,8 +24,9 @@ prueba('PRE-06',F,'Subir el porcentaje de una carta','Crítica','Se aplica el po
 prueba('PRE-07',F,'Código postal que no coincide con municipio o estado','Baja','Capital, Pozos y Soledad quedan a convenir; si el domicilio se contradice, pide corregirlo',async()=>{
  const L=(postalCode,city,state='San Luis Potosí')=>({postalCode,city,state}),s=await invitado(),mal=[];
  for(const d of [L('78000','San Luis Potosí'),L('78421','Villa de Pozos'),L('78430','Soledad de Graciano Sánchez')]){const r=await cotizar(s,A,entrega(d));if(!r.ok||r.d.rates[0].service!=='A convenir')throw Error('la regla local dejó de funcionar en '+d.city+': '+JSON.stringify(r.d))}
- for(const d of [L('78000','Monterrey','Nuevo León'),L('78430','Matehuala'),L('64000','San Luis Potosí')]){const r=await cotizar(await invitado(),A,entrega(d));if(r.ok)mal.push(`${d.postalCode} con ${d.city}, ${d.state} (${r.d.local?'quedó a convenir':'se cotizó'})`)}
- espera(!mal.length,'Aceptó domicilios contradictorios: '+mal.join('; ')+'. Las tres zonas locales sí quedan a convenir.');return 'Tres zonas a convenir; 3 contradicciones con aviso'});
+ if((await cotizar(await invitado(),A,entrega(L('78400','San Luis Potosí')))).d?.local===true)throw Error('La cobertura rural cambió sin autorización');
+ for(const d of [L('78000','Monterrey','Nuevo León'),L('78430','Matehuala'),L('64000','San Luis Potosí'),L('78000','Soledad de Graciano Sánchez')]){const r=await cotizar(await invitado(),A,entrega(d));if(r.ok)mal.push(`${d.postalCode} con ${d.city}, ${d.state} (${r.d.local?'quedó a convenir':'se cotizó'})`)}
+ espera(!mal.length,'Aceptó domicilios contradictorios: '+mal.join('; ')+'. Las tres zonas locales sí quedan a convenir.');return 'Tres zonas a convenir; 4 contradicciones con aviso'});
 prueba('PRE-08',F,'El precio cambia entre cotizar y apartar','Alta','No se aparta con el precio viejo; un pedido ya creado conserva el suyo',async()=>{
  const s=await invitado(),d=entrega(),viejo=debe(await apartar(s,A)).pedido,q=await cotizar(s,A,d);await db.tienda("update shop_live.products set price=39900 where id='qa_a'");
  const r=await apartar(s,A,{entrega:d,cotizacion:q});rechaza(r,'se apartó con el precio viejo');espera((await pedido(viejo)).subtotal===PRECIO,'cambió el pedido anterior');return 'Rechazado; el pedido anterior conserva $299'});
