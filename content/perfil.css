@@ -57,7 +57,29 @@
 @media(min-width:700px){
  #profile .profile-scroll{width:min(100%,660px);display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
  #profile:not(.account-focus) .pf{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px 32px;align-items:start}
- #profile .pf-show{grid-column:2;grid-row:1/4;align-self:center}
+ #profile .pf-favs{grid-column:2;grid-row:1/4;align-self:center}
  #profile .pf-id,#profile .pf-cols,#profile .pf-stats{grid-column:1}
 }
 @media(max-width:350px){#profile .pf-avatar{flex-basis:76px;width:76px;height:76px}#profile .pf-id{gap:14px}#profile .pf-name h2{font-size:19px}}
+
+/* Favoritas */
+#profile .pf-favhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 6px}
+#profile .pf-favhead h3{margin:0;font:700 16px/1.2 AV,system-ui,sans-serif;color:#fff}
+#profile .pf-favhead button{all:unset;display:flex;align-items:center;min-height:44px;font:700 13px AV,system-ui,sans-serif;color:#ffd400;cursor:pointer}
+#profile .pf-show[data-n="1"] button{width:100%}
+#profile .pf-show[data-n="2"]{grid-template-columns:repeat(2,minmax(0,128px));justify-content:center;gap:12px}
+#profile .pf-show[data-n="2"] button[data-k]:nth-child(1){grid-area:auto}
+#profile .pf-show[data-n="2"] button[data-k]:nth-child(2){grid-area:auto}
+#favSelect #favCount{font:700 14px AV,system-ui,sans-serif;color:#ffd400}
+#favSelect .fav-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 20px 20px}
+#favSelect .ev-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:660px;margin:0 auto}
+#favSelect .ev-grid button{all:unset;position:relative;cursor:pointer;border-radius:7px;transition:opacity .15s}
+#favSelect .ev-grid.full button[aria-pressed=false]{opacity:.38}
+#favSelect .ev-grid button[aria-pressed=true]{outline:3px solid #ffd400;outline-offset:2px}
+#favSelect .ev-grid button[aria-pressed=true]:after{content:attr(data-n);position:absolute;z-index:3;right:-5px;top:-5px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffd400;color:#120f1a;font:800 15px AV,system-ui,sans-serif}
+#favSelect .ev-grid button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#favSelect .fav-foot{flex:none;box-sizing:border-box;width:100%;max-width:700px;margin:0 auto;padding:12px 20px max(18px,env(safe-area-inset-bottom));border-top:1px solid #ffffff1f}
+#favSelect .fav-foot p{margin:0 0 10px;font:500 13px/1.35 AV,system-ui,sans-serif;color:#b9b4d6}
+#favSelect #favSave{width:100%;min-height:48px;border:0;border-radius:10px;background:#ffd400;color:#120f1a;font:800 14px AV,system-ui,sans-serif;cursor:pointer}
+#favSelect #favSave:disabled{opacity:.45}
+@media(min-width:700px){#favSelect .ev-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}

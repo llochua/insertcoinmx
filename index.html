@@ -2655,7 +2655,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 #icmxAvatarReward .icmx-reward-error{font-size:12px;margin:8px 0 0;min-height:0}
 #icmxAvatarReward button:disabled{opacity:.55}
 @media(prefers-reduced-motion:no-preference){#icmxAvatarReward[open] .icmx-reward-img{animation:icmxRewardIn .35s ease-out both}@keyframes icmxRewardIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}}
-</style><link rel="stylesheet" href="content/perfil.css?v=1"></head><body>
+</style><link rel="stylesheet" href="content/perfil.css?v=2"></head><body>
 <noscript><h1>Insert Coin MX</h1><p>Insert Coin MX es una marca mexicana de playeras con diseños inspirados en videojuegos, anime y cultura pop. Las playeras que hemos hecho ahora tienen una carta. Redescubre nuestros diseños, consigue sus distintas versiones y completa tu colección. Activa JavaScript para jugar.</p><p><a href="https://www.instagram.com/insertcoinmx/">Instagram</a> · <a href="https://www.facebook.com/insertcoinmex">Facebook</a></p></noscript>
 <dialog id="ngPopup" aria-label="Evento Navidad Gamer"><button type="button" class="ng-art" id="ngPopupEnter" aria-label="Ver evento Navidad Gamer"><img src="assets/eventos/navidad-gamer/popup.webp" alt="Navidad Gamer · 1–31 dic · Ver evento"></button><button type="button" class="ng-close" id="ngPopupClose" aria-label="Cerrar">×</button></dialog><div class="crt">
 <section id="title" class="on">
@@ -2781,7 +2781,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
      <p class="pf-pts"><strong id="profileValuePoints" aria-live="polite">—</strong> puntos</p>
     </div>
    </header>
-   <section class="pf-show" id="profileShowcase" aria-label="Tus mejores cartas"></section>
+   <section class="pf-favs" id="profileFavs" aria-labelledby="profileFavTitle"><div class="pf-favhead"><h3 id="profileFavTitle"></h3><button type="button" id="profileFavEdit"></button></div><div class="pf-show" id="profileShowcase"></div></section>
    <section class="pf-cols" aria-label="Avance de tus colecciones">
     <div class="pf-col"><div class="pf-row"><h3 id="profileTotal">Colección original</h3><b id="profileCards">0/25</b></div>
      <div class="p1-growing-meter" id="profileProgress" role="progressbar" aria-label="Diseños descubiertos de la colección original" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0"><i id="profileProgressFill"></i></div>
@@ -2860,6 +2860,11 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
   <h2 id="entryAccountHeading">Crear cuenta</h2>
   <div id="entryAccountFormHost"></div>
  </div>
+</section>
+<section class="view" id="favSelect" aria-label="Elegir mis favoritas">
+ <div class="top"><button type="button" class="vback" id="favBack" aria-label="Volver al perfil"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h1 class="vt">Mis favoritas</h1><span class="sp"></span><b id="favCount" aria-live="polite"></b></div>
+ <div class="fav-scroll"><div class="ev-grid" id="favGrid" role="group" aria-label="Tus cartas"></div></div>
+ <div class="fav-foot"><p id="favNote" role="status" aria-live="polite"></p><button type="button" class="profile-action primary" id="favSave">GUARDAR</button></div>
 </section>
 <section class="view" id="avatarSelect" aria-label="Selección de avatar">
  <div class="top"><button type="button" class="vback" id="avatarBack" aria-label="Volver al perfil">←</button><h1 class="vt">Mi avatar</h1><span class="sp"></span></div>
@@ -5653,25 +5658,68 @@ function renderProfile(){
  $('profileAccountTitle').textContent=identity.registered?'Mi cuenta':'Acceso de jugador';
  renderProfileShowcase();
 }
-/* Vitrina: tus tres cartas más raras; a igual rareza, la última que descubriste. Solo lee. */
-let profileShowKey='';
-function profileBest(){
- const own=[...Object.keys(S.have).filter(k=>S.have[k]>0&&CB[k]?.img).map(k=>CB[k]),...Object.values(NG_CARDS).filter(c=>ngCount(c)>0)].reverse();
- const seen=new Set(),out=[];
- for(const v of ['l','f','r','e','b'])for(const c of own){const id=c.original||c.d;if(c.v!==v||seen.has(id))continue;seen.add(id);out.push(c);if(out.length===3)return out}
- return out;
+/* Favoritas: hasta tres cartas que elige el jugador; mientras no elija, salen las más raras.
+   Es una preferencia aparte: nunca toca cartas ni progreso. Cuenta: user_metadata. Invitado: este dispositivo. */
+const FAV_KEY='icmx-favoritas-v1',FAV_MAX=3;
+let profileShowKey='',favDraft=[],favBusy=false;
+const favOwned=k=>!!(NG_CARDS[k]?ngCount(NG_CARDS[k])>0:CB[k]?.img&&S.have[k]>0);
+function favSaved(){
+ let v=globalThis.icmxAvatarAuthUser?.user_metadata?.icmx_favorites;
+ if(!globalThis.icmxAvatarAuthUser)try{v=JSON.parse(localStorage.getItem(FAV_KEY))}catch(_){v=null}
+ return Array.isArray(v)?[...new Set(v)].filter(k=>typeof k==='string'&&favOwned(k)).slice(0,FAV_MAX):[];
 }
+function ownedByRarity(){
+ const own=[...Object.keys(CB).filter(favOwned).map(k=>CB[k]),...Object.values(NG_CARDS).filter(c=>favOwned(c.k))];
+ return ['l','f','r','e','b'].flatMap(v=>own.filter(c=>c.v===v));
+}
+function rarestCards(){const seen=new Set();return ownedByRarity().filter(c=>{const id=c.original||c.d;return !seen.has(id)&&seen.add(id)}).slice(0,FAV_MAX)}
+const favFace=c=>`<span class="cv fx idle r-${c.r}"><img data-icmx-original="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span>`;
+function clearFaces(box){for(const fx of box.querySelectorAll('.fx')){faceCardObserver?.unobserve(fx);pendingFaceCards.delete(fx);window.ICMX_CARD_RUNTIME?.reset(fx);ngClearFace(fx)}}
 function renderProfileShowcase(){
- const box=$('profileShowcase'),best=profileBest(),key=best.map(c=>c.k).join();
  const ev=window.icmxEventComplete,n=ev?ev.count():0;$('profileEvent').hidden=!n;
  if(n){$('profileEventName').textContent=ev.name;$('profileEventCount').innerHTML=n+'<small>/'+ev.total()+' cartas</small>';$('profileEventFill').style.width=n/ev.total()*100+'%'}
- if(key===profileShowKey&&box.childElementCount)return;profileShowKey=key;
- for(const fx of box.querySelectorAll('.fx')){window.ICMX_CARD_RUNTIME?.reset(fx);ngClearFace(fx)}
- box.dataset.n=best.length;
+ const fav=favSaved(),best=fav.length?fav.map(cardFor):rarestCards(),key=(fav.length?'f:':'a:')+best.map(c=>c.k).join(),box=$('profileShowcase');
+ if(key===profileShowKey)return;profileShowKey=key;
+ $('profileFavTitle').parentNode.hidden=!best.length;
+ $('profileFavTitle').textContent=fav.length?'Mis favoritas':'Mis cartas más raras';
+ $('profileFavEdit').textContent=fav.length?'Cambiar':'Elegir favoritas';
+ clearFaces(box);box.dataset.n=best.length;
  if(!best.length){box.innerHTML='<button type="button" class="profile-action primary" data-go-pack>ABRIR MI PRIMER SOBRE</button>';box.firstChild.onclick=()=>go('pack');return}
- box.innerHTML=best.map(c=>`<button type="button" data-k="${c.k}" aria-label="Ver ${c.n}, ${VN[c.v]}"><span class="cv fx idle r-${c.r}"><img data-icmx-original="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span></button>`).join('');
+ box.innerHTML=best.map(c=>`<button type="button" data-k="${c.k}" aria-label="Ver ${c.n}, ${VN[c.v]}">${favFace(c)}</button>`).join('');
  best.forEach((c,i)=>mountFaceValueLazy(box.children[i].querySelector('.fx'),c));
 }
+function paintFavs(){
+ for(const b of $('favGrid').children){const i=favDraft.indexOf(b.dataset.k);b.setAttribute('aria-pressed',String(i>=0));b.dataset.n=i>=0?i+1:''}
+ $('favGrid').classList.toggle('full',favDraft.length>=FAV_MAX);
+ $('favCount').textContent=favDraft.length+' de '+FAV_MAX;
+ $('favSave').disabled=favBusy||favDraft.join()===favSaved().join();
+}
+function openFavs(){
+ favDraft=favSaved();const own=ownedByRarity(),g=$('favGrid');clearFaces(g);
+ $('favNote').textContent='La primera va al centro.';
+ g.innerHTML=own.map(c=>`<button type="button" data-k="${c.k}" aria-label="${c.n}, ${VN[c.v]}" aria-pressed="false">${favFace(c)}</button>`).join('');
+ paintFavs();go('favSelect');g.parentNode.scrollTop=0;
+ own.forEach((c,i)=>mountFaceValueLazy(g.children[i].querySelector('.fx'),c));
+}
+$('favGrid').onclick=e=>{
+ const b=e.target.closest('[data-k]');if(!b||favBusy)return;const i=favDraft.indexOf(b.dataset.k);
+ if(i>=0)favDraft.splice(i,1);
+ else if(favDraft.length<FAV_MAX)favDraft.push(b.dataset.k);
+ else{$('favNote').textContent='Ya tienes tres. Quita una para poner otra.';return}
+ $('favNote').textContent='La primera va al centro.';beep(700,.04);paintFavs();
+};
+$('favSave').onclick=async()=>{
+ if(favBusy)return;const chosen=[...favDraft],uid=globalThis.icmxAvatarAuthUser?.id;favBusy=true;paintFavs();$('favNote').textContent='Guardando…';
+ try{
+  if(uid)await globalThis.icmxFavoritesSaveForUser(chosen);else localStorage.setItem(FAV_KEY,JSON.stringify(chosen));
+  if(globalThis.icmxAvatarAuthUser?.id!==uid)throw Error('La sesión cambió');
+  if(cur==='favSelect')go('profile');
+ }catch(_){$('favNote').textContent='No se pudo guardar. Tus favoritas de antes siguen igual.'}
+ finally{favBusy=false;paintFavs()}
+};
+$('favBack').onclick=()=>{if(!favBusy)go('profile')};
+$('profileFavEdit').onclick=openFavs;
+document.addEventListener('icmx:avatar-auth',()=>{if(cur==='profile')renderProfileShowcase()});
 $('profileShowcase').onclick=e=>{const b=e.target.closest('[data-k]');if(b)openCard(b.dataset.k)};
 $('profileExport').onclick=()=>$('bkExp').click();
 $('profileImport').onclick=()=>$('bkImp').click();
