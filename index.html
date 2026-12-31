@@ -2655,7 +2655,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 #icmxAvatarReward .icmx-reward-error{font-size:12px;margin:8px 0 0;min-height:0}
 #icmxAvatarReward button:disabled{opacity:.55}
 @media(prefers-reduced-motion:no-preference){#icmxAvatarReward[open] .icmx-reward-img{animation:icmxRewardIn .35s ease-out both}@keyframes icmxRewardIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}}
-</style></head><body>
+</style><link rel="stylesheet" href="content/perfil.css?v=1"></head><body>
 <noscript><h1>Insert Coin MX</h1><p>Insert Coin MX es una marca mexicana de playeras con diseños inspirados en videojuegos, anime y cultura pop. Las playeras que hemos hecho ahora tienen una carta. Redescubre nuestros diseños, consigue sus distintas versiones y completa tu colección. Activa JavaScript para jugar.</p><p><a href="https://www.instagram.com/insertcoinmx/">Instagram</a> · <a href="https://www.facebook.com/insertcoinmex">Facebook</a></p></noscript>
 <dialog id="ngPopup" aria-label="Evento Navidad Gamer"><button type="button" class="ng-art" id="ngPopupEnter" aria-label="Ver evento Navidad Gamer"><img src="assets/eventos/navidad-gamer/popup.webp" alt="Navidad Gamer · 1–31 dic · Ver evento"></button><button type="button" class="ng-close" id="ngPopupClose" aria-label="Cerrar">×</button></dialog><div class="crt">
 <section id="title" class="on">
@@ -2772,28 +2772,27 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 <section class="view" id="profile" aria-label="Mi perfil de jugador">
  <div class="top"><button class="vback" data-home aria-label="Menú"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h1 class="vt">Mi perfil</h1><span class="sp"></span><button type="button" class="sound-toggle" data-sound-toggle aria-label="Activar o silenciar música y efectos" aria-pressed="true"></button></div>
  <div class="profile-scroll">
-  <article class="pc-player-card" aria-label="Ficha del jugador">
-   <div class="pc-ticket">
-    <div class="pc-card-head"><span>PLAYER CARD</span><span>PLAYER 1</span></div>
-    <div class="pc-identity">
-     <button type="button" id="profileAvatarButton" class="pc-avatar" aria-label="Cambiar mi avatar" title="Cambiar avatar"><img id="profileAvatarImage" style="visibility:hidden" src="assets/avatars/moneda-128.webp" alt="" width="82" height="82"><span class="pc-edit" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/></svg></span></button>
-     <div class="pc-player-name"><h2 id="profilePlayerName">Jugador invitado</h2><p id="profileInitials" hidden></p><p class="pc-status" id="profilePlayerState">Invitado</p></div>
-     <button type="button" class="pc-edit-name" id="profileEditIdentity" aria-label="Editar identidad" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/></svg></button>
+  <article class="pf" aria-label="Perfil del jugador">
+   <header class="pf-id">
+    <button type="button" id="profileAvatarButton" class="pf-avatar" aria-label="Cambiar mi avatar" title="Cambiar avatar"><img id="profileAvatarImage" style="visibility:hidden" src="assets/avatars/moneda-128.webp" alt="" width="92" height="92"><span class="pf-pen" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/></svg></span></button>
+    <div class="pf-who">
+     <div class="pf-name"><h2 id="profilePlayerName">Jugador invitado</h2><button type="button" id="profileEditIdentity" aria-label="Editar identidad" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/></svg></button></div>
+     <p id="profileInitials" hidden></p>
+     <p class="pf-pts"><strong id="profileValuePoints" aria-live="polite">—</strong> puntos</p>
     </div>
-    <button type="button" id="profileAvatarChange" hidden>CAMBIAR AVATAR</button>
-    <div class="pc-score"><div class="pc-score-label">COLLECTION SCORE</div><div class="pc-score-number"><strong id="profileValuePoints" aria-live="polite">—</strong><small>PTS</small></div><div class="pc-score-sub">Puntos de colección</div></div>
-   </div>
-   <section class="pc-collection" aria-label="Progreso del álbum">
-    <span id="profileLevelLabel" hidden>MI COLECCIÓN</span><h3 class="pc-collection-title" id="profileTotal">Colección original</h3>
-    <div class="pc-progress-label"><span id="profileDialLabel">Diseños descubiertos</span><b id="profileCards">0/25</b></div>
-    <div class="pc-track" id="profileProgress" role="progressbar" aria-label="Diseños descubiertos de la colección original" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0"><div class="pc-fill" id="profileProgressFill"></div></div>
-    <p class="pc-next" id="profilePercent">Descubre todos para expandir tu álbum.</p>
-    <div class="pc-variants"><span>Variantes obtenidas</span><b id="profileVariantCount">0/100</b></div>
+   </header>
+   <section class="pf-show" id="profileShowcase" aria-label="Tus mejores cartas"></section>
+   <section class="pf-cols" aria-label="Avance de tus colecciones">
+    <div class="pf-col"><div class="pf-row"><h3 id="profileTotal">Colección original</h3><b id="profileCards">0/25</b></div>
+     <div class="p1-growing-meter" id="profileProgress" role="progressbar" aria-label="Diseños descubiertos de la colección original" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0"><i id="profileProgressFill"></i></div>
+     <p id="profilePercent"></p></div>
+    <div class="pf-col" id="profileEvent" hidden><div class="pf-row"><h3 id="profileEventName"></h3><b id="profileEventCount"></b></div><div class="p1-growing-meter"><i id="profileEventFill"></i></div></div>
    </section>
-   <div class="pc-stats" aria-label="Estadísticas de jugador"><div><b id="profileAllCards">0</b><span>Cartas únicas</span></div><div><b id="profileDesigns">0</b><span>Diseños</span></div><div><b id="profileDuplicates">0</b><span>Repetidas</span></div><div><b id="profileRatings">0</b><span>Calificadas</span></div></div>
+   <dl class="pf-stats"><div><dt>Cartas</dt><dd id="profileAllCards">0</dd></div><div><dt>Repetidas</dt><dd id="profileDuplicates">0</dd></div><div><dt>Calificadas</dt><dd id="profileRatings">0</dd></div></dl>
+   <div hidden><button type="button" id="profileAvatarChange"></button><span id="profilePlayerState"></span><span id="profileLevelLabel"></span><span id="profileDialLabel"></span><span id="profileVariantCount"></span><span id="profileDesigns"></span></div>
   </article>
   <section class="pc-account" id="profileWelcome" aria-labelledby="profileSpotlightTitle">
-   <div class="pc-account-head"><h3 id="profileSpotlightTitle">Mi cuenta</h3><span class="pc-account-state">Invitado</span></div>
+   <h3 id="profileSpotlightTitle">Juegas como invitado</h3>
    <p>Respalda tu colección y juega desde otros dispositivos.</p>
    <div class="pc-account-actions"><button type="button" class="profile-action primary" id="profileQuickSignup">CREAR CUENTA</button><button type="button" class="profile-action secondary" id="profileQuickLogin">INICIAR SESIÓN</button></div>
   </section>
@@ -5629,7 +5628,7 @@ function renderProfile(){
  const activeLevel=player1.collectionProgress(S.have),total=activeLevel.designTotal,discovered=activeLevel.discovered,progress=$('profileProgress');
  const pts=collectionPointsLocal();
  $('profileValuePoints').textContent=pts===null?'—':pts.toLocaleString('es-MX');
- $('profileCards').innerHTML=discovered+'<small>/'+total+'</small>';
+ $('profileCards').innerHTML=discovered+'<small>/'+total+' diseños</small>';
  $('profileDialLabel').textContent='Expansión original · diseños';
  $('profileLevelLabel').textContent='EXPANSIÓN ORIGINAL';
  $('profileTotal').textContent='Colección original';
@@ -5651,7 +5650,29 @@ function renderProfile(){
  initials.hidden=!identity.handle;
  initials.textContent=identity.handle?'@'+identity.handle+(identity.registered?'':' · provisional'):'';
  $('profileEditIdentity').hidden=identity.registered;
+ $('profileAccountTitle').textContent=identity.registered?'Mi cuenta':'Acceso de jugador';
+ renderProfileShowcase();
 }
+/* Vitrina: tus tres cartas más raras; a igual rareza, la última que descubriste. Solo lee. */
+let profileShowKey='';
+function profileBest(){
+ const own=[...Object.keys(S.have).filter(k=>S.have[k]>0&&CB[k]?.img).map(k=>CB[k]),...Object.values(NG_CARDS).filter(c=>ngCount(c)>0)].reverse();
+ const seen=new Set(),out=[];
+ for(const v of ['l','f','r','e','b'])for(const c of own){const id=c.original||c.d;if(c.v!==v||seen.has(id))continue;seen.add(id);out.push(c);if(out.length===3)return out}
+ return out;
+}
+function renderProfileShowcase(){
+ const box=$('profileShowcase'),best=profileBest(),key=best.map(c=>c.k).join();
+ const ev=window.icmxEventComplete,n=ev?ev.count():0;$('profileEvent').hidden=!n;
+ if(n){$('profileEventName').textContent=ev.name;$('profileEventCount').innerHTML=n+'<small>/'+ev.total()+' cartas</small>';$('profileEventFill').style.width=n/ev.total()*100+'%'}
+ if(key===profileShowKey&&box.childElementCount)return;profileShowKey=key;
+ for(const fx of box.querySelectorAll('.fx')){window.ICMX_CARD_RUNTIME?.reset(fx);ngClearFace(fx)}
+ box.dataset.n=best.length;
+ if(!best.length){box.innerHTML='<button type="button" class="profile-action primary" data-go-pack>ABRIR MI PRIMER SOBRE</button>';box.firstChild.onclick=()=>go('pack');return}
+ box.innerHTML=best.map(c=>`<button type="button" data-k="${c.k}" aria-label="Ver ${c.n}, ${VN[c.v]}"><span class="cv fx idle r-${c.r}"><img data-icmx-original="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span></button>`).join('');
+ best.forEach((c,i)=>mountFaceValueLazy(box.children[i].querySelector('.fx'),c));
+}
+$('profileShowcase').onclick=e=>{const b=e.target.closest('[data-k]');if(b)openCard(b.dataset.k)};
 $('profileExport').onclick=()=>$('bkExp').click();
 $('profileImport').onclick=()=>$('bkImp').click();
 $('profileLinkCollection').onclick=()=>{$('cloudImport').click()};
