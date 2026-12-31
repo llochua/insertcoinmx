@@ -23,18 +23,22 @@ with sync_playwright() as p:
   expect(g.locator('#profileFavTitle')).to_have_text('Mis favoritas');expect(g.locator('#profileFavEdit')).to_have_text('Elegir');assert all(k.endswith('_f') for k in show()) and len(show())==3
   pick=lambda k:g.locator(f'#favGrid [data-k="{k}"]').click()
   g.click('#profileFavEdit');expect(g.locator('#favSave')).to_be_disabled()
+  assert g.evaluate("favGrid.querySelectorAll('.fx').length")==0;nodo=g.evaluate_handle('favGrid.firstChild')
   ks=['samus_f','hyrule_b','gatosamurai_f']
   for k in ks+['arcade_b']:pick(k)
   expect(g.locator('#favNote')).to_contain_text('Ya tienes tres');expect(g.locator('#favCount')).to_have_text('3 de 3')
   g.click('#favSave');assert g.evaluate('cur')=='profile' and show()==ks;expect(g.locator('#profileFavEdit')).to_have_text('Cambiar')
   # volver sin guardar no cambia nada; una carta que ya no se tiene desaparece
-  g.click('#profileFavEdit');pick(ks[0]);g.click('#favBack');assert show()==ks
+  g.click('#profileFavEdit');assert g.evaluate('n=>n===favGrid.firstChild',nodo),'no se rehace al reabrir'
+  pick(ks[0]);g.click('#favBack');assert show()==ks
   g.evaluate("()=>{delete S.have.hyrule_b;renderProfile()}");assert show()==['samus_f','gatosamurai_f'];g.evaluate("()=>{S.have.hyrule_b=1;renderProfile()}")
   g.evaluate("localStorage.setItem('icmx-favoritas-v1','{malo');renderProfile()");assert len(show())==3
   g.locator('#profileShowcase [data-k]').first.click();assert g.evaluate("$('zoom').open");g.evaluate("$('zoom').close()")
   # con cuenta: si el guardado falla se conserva lo anterior y se queda en la pantalla
   g.evaluate(CUENTA);g.evaluate("renderProfile()");g.click('#profileFavEdit');pick('samus_f');g.evaluate('falla=1');g.click('#favSave');expect(g.locator('#favNote')).to_contain_text('No se pudo guardar');assert g.evaluate('cur')=='favSelect' and g.evaluate('favSaved().length')==0
   g.evaluate('falla=0');g.click('#favSave');expect(g.locator('#profile')).to_be_visible();assert show()==['samus_f']
+  # si falta una miniatura se monta la carta completa
+  g.evaluate("()=>{go('profile');openFavs();favGrid.firstChild.querySelector('img').src='cm/no-existe.webp'}");expect(g.locator('#favGrid button').first.locator('.fx')).to_be_visible();g.click('#favBack')
   # premios: solo si hay; la gratis primero; apartada o vencida no sale
   expect(g.locator('#profilePrizes')).to_be_hidden()
   PR="([b,f])=>{tiendaOpen=true;const m=30*864e5,c=(p,x)=>p&&{id:'p'+p,pct:p,packId:'p',expiresAt:Date.now()+(x||m),reserved:false};cloudSync.myBonus=async()=>b==='apartada'?{...c(20),reserved:true}:b==='vencida'?c(20,-5):c(b);cloudSync.myFree=async()=>c(f);window.dispatchEvent(new Event('focus'))}"

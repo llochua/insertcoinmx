@@ -2655,7 +2655,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 #icmxAvatarReward .icmx-reward-error{font-size:12px;margin:8px 0 0;min-height:0}
 #icmxAvatarReward button:disabled{opacity:.55}
 @media(prefers-reduced-motion:no-preference){#icmxAvatarReward[open] .icmx-reward-img{animation:icmxRewardIn .35s ease-out both}@keyframes icmxRewardIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}}
-</style><link rel="stylesheet" href="content/perfil.css?v=4"></head><body>
+</style><link rel="stylesheet" href="content/perfil.css?v=5"></head><body>
 <noscript><h1>Insert Coin MX</h1><p>Insert Coin MX es una marca mexicana de playeras con diseños inspirados en videojuegos, anime y cultura pop. Las playeras que hemos hecho ahora tienen una carta. Redescubre nuestros diseños, consigue sus distintas versiones y completa tu colección. Activa JavaScript para jugar.</p><p><a href="https://www.instagram.com/insertcoinmx/">Instagram</a> · <a href="https://www.facebook.com/insertcoinmex">Facebook</a></p></noscript>
 <dialog id="ngPopup" aria-label="Evento Navidad Gamer"><button type="button" class="ng-art" id="ngPopupEnter" aria-label="Ver evento Navidad Gamer"><img src="assets/eventos/navidad-gamer/popup.webp" alt="Navidad Gamer · 1–31 dic · Ver evento"></button><button type="button" class="ng-close" id="ngPopupClose" aria-label="Cerrar">×</button></dialog><div class="crt">
 <section id="title" class="on">
@@ -5688,6 +5688,7 @@ function renderProfileShowcase(){
  if(n){$('profileEventName').textContent=ev.name;$('profileEventCount').innerHTML=n+'<small>/'+ev.total()+' cartas</small>';$('profileEventFill').style.width=n/ev.total()*100+'%'}
  const fav=favSaved(),best=fav.length?fav.map(cardFor):rarestCards(),key=(fav.length?'f:':'a:')+best.map(c=>c.k).join(),box=$('profileShowcase');
  if(key===profileShowKey)return;profileShowKey=key;
+ (window.requestIdleCallback||setTimeout)(warmFavs,{timeout:2500});
  $('profileFavTitle').parentNode.hidden=!best.length;
   $('profileFavEdit').textContent=fav.length?'Cambiar':'Elegir';
  clearFaces(box);box.dataset.n=best.length;
@@ -5701,12 +5702,22 @@ function paintFavs(){
  $('favCount').textContent=favDraft.length+' de '+FAV_MAX;
  $('favSave').disabled=favBusy||favDraft.join()===favSaved().join();
 }
+/* Galería ligera: una miniatura terminada por carta (cm/, scripts/generar-miniaturas-favoritas.py).
+   Se arma una vez y solo se rehace si cambian tus cartas. Sin miniatura, se monta la carta completa. */
+const favThumb=k=>'cm/'+k+'.webp?v=1';let favGridKey='';
+function buildFavGrid(){
+ const own=ownedByRarity(),key=own.map(c=>c.k).join(),g=$('favGrid');if(key===favGridKey)return;favGridKey=key;clearFaces(g);
+ g.innerHTML=own.map((c,i)=>`<button type="button" data-k="${c.k}" aria-label="${c.n}, ${VN[c.v]}" aria-pressed="false"><img src="${favThumb(c.k)}" width="270" height="376" alt="" decoding="async" ${i<12?'':'loading="lazy"'}></button>`).join('');
+}
+$('favGrid').addEventListener('error',e=>{
+ const b=e.target.closest?.('[data-k]');if(e.target.tagName!=='IMG'||!b||b.querySelector('.fx'))return;
+ const c=cardFor(b.dataset.k);b.innerHTML=favFace(c);mountFaceValueLazy(b.querySelector('.fx'),c);
+},true);
+// Mientras ves tu perfil se preparan, sin prisa, las primeras que vas a ver.
+function warmFavs(){if(cur!=='profile'||navigator.connection?.saveData)return;for(const c of ownedByRarity().slice(0,12)){const im=new Image();im.fetchPriority='low';im.src=favThumb(c.k)}}
 function openFavs(){
- favDraft=favSaved();const own=ownedByRarity(),g=$('favGrid');clearFaces(g);
- $('favNote').textContent='La primera va al centro.';
- g.innerHTML=own.map(c=>`<button type="button" data-k="${c.k}" aria-label="${c.n}, ${VN[c.v]}" aria-pressed="false">${favFace(c)}</button>`).join('');
- paintFavs();go('favSelect');g.parentNode.scrollTop=0;
- own.forEach((c,i)=>mountFaceValueLazy(g.children[i].querySelector('.fx'),c));
+ favDraft=favSaved();buildFavGrid();$('favNote').textContent='La primera va al centro.';
+ paintFavs();go('favSelect');$('favGrid').parentNode.scrollTop=0;
 }
 $('favGrid').onclick=e=>{
  const b=e.target.closest('[data-k]');if(!b||favBusy)return;const i=favDraft.indexOf(b.dataset.k);
