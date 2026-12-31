@@ -118,6 +118,15 @@ globalThis.icmxAvatarRewardAckForUser=async function(id){
  const {error}=await authClient.rpc('icmx_ack_avatar_reward',{p_avatar:id});
  if(error||globalThis.icmxAvatarAuthUser?.id!==uid)throw new Error('No se confirmó la recompensa');
 };
+/* Cartas favoritas del perfil: preferencia cosmética, igual que el avatar. */
+globalThis.icmxFavoritesSaveForUser = async function(keys) {
+  const uid = globalThis.icmxAvatarAuthUser?.id;
+  if (!uid || !authClient || !Array.isArray(keys) || keys.length>3 || keys.some(k=>!/^[a-z0-9]+_[berfl]$/.test(k))) throw new Error('Favoritas no válidas');
+  const {data,error} = await authClient.auth.updateUser({data:{icmx_favorites:keys}});
+  if (error || data?.user?.id!==uid || globalThis.icmxAvatarAuthUser?.id!==uid) throw new Error('No se pudieron guardar las favoritas');
+  globalThis.icmxAvatarAuthUser = data.user;
+  document.dispatchEvent(new Event('icmx:avatar-auth'));
+};
 globalThis.icmxAvatarSaveForUser = async function(id) {
   if ((!ACCOUNT_AVATAR_IDS.has(id)&&!ACCOUNT_REWARD_IDS.has(id)) || !authClient) throw new Error('Avatar o sesión no disponibles');
   const {data:verified,error:verifyError} = await authClient.auth.getUser();

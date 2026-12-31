@@ -1,0 +1,97 @@
+/* Mi perfil: identidad, vitrina, avance y cuenta. Sin cajas: la carta es lo único con marco. */
+#profile .pf{flex:none;display:flex;flex-direction:column;gap:24px}
+#profile .pf [hidden]{display:none!important}
+#profile .pf-id{display:flex;align-items:center;gap:18px}
+#profile .pf-avatar{all:unset;box-sizing:border-box;position:relative;flex:0 0 92px;width:92px;height:92px;cursor:pointer;border-radius:50%}
+#profile .pf-avatar img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+#profile .pf-pen{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#ffd400;color:#120f1a;box-shadow:0 0 0 4px #07052b}
+#profile .pf-pen svg{width:14px;height:14px}
+#profile .pf-who{flex:1;min-width:0}
+#profile .pf-name{display:flex;align-items:center;gap:4px}
+#profile .pf-name h2{margin:0;font:800 22px/1.15 AV,system-ui,sans-serif;letter-spacing:-.01em;color:#fff}
+#profile .pf-name h2.arcade-initials{font:28px/1.1 PX,monospace;letter-spacing:.04em}
+#profile .pf-name button{all:unset;display:grid;place-items:center;width:44px;height:44px;margin:-10px 0;color:#c9c4e5;cursor:pointer}
+#profile .pf-name button svg{width:17px;height:17px}
+#profile .pf-who p{margin:5px 0 0;font:500 14px/1.35 AV,system-ui,sans-serif;color:#b9b4d6;overflow:hidden;text-overflow:ellipsis}
+#profile .pf-who .pf-pts{margin-top:7px;color:#ffd400;font-weight:600}
+#profile .pf-pts strong{font:800 22px/1 AV,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#profile .pf-show{display:grid;grid-template-columns:1fr 1.28fr 1fr;align-items:center;gap:8px}
+#profile .pf-show button[data-k]{all:unset;display:block;cursor:pointer;min-width:0}
+#profile .pf-show .fx{--rad:7px;display:block;width:100%;aspect-ratio:480/670}
+#profile .pf-show button[data-k]:nth-child(1){grid-area:1/2;position:relative;z-index:2}
+#profile .pf-show button[data-k]:nth-child(2){grid-area:1/1}
+#profile .pf-show button[data-k]:nth-child(3){grid-area:1/3}
+#profile .pf-show button[data-go-pack]{grid-column:1/-1;min-height:48px;border:0;border-radius:10px;font:800 14px AV,system-ui,sans-serif;cursor:pointer}
+#profile .pf-cols{display:flex;flex-direction:column;gap:20px}
+#profile .pf-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:9px}
+#profile .pf-row h3{margin:0;font:700 16px/1.2 AV,system-ui,sans-serif;color:#fff}
+#profile .pf-row b{font:800 18px/1 AV,system-ui,sans-serif;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+#profile .pf-row small{font:500 13px AV,system-ui,sans-serif;color:#b9b4d6}
+#profile .pf-col p{margin:8px 0 0;font:500 13px/1.4 AV,system-ui,sans-serif;color:#b9b4d6}
+#profile .pf-stats{display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding:16px 0;border-block:1px solid #ffffff1f}
+#profile .pf-stats div{display:flex;flex-direction:column-reverse;gap:5px}
+#profile .pf-stats dd{margin:0;font:800 22px/1 AV,system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+#profile .pf-stats dt{font:500 13px AV,system-ui,sans-serif;color:#b9b4d6}
+#profile .pf button:focus-visible{outline:2px solid #ffd400;outline-offset:3px}
+#profile.account-focus .pf{display:none!important}
+#profile .pc-account{padding:0}
+#profile .pc-account p{font:500 13px/1.45 AV,system-ui,sans-serif;color:#b9b4d6}
+#profile .pc-account-actions .profile-action{border-radius:10px;min-height:46px}
+#profile .profile-backup{margin:0}
+#profile .profile-backup summary strong{font-size:13px}
+/* Con sesión abierta la cuenta es una línea de estado, no un formulario. */
+#profile:not(.account-focus) .profile-account:has(#profileAuthSigned:not([hidden])){padding:0;border:0;background:none;box-shadow:none}
+#profile:not(.account-focus) .profile-account:has(#profileAuthSigned:not([hidden])) :is(.profile-kicker,.profile-account-intro,.profile-auth-hint:not(#profileSignedIdentityStatus)){display:none}
+#profile .profile-account:has(#profileAuthSigned:not([hidden])):has(#profileLinkCollection[hidden]) .profile-footnote{display:none}
+#profile .profile-scroll{padding-top:12px;gap:24px}
+#profile .pf-stats{border-bottom:0;padding-bottom:0}
+#profile .pc-account,#profile:not(.account-focus) .profile-account:has(#profileAuthSigned:not([hidden])){border:0!important;border-top:1px solid #ffffff1f!important;border-radius:0;padding-top:20px!important}
+#profile:not(.account-focus) .profile-account:has(#profileAuthSigned:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+#profile .profile-account:has(#profileAuthSigned:not([hidden]))>*{grid-column:1/-1}
+#profile:not(.account-focus) .profile-account:has(#profileAuthSigned:not([hidden])) .profile-auth-message:empty{display:none}
+#profile:not(.account-focus) #profileAuthSigned:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+#profile #profileAuthSigned>*{grid-column:1/-1}
+#profile #profileAuthSigned>.profile-auth-email{grid-column:1;font:500 14px/1.35 AV,system-ui,sans-serif!important;color:#b9b4d6!important}
+#profile #profileAuthSigned>#profileAuthSignOut{grid-column:2;grid-row:1;min-height:44px;padding:0 14px;border-radius:10px;background:none}
+#profile .profile-account:has(#profileAuthSigned:not([hidden])) .profile-sync-box[data-sync=synced]{padding:0;border:0;background:none;font-size:12px}
+@media(min-width:700px){
+ #profile .profile-scroll{width:min(100%,660px);display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+ #profile:not(.account-focus) .pf{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px 32px;align-items:start}
+ #profile .pf-favs{grid-column:2;grid-row:1/4;align-self:center}
+ #profile .pf-id,#profile .pf-cols,#profile .pf-stats{grid-column:1}
+}
+@media(max-width:350px){#profile .pf-avatar{flex-basis:76px;width:76px;height:76px}#profile .pf-id{gap:14px}#profile .pf-name h2{font-size:19px}}
+
+/* Favoritas */
+#profile .pf-favhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 6px}
+#profile .pf-favhead h3{margin:0;font:700 16px/1.2 AV,system-ui,sans-serif;color:#fff}
+#profile .pf-favhead button{all:unset;display:flex;align-items:center;min-height:44px;font:700 13px AV,system-ui,sans-serif;color:#ffd400;cursor:pointer}
+#profile .pf-show[data-n="1"] button{width:100%}
+#profile .pf-show[data-n="2"]{grid-template-columns:repeat(2,minmax(0,128px));justify-content:center;gap:12px}
+#profile .pf-show[data-n="2"] button[data-k]:nth-child(1){grid-area:auto}
+#profile .pf-show[data-n="2"] button[data-k]:nth-child(2){grid-area:auto}
+#favSelect #favCount{font:700 14px AV,system-ui,sans-serif;color:#ffd400}
+#favSelect .fav-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 20px 20px}
+#favSelect .ev-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:660px;margin:0 auto}
+#favSelect .ev-grid button{all:unset;position:relative;cursor:pointer;border-radius:7px;transition:opacity .15s}
+#favSelect .ev-grid.full button[aria-pressed=false]{opacity:.38}
+#favSelect .ev-grid button[aria-pressed=true]{outline:3px solid #ffd400;outline-offset:2px}
+#favSelect .ev-grid button[aria-pressed=true]:after{content:attr(data-n);position:absolute;z-index:3;right:-5px;top:-5px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffd400;color:#120f1a;font:800 15px AV,system-ui,sans-serif}
+#favSelect .ev-grid button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#favSelect .fav-foot{flex:none;box-sizing:border-box;width:100%;max-width:700px;margin:0 auto;padding:12px 20px max(18px,env(safe-area-inset-bottom));border-top:1px solid #ffffff1f}
+#favSelect .fav-foot p{margin:0 0 10px;font:500 13px/1.35 AV,system-ui,sans-serif;color:#b9b4d6}
+#favSelect #favSave{width:100%;min-height:48px;border:0;border-radius:10px;background:#ffd400;color:#120f1a;font:800 14px AV,system-ui,sans-serif;cursor:pointer}
+#favSelect #favSave:disabled{opacity:.45}
+@media(min-width:700px){#favSelect .ev-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* Premios */
+#profile .pf-prizes{display:flex;flex-direction:column;gap:12px}
+#profile .pf-prizes h3{margin:0;font:700 16px/1.2 AV,system-ui,sans-serif;color:#fff}
+#profile .pf-prize{display:flex;align-items:center;gap:12px}
+#profile .pf-prize img{flex:none;display:block;width:52px;height:auto;border-radius:5px}
+#profile .pf-prize p{flex:1;min-width:0;margin:0}
+#profile .pf-prize b{display:block;font:800 14px/1.25 AV,system-ui,sans-serif;color:#fff}
+#profile .pf-prize span{display:block;margin-top:4px;font:500 13px/1.3 AV,system-ui,sans-serif;color:#b9b4d6}
+#profile .pf-prize button{flex:none;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:#ffd400;color:#120f1a;font:800 12px AV,system-ui,sans-serif;cursor:pointer}
+@media(min-width:700px){#profile .pf-favs{grid-row:1/3}#profile .pf-prizes{grid-column:2;grid-row:3}#profile .pf-prizes[hidden]~*{grid-column:1}}
+/* Cuenta en orden: basta el correo y el estado de la nube. Los avisos vuelven si algo falta o falla. */
+#profile .profile-account:has(#profileSignedIdentityForm[hidden]):has(.profile-sync-box[data-sync=synced]) :is(#profileSignedIdentityStatus,.profile-auth-message[data-type=success]){display:none}
