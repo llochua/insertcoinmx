@@ -35,5 +35,14 @@ with sync_playwright() as p:
   # con cuenta: si el guardado falla se conserva lo anterior y se queda en la pantalla
   g.evaluate(CUENTA);g.evaluate("renderProfile()");g.click('#profileFavEdit');pick('samus_f');g.evaluate('falla=1');g.click('#favSave');expect(g.locator('#favNote')).to_contain_text('No se pudo guardar');assert g.evaluate('cur')=='favSelect' and g.evaluate('favSaved().length')==0
   g.evaluate('falla=0');g.click('#favSave');expect(g.locator('#profile')).to_be_visible();assert show()==['samus_f']
+  # premios: solo si hay; la gratis primero; apartada o vencida no sale
+  expect(g.locator('#profilePrizes')).to_be_hidden()
+  PR="([b,f])=>{tiendaOpen=true;const m=30*864e5,c=(p,x)=>p&&{id:'p'+p,pct:p,packId:'p',expiresAt:Date.now()+(x||m),reserved:false};cloudSync.myBonus=async()=>b==='apartada'?{...c(20),reserved:true}:b==='vencida'?c(20,-5):c(b);cloudSync.myFree=async()=>c(f);window.dispatchEvent(new Event('focus'))}"
+  g.evaluate(PR,[20,100]);expect(g.locator('.pf-prize')).to_have_count(2);expect(g.locator('.pf-prize').first).to_contain_text('PLAYERA GRATIS');expect(g.locator('.pf-prize').last).to_contain_text('20% DE DESCUENTO')
+  if os.environ.get('SHOTS'):g.evaluate("document.querySelector('#profile .profile-scroll').scrollTop=0");g.wait_for_timeout(2500);g.screenshot(path=f"{os.environ['SHOTS']}/premios2-{w}.png")
+  g.evaluate(PR,[20,0]);expect(g.locator('.pf-prize')).to_have_count(1)
+  if os.environ.get('SHOTS'):g.wait_for_timeout(500);g.screenshot(path=f"{os.environ['SHOTS']}/premios-{w}.png")
+  for no in('apartada','vencida'):g.evaluate(PR,[20,0]);expect(g.locator('.pf-prize')).to_have_count(1);g.evaluate(PR,[no,0]);expect(g.locator('#profilePrizes')).to_be_hidden()
+  g.evaluate(PR,[20,0]);g.locator('.pf-prize button').click();assert g.evaluate('cur')=='tienda'
   assert {**__import__('json').loads(have)}=={**g.evaluate('S.have')} and g.evaluate('document.documentElement.scrollWidth<=innerWidth') and not errs,errs;c.close()
- b.close();print('PASS favoritas: sin cartas, elegir, tope, volver, cuenta y fallo; tres pantallas.')
+ b.close();print('PASS perfil: premios, sin cartas, elegir, tope, volver, cuenta y fallo; tres pantallas.')

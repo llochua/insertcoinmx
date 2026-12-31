@@ -2655,7 +2655,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
 #icmxAvatarReward .icmx-reward-error{font-size:12px;margin:8px 0 0;min-height:0}
 #icmxAvatarReward button:disabled{opacity:.55}
 @media(prefers-reduced-motion:no-preference){#icmxAvatarReward[open] .icmx-reward-img{animation:icmxRewardIn .35s ease-out both}@keyframes icmxRewardIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}}
-</style><link rel="stylesheet" href="content/perfil.css?v=2"></head><body>
+</style><link rel="stylesheet" href="content/perfil.css?v=3"></head><body>
 <noscript><h1>Insert Coin MX</h1><p>Insert Coin MX es una marca mexicana de playeras con diseños inspirados en videojuegos, anime y cultura pop. Las playeras que hemos hecho ahora tienen una carta. Redescubre nuestros diseños, consigue sus distintas versiones y completa tu colección. Activa JavaScript para jugar.</p><p><a href="https://www.instagram.com/insertcoinmx/">Instagram</a> · <a href="https://www.facebook.com/insertcoinmex">Facebook</a></p></noscript>
 <dialog id="ngPopup" aria-label="Evento Navidad Gamer"><button type="button" class="ng-art" id="ngPopupEnter" aria-label="Ver evento Navidad Gamer"><img src="assets/eventos/navidad-gamer/popup.webp" alt="Navidad Gamer · 1–31 dic · Ver evento"></button><button type="button" class="ng-close" id="ngPopupClose" aria-label="Cerrar">×</button></dialog><div class="crt">
 <section id="title" class="on">
@@ -2782,6 +2782,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
     </div>
    </header>
    <section class="pf-favs" id="profileFavs" aria-labelledby="profileFavTitle"><div class="pf-favhead"><h3 id="profileFavTitle">Mis favoritas</h3><button type="button" id="profileFavEdit"></button></div><div class="pf-show" id="profileShowcase"></div></section>
+   <section class="pf-prizes" id="profilePrizes" aria-label="Mis premios" hidden></section>
    <section class="pf-cols" aria-label="Avance de tus colecciones">
     <div class="pf-col"><div class="pf-row"><h3 id="profileTotal">Colección original</h3><b id="profileCards">0/25</b></div>
      <div class="p1-growing-meter" id="profileProgress" role="progressbar" aria-label="Diseños descubiertos de la colección original" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0"><i id="profileProgressFill"></i></div>
@@ -5675,7 +5676,14 @@ function ownedByRarity(){
 function rarestCards(){const seen=new Set();return ownedByRarity().filter(c=>{const id=c.original||c.d;return !seen.has(id)&&seen.add(id)}).slice(0,FAV_MAX)}
 const favFace=c=>`<span class="cv fx idle r-${c.r}"><img data-icmx-original="${imgOf(c,'c')}" alt=""><i class="foil"></i><i class="glare"></i></span>`;
 function clearFaces(box){for(const fx of box.querySelectorAll('.fx')){faceCardObserver?.unobserve(fx);pendingFaceCards.delete(fx);window.ICMX_CARD_RUNTIME?.reset(fx);ngClearFace(fx)}}
+/* Premios: descuento y playera gratis vigentes. Solo aparece si hay alguno; usa los textos de la Tienda. */
+function renderProfilePrizes(){
+ const box=$('profilePrizes'),L=window.icmxMyPrizes?.()||[];box.hidden=!L.length;
+ box.innerHTML=L.length?'<h3>Mis premios</h3>'+L.map(b=>{const free=b.pct===100;return `<div class="pf-prize"><img src="content/bonus/${free?'gratis':b.pct}-mini.webp" alt="" width="52" height="73"><p><b>${free?'PLAYERA GRATIS':b.pct+'% DE DESCUENTO'}</b><span>Tienes hasta el ${new Date(Number(b.expiresAt)).toLocaleDateString('es-MX',{day:'numeric',month:'long'})}</span></p><button type="button">${free?'ELEGIR':'USAR'}</button></div>`}).join(''):'';
+ for(const b of box.querySelectorAll('button'))b.onclick=()=>go('tienda');
+}
 function renderProfileShowcase(){
+ renderProfilePrizes();
  const ev=window.icmxEventComplete,n=ev?ev.count():0;$('profileEvent').hidden=!n;
  if(n){$('profileEventName').textContent=ev.name;$('profileEventCount').innerHTML=n+'<small>/'+ev.total()+' cartas</small>';$('profileEventFill').style.width=n/ev.total()*100+'%'}
  const fav=favSaved(),best=fav.length?fav.map(cardFor):rarestCards(),key=(fav.length?'f:':'a:')+best.map(c=>c.k).join(),box=$('profileShowcase');
@@ -5954,7 +5962,7 @@ setInterval(()=>{updatePackSelector();if(!document.hidden)ngRefresh()},1000);
 
 /* ---------- arranque ---------- */
 // Popularidad: filas informativas, sin navegación.
- Promise.all([import('./content/community-ranking.mjs?v=20261130rank'),import('./content/auth-account.js?v=20261226legal'),import('./content/player-ranking.mjs?v=20261124cardcount')]).then(([mod,auth,players])=>{
+ Promise.all([import('./content/community-ranking.mjs?v=20261130rank'),import('./content/auth-account.js?v=20261230perfil'),import('./content/player-ranking.mjs?v=20261124cardcount')]).then(([mod,auth,players])=>{
   playerRanking=players.createPlayerRanking({request:globalThis.icmxCommunityRequest,onChange:()=>{if(cur==='scores')renderScores();if(cur==='home'||cur==='title')refresh()}});
   playerRanking.refresh();
   communityRanking=mod.createCommunityRanking({request:globalThis.icmxCommunityRequest,historyRequest:()=>globalThis.icmxCommunityRequest('icmx_popularity_history'),onChange:()=>{
@@ -6074,7 +6082,7 @@ import('./content/cloud-sync.mjs?v=20261225-regreso').then(({startCloudSync,same
  cloudSync.check();
 })
 .catch(()=>{for(const id of ['cloudState','profileCloudStatus']){const e=$(id);if(e){e.dataset.sync='offline';e.textContent='NUBE NO DISPONIBLE · TU PROGRESO LOCAL SIGUE A SALVO'}}});
-</script><link rel="stylesheet" href="content/password-toggle.css?v=20261223"><script defer src="content/password-toggle.js?v=20261223"></script><script type="module" src="content/auth-account.js?v=20261226legal"></script><script type="module" src="content/avatar-profile.js?v=20261205avatars"></script><style>
+</script><link rel="stylesheet" href="content/password-toggle.css?v=20261223"><script defer src="content/password-toggle.js?v=20261223"></script><script type="module" src="content/auth-account.js?v=20261230perfil"></script><script type="module" src="content/avatar-profile.js?v=20261205avatars"></script><style>
 #tiendaFrame{flex:1;width:100%;min-height:0;border:0;background:transparent;display:block}
 @media(min-width:1000px){.crt:has(#tienda.on){width:min(1160px,calc(100vw - 64px))}}
 #home #mTabs button{min-width:0}@media(max-width:379px){#home #mTabs:has(button:nth-child(7)){gap:0;padding-inline:4px}#home #mTabs:has(button:nth-child(7)) button{font-size:10.5px;padding-inline:2px}}
@@ -6092,7 +6100,7 @@ const refreshStoreGate=()=>fetch('https://ncsloozpsjhflujpwqoi.supabase.co/rest/
 })();
 </script>
 <script src="content/pack-table.js?v=202612307e54f71e"></script>
-<script src="content/bonus-card.js?v=20261226siempre" defer></script>
+<script src="content/bonus-card.js?v=20261230perfil" defer></script>
 <script src="content/shop-popup.js?v=20261226ranking" defer></script>
 <script src="content/event-complete.js?v=20261228evento" defer></script>
 <script src="content/menu-estado.js?v=20261228evento" defer></script>

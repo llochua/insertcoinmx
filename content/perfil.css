@@ -83,3 +83,13 @@
 #favSelect #favSave{width:100%;min-height:48px;border:0;border-radius:10px;background:#ffd400;color:#120f1a;font:800 14px AV,system-ui,sans-serif;cursor:pointer}
 #favSelect #favSave:disabled{opacity:.45}
 @media(min-width:700px){#favSelect .ev-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* Premios */
+#profile .pf-prizes{display:flex;flex-direction:column;gap:12px}
+#profile .pf-prizes h3{margin:0;font:700 16px/1.2 AV,system-ui,sans-serif;color:#fff}
+#profile .pf-prize{display:flex;align-items:center;gap:12px}
+#profile .pf-prize img{flex:none;display:block;width:52px;height:auto;border-radius:5px}
+#profile .pf-prize p{flex:1;min-width:0;margin:0}
+#profile .pf-prize b{display:block;font:800 14px/1.25 AV,system-ui,sans-serif;color:#fff}
+#profile .pf-prize span{display:block;margin-top:4px;font:500 13px/1.3 AV,system-ui,sans-serif;color:#b9b4d6}
+#profile .pf-prize button{flex:none;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:#ffd400;color:#120f1a;font:800 12px AV,system-ui,sans-serif;cursor:pointer}
+@media(min-width:700px){#profile .pf-favs{grid-row:1/3}#profile .pf-prizes{grid-column:2;grid-row:3}#profile .pf-prizes[hidden]~*{grid-column:1}}
