@@ -95,3 +95,5 @@
 @media(min-width:700px){#profile .pf-favs{grid-row:1/3}#profile .pf-prizes{grid-column:2;grid-row:3}#profile .pf-prizes[hidden]~*{grid-column:1}}
 /* Cuenta en orden: basta el correo y el estado de la nube. Los avisos vuelven si algo falta o falla. */
 #profile .profile-account:has(#profileSignedIdentityForm[hidden]):has(.profile-sync-box[data-sync=synced]) :is(#profileSignedIdentityStatus,.profile-auth-message[data-type=success]){display:none}
+#favSelect .ev-grid img[width]{display:block;width:100%;height:auto;aspect-ratio:270/376;border-radius:5px;background:#17143a}
+#favSelect .ev-grid{grid-auto-rows:max-content}
