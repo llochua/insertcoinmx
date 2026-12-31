@@ -2781,7 +2781,7 @@ body:has(#editorialStoryReader[open]) #zoom{visibility:hidden}
      <p class="pf-pts"><strong id="profileValuePoints" aria-live="polite">—</strong> puntos</p>
     </div>
    </header>
-   <section class="pf-favs" id="profileFavs" aria-labelledby="profileFavTitle"><div class="pf-favhead"><h3 id="profileFavTitle"></h3><button type="button" id="profileFavEdit"></button></div><div class="pf-show" id="profileShowcase"></div></section>
+   <section class="pf-favs" id="profileFavs" aria-labelledby="profileFavTitle"><div class="pf-favhead"><h3 id="profileFavTitle">Mis favoritas</h3><button type="button" id="profileFavEdit"></button></div><div class="pf-show" id="profileShowcase"></div></section>
    <section class="pf-cols" aria-label="Avance de tus colecciones">
     <div class="pf-col"><div class="pf-row"><h3 id="profileTotal">Colección original</h3><b id="profileCards">0/25</b></div>
      <div class="p1-growing-meter" id="profileProgress" role="progressbar" aria-label="Diseños descubiertos de la colección original" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0"><i id="profileProgressFill"></i></div>
@@ -5681,8 +5681,7 @@ function renderProfileShowcase(){
  const fav=favSaved(),best=fav.length?fav.map(cardFor):rarestCards(),key=(fav.length?'f:':'a:')+best.map(c=>c.k).join(),box=$('profileShowcase');
  if(key===profileShowKey)return;profileShowKey=key;
  $('profileFavTitle').parentNode.hidden=!best.length;
- $('profileFavTitle').textContent=fav.length?'Mis favoritas':'Mis cartas más raras';
- $('profileFavEdit').textContent=fav.length?'Cambiar':'Elegir favoritas';
+  $('profileFavEdit').textContent=fav.length?'Cambiar':'Elegir';
  clearFaces(box);box.dataset.n=best.length;
  if(!best.length){box.innerHTML='<button type="button" class="profile-action primary" data-go-pack>ABRIR MI PRIMER SOBRE</button>';box.firstChild.onclick=()=>go('pack');return}
  box.innerHTML=best.map(c=>`<button type="button" data-k="${c.k}" aria-label="Ver ${c.n}, ${VN[c.v]}">${favFace(c)}</button>`).join('');
