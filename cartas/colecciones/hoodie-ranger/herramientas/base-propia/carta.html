@@ -1,0 +1,26 @@
+<!DOCTYPE html><meta charset=utf-8><style>
+@font-face{font-family:AV;src:url(/home/claude/insertcoinmx/f/AvenirNextLTPro-Bold.otf);font-weight:700}@font-face{font-family:AV;src:url(/home/claude/insertcoinmx/f/AvenirNextLTPro-Demi.otf);font-weight:600}
+@font-face{font-family:AVK;src:url(/home/claude/insertcoinmx/f/AvenirLTStd-Black.otf)}
+*{margin:0}body{width:960px;height:1340px;background:transparent}svg{display:block}text{font-family:AV;font-weight:700}
+</style><div id=x></div><script>
+const P={negra:['#141417','#c9ced8','#dfe3ea','#fff'],roja:['#c3111a','#f0a79a','#f8c4b9','#fff'],azul:['#0f38a6','#8fb4f2','#b1cbf8','#fff'],amarilla:['#f9b90a','#fbe291','#fdeeba','#17161b'],rosa:['#dc3a78','#f4b3ca','#fbd0df','#fff'],verde:['#07502c','#8fcaa2','#b3dfc0','#fff']};
+const c=new URLSearchParams(location.search).get('c')||'negra',[T,V,V2,I]=P[c],N={amarilla:'01',azul:'02',negra:'03',roja:'04',rosa:'05',verde:'06'}[c],W='#f7f5f6',D=c[0].toUpperCase()+c.slice(1);
+const borde='M0 886 L406 1000 L480 916 L554 1000 L960 886';
+document.getElementById('x').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width=960 height=1340 viewBox="0 0 960 1340"><defs>
+<clipPath id=i><path d="M54 24H906Q936 24 936 54V432L876 500 936 568V893L554 1000 480 916 406 1000 24 893V568L84 500 24 432V54Q24 24 54 24Z"/></clipPath></defs>
+<rect width=960 height=1340 rx=48 fill="${T}"/>
+<g clip-path="url(#i)"><rect width=960 height=1340 fill="${V}"/>
+<path d="M480 -20 936 500 480 1020 24 500Z" fill="${V2}"/>
+<image href="sombra.png" x=148.0 y=53.0 width=663.9 height=888.1 opacity=.34 /><image href="/home/claude/insertcoinmx/cartas/colecciones/hoodie-ranger/fuente/ranger${c}_b.webp" x=185 y=90 width=590 height=814.2 />
+</g><path d="M54 24H906Q936 24 936 54V432L876 500 936 568V893L554 1000 480 916 406 1000 24 893V568L84 500 24 432V54Q24 24 54 24Z" fill=none stroke="${W}" stroke-width=10 stroke-linejoin=miter />
+<path d="M480 916 554 1000 480 1084 406 1000Z" fill="${T}" stroke="${W}" stroke-width=10 stroke-linejoin=miter />
+<text x=479 y=1019 font-size=54 text-anchor=middle letter-spacing=-1.5 style="font-family:AVK;font-weight:400" fill="${I}">${N}</text>
+<text x=480 y=1167 font-size=78 letter-spacing=-1.6 text-anchor=middle fill="${I}">Hoodie Ranger</text>
+<text x=483 y=1215 font-size=26 letter-spacing=6 text-anchor=middle fill="${I}">${D.toUpperCase()}</text>
+<path d="M64 1240H896" stroke="${I}" stroke-opacity=.28 stroke-width=2 />
+<text y=1284 font-size=25 fill="${I}"><tspan x=64 font-weight=600>Colección</tspan><tspan dx=8>${N}/06</tspan></text><text x=492 y=1284 font-size=25 text-anchor=middle fill="${I}">Común</text><circle cx=434 cy=1275.5 r=6 fill="${I}"/><text x=896 y=1284 font-size=25 text-anchor=end fill="${I}">Valor 10</text>
+<rect x=48 y=48 width=166 height=54 rx=27 fill="#fff" stroke="#131217" stroke-width=4 /><text x=131.5 y=84 font-size=27 letter-spacing=1.6 text-anchor=middle fill="#131217">OTROS</text>
+<rect x=584 y=48 width=328 height=54 rx=27 fill="#131217" stroke="#131217" stroke-width=4 /><image href="/home/claude/insertcoinmx/cartas/colecciones/plantilla/moneda.png" x=594 y=56 width=38 height=38 /><text x=644 y=84.5 font-size=27 letter-spacing=1 fill="#fff">INSERT COIN MX</text></svg>`;
+if(new URLSearchParams(location.search).get('base'))document.querySelectorAll('svg text').forEach(e=>{if(e.textContent!=='INSERT COIN MX')e.remove()});
+if(new URLSearchParams(location.search).get('base'))document.querySelectorAll('svg circle').forEach(e=>e.remove());
+</script>

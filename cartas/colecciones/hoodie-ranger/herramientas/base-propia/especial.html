@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset=utf-8><style>@font-face{font-family:AV;src:url(../../../../../f/AvenirNextLTPro-Bold.otf);font-weight:700}*{margin:0}body{width:960px;height:1340px;background:transparent}svg{display:block}text{font-family:AV;font-weight:700}</style><div id=x></div>
+<script>
+// Arte Especial: la ilustración completa, un filo delgado (transparente: su material va debajo, en CSS) y el logo.
+const v='M52 18H908Q942 18 942 52V456L918 488 942 520V1288Q942 1322 908 1322H52Q18 1322 18 1288V520L42 488 18 456V52Q18 18 52 18Z';
+window.pinta=(src,dy,aro)=>{document.getElementById('x').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width=960 height=1340 viewBox="0 0 960 1340"><defs><clipPath id=i><path d="${v}"/></clipPath><linearGradient id=g x1=0 x2=0 y1=0 y2=1><stop offset=0 stop-color="#0b0a0f" stop-opacity=0 /><stop offset=.55 stop-color="#0b0a0f" stop-opacity=.5 /><stop offset=1 stop-color="#0b0a0f" stop-opacity=.78 /></linearGradient></defs>
+<g clip-path="url(#i)"><image href="${src}" x=0 y=${18-dy} width=960 height=1320 /><rect y=1130 width=960 height=210 fill="url(#g)"/></g>
+<path d="${v}" fill=none stroke="#fff" stroke-width=5 />
+<g transform="translate(646 42) scale(.82)"><rect width=328 height=54 rx=27 fill="#131217" stroke="#fff" stroke-width="${aro}"/><image href="../../../plantilla/moneda.png" x=10 y=8 width=38 height=38 /><text x=60 y=36.5 font-size=27 letter-spacing=1 fill="#fff">INSERT COIN MX</text></g></svg>`;return Promise.all([...document.images].map(i=>i.decode()))};
+</script>

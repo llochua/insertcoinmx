@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset=utf-8><style>@font-face{font-family:AV;src:url(../../../../../f/AvenirNextLTPro-Bold.otf);font-weight:700}*{margin:0}body{width:960px;height:1340px;background:transparent}svg{display:block}text{font-family:AV;font-weight:700}</style><div id=x></div>
+<script>
+// Legendary: la ilustración limpia, el filo (transparente: los seis colores van debajo, en CSS) y el logo al centro del cielo.
+const v='M52 18H908Q942 18 942 52V456L918 488 942 520V1288Q942 1322 908 1322H52Q18 1322 18 1288V520L42 488 18 456V52Q18 18 52 18Z';
+window.pinta=(src)=>{document.getElementById('x').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width=960 height=1340 viewBox="0 0 960 1340"><defs><clipPath id=i><path d="${v}"/></clipPath></defs>
+<g clip-path="url(#i)"><image href="${src}" x=0 y=0 width=960 height=1340 /></g>
+<path d="${v}" fill=none stroke="#fff" stroke-width=5 />
+<g transform="translate(345.5 46) scale(.82)"><rect width=328 height=54 rx=27 fill="#131217" stroke="#fff" stroke-width=2.5 /><image href="../../../plantilla/moneda.png" x=10 y=8 width=38 height=38 /><text x=60 y=36.5 font-size=27 letter-spacing=1 fill="#fff">INSERT COIN MX</text></g></svg>`;return Promise.all([...document.images].map(i=>i.decode()))};
+</script>

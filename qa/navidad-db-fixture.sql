@@ -21,3 +21,4 @@ insert into public.player_profiles values
  ('00000000-0000-0000-0000-000000000003','qa_guest',true);
 insert into public.player_snapshots(user_id,game_format,state,revision)
 select id,2,jsonb_build_object('app','insertcoinmx-album','format',2,'data',jsonb_build_object('have','{}'::jsonb,'rate','{}'::jsonb,'ini','QAA','pk','[]'::jsonb,'welcomeLeft',3,'extra',0,'test',0)),1 from auth.users;
+create table if not exists private_sync.album_blocks(block integer not null,design text primary key,legacy text not null); -- la usa bonus_progress

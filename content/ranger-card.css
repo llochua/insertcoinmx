@@ -1,0 +1,54 @@
+/* Hoodie Ranger · plantilla ranger-v1 */
+.icmx-ranger{position:relative;display:block;width:100%;aspect-ratio:960/1340;margin:0;border-radius:5%/3.582%;overflow:hidden;contain:content}
+.icmx-ranger>img,.icmx-ranger>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.icmx-ranger>svg{pointer-events:none}
+/* Movimiento y brillo: solo transform y opacity, sin mezclas ni filtros */
+.icmx-ranger-viva{--rx:0deg;--ry:0deg;--mx:50%;--my:30%;--on:0;transform:perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition:transform .18s ease-out;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.icmx-ranger>i{position:absolute;pointer-events:none}
+.icmx-ranger-luz{inset:-50%;background:radial-gradient(circle at 50% 50%,#ffffff70 0,#ffffff00 34%);opacity:calc(var(--on)*.9);
+  transform:translate(calc((var(--mx) - 50%)*.5),calc((var(--my) - 50%)*.5));transition:opacity .25s}
+.icmx-ranger-barrido{top:-20%;bottom:-20%;left:0;width:34%;background:linear-gradient(90deg,#fff0,#ffffff4d,#fff0);
+  transform:translateX(-140%) rotate(18deg);animation:icmx-ranger-barrido 7s cubic-bezier(.45,0,.2,1) infinite;will-change:transform}
+@keyframes icmx-ranger-barrido{0%{transform:translateX(-140%) rotate(18deg)}55%,100%{transform:translateX(330%) rotate(18deg)}}
+@media (prefers-reduced-motion:reduce){.icmx-ranger-viva{transform:none}.icmx-ranger-barrido{display:none}}
+/* Holo: lámina iridiscente DEBAJO del arte; solo asoma en el marco. Se desliza con transform, sin repintar. */
+.icmx-ranger>.icmx-ranger-lamina{z-index:-1;top:0;bottom:0;left:0;width:300%;background:url(../cartas/colecciones/hoodie-ranger/recursos/rombos.svg) 0 0/2.5cqw auto,
+  linear-gradient(100deg,#ffc4e4,#fff0b8 12.5%,#c2f7da 25%,#bfe6ff 37.5%,#ffc4e4 50%,#fff0b8 62.5%,#c2f7da 75%,#bfe6ff 87.5%,#ffc4e4)}
+.icmx-ranger[data-variant="e"]{isolation:isolate;container-type:inline-size}
+.icmx-ranger-viva>.icmx-ranger-lamina{animation:icmx-ranger-lamina 14s linear infinite;will-change:transform}
+@keyframes icmx-ranger-lamina{to{transform:translateX(-50%)}}
+.icmx-ranger-viva[data-variant="e"]>.icmx-ranger-barrido{width:46%;background:linear-gradient(90deg,#fff0,#ff9be03d 22%,#fff0a03d 40%,#9dffcf3d 58%,#8fd8ff3d 78%,#fff0)}
+@media (prefers-reduced-motion:reduce){.icmx-ranger-viva>.icmx-ranger-lamina{animation:none}}
+/* Dorada: misma lámina, en metal. El periodo (147.72cqw = 150cqw × sen 100°) cierra el ciclo sin salto. */
+.icmx-ranger[data-variant="r"]{isolation:isolate;container-type:inline-size}
+.icmx-ranger[data-variant="r"]>.icmx-ranger-lamina{background:url(../cartas/colecciones/hoodie-ranger/recursos/rombos-dorada.svg) 0 0/2.5cqw auto,
+  repeating-linear-gradient(100deg,#d9a02c 0,#f3cd62 16cqw,#fff3bd 27cqw,#eebf4b 36cqw,#c98d1f 56cqw,#e9b740 76cqw,#ffe894 92cqw,#fffbe3 98cqw,#f0c452 107cqw,#cf9526 128cqw,#d9a02c 147.72cqw)}
+.icmx-ranger-viva[data-variant="r"]>.icmx-ranger-barrido{width:24%;background:linear-gradient(90deg,#fff6d600,#fff6d624 35%,#fffbe84d 50%,#fff6d624 65%,#fff6d600)}
+/* Arte Especial: filo delgado de metal en el color de cada hoodie. */
+.icmx-ranger[data-variant="f"]{--a:#b9bec9;--c:#fff;--o:#3a3b44;isolation:isolate;container-type:inline-size}
+.icmx-ranger[data-variant="f"][data-card-id="rangeramarilla"]{--a:#f9b90a;--c:#fff3b8;--o:#c47a00}
+.icmx-ranger[data-variant="f"][data-card-id="rangerazul"]{--a:#2f63e0;--c:#cfe0ff;--o:#0a2a86}
+.icmx-ranger[data-variant="f"][data-card-id="rangerroja"]{--a:#e0222c;--c:#ffd0cb;--o:#8d0a11}
+.icmx-ranger[data-variant="f"][data-card-id="rangerrosa"]{--a:#f0428a;--c:#ffd9e8;--o:#a81c56}
+.icmx-ranger[data-variant="f"][data-card-id="rangerverde"]{--a:#178a50;--c:#cdf5dc;--o:#063d22}
+.icmx-ranger[data-variant="f"]>.icmx-ranger-lamina{background:repeating-linear-gradient(100deg,var(--o) 0,var(--a) 18cqw,var(--c) 30cqw,var(--a) 42cqw,var(--o) 74cqw,var(--a) 96cqw,var(--c) 106cqw,var(--a) 118cqw,var(--o) 147.72cqw)}
+.icmx-ranger-viva[data-variant="f"]>.icmx-ranger-barrido{width:24%;background:linear-gradient(90deg,#fff0,#ffffff1f 35%,#ffffff42 50%,#ffffff1f 65%,#fff0)}
+/* Legendary: el filo junta el metal de las seis hoodies. */
+.icmx-ranger[data-variant="l"]{isolation:isolate;container-type:inline-size}
+.icmx-ranger[data-variant="l"]>.icmx-ranger-lamina{background:url(../cartas/colecciones/hoodie-ranger/recursos/rombos-legendary.svg) 0 0/2.5cqw auto,
+  repeating-linear-gradient(100deg,#f9b90a 0,#fff3b8 10cqw,#f9b90a 18cqw,#2f63e0 30cqw,#cfe0ff 37cqw,#2f63e0 45cqw,#b9bec9 56cqw,#fff 62cqw,#b9bec9 69cqw,#e0222c 80cqw,#ffd0cb 87cqw,#e0222c 94cqw,#f0428a 104cqw,#ffd9e8 111cqw,#f0428a 118cqw,#178a50 128cqw,#cdf5dc 134cqw,#178a50 139cqw,#f9b90a 147.72cqw)}
+.icmx-ranger-viva[data-variant="l"]>.icmx-ranger-barrido{width:24%;background:linear-gradient(90deg,#fff0,#ffffff1f 35%,#ffffff42 50%,#ffffff1f 65%,#fff0)}
+/* Puntos de lámina, como «.fx.r-full .foil» (index.html): cuadrícula fija de 13×17 px que se enciende donde pasa la luz.
+   Una sola retícula y pegada al pixel: con dos, o moviendo la capa, los puntos se desacomodan y parecen nieve. */
+@property --mx{syntax:'<percentage>';inherits:true;initial-value:50%}
+@property --my{syntax:'<percentage>';inherits:true;initial-value:50%}
+.icmx-ranger>.icmx-ranger-puntos{inset:0;clip-path:inset(1.7% 2.3% round 3.6%/2.6%);opacity:.75;
+  background:radial-gradient(circle,#fff 0 .8px,transparent 1.4px) 0 0/13px 17px;
+  -webkit-mask:radial-gradient(circle at var(--mx) var(--my),#000 0,transparent 38%);mask:radial-gradient(circle at var(--mx) var(--my),#000 0,transparent 38%);
+  animation:icmx-ranger-luz-puntos 5s ease-in-out infinite alternate}
+@keyframes icmx-ranger-luz-puntos{0%{--mx:15%;--my:20%}50%{--mx:80%;--my:45%}100%{--mx:35%;--my:85%}}
+.icmx-ranger-viva[style*="--on"]>.icmx-ranger-puntos{animation:none}
+/* Legendary: la misma cuadrícula completa, tenue y siempre visible. */
+.icmx-ranger>.icmx-ranger-puntos-fijos{opacity:.2;-webkit-mask:none;mask:none;animation:none}
+@media (prefers-reduced-motion:reduce){.icmx-ranger>.icmx-ranger-puntos{animation:none}}

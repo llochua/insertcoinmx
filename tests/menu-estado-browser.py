@@ -22,7 +22,7 @@ FIT="()=>[...document.querySelectorAll('.has-state .lab')].every(l=>l.scrollWidt
 with sync_playwright() as p:
  b=p.chromium.launch(args=['--no-sandbox'])
  for w,h in((390,844),(844,390),(320,640),(891,1093)):
-  state['cat']=cat();c=b.new_context(viewport=dict(width=w,height=h),service_workers='block',reduced_motion='reduce');c.route('**/*',route);g=c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(str(e)))
+  state['cat']=cat();c=b.new_context(viewport=dict(width=w,height=h),service_workers='block',reduced_motion='reduce');c.route('**/*',route);g=c.new_page();g.clock.install(time='2026-12-15T12:00:00-06:00');errs=[];g.on('pageerror',lambda e:errs.append(str(e)))
   g.goto(O+'/index.html?preview=tienda&carta=hyrule_f',wait_until='load');g.wait_for_function("typeof icmxBonusReveal==='function'&&cur==='pack'&&ngCollection",timeout=30000);g.evaluate(MOCK)
   tile=lambda m:g.locator(f'#mFan>[data-mode={m}] .lab span');tab=lambda m:g.locator(f'#mTabs>[data-mode={m}]')
   expect(tile('pack')).to_contain_text('2 sobres listos');expect(tile('event')).to_contain_text('1 sobre listo');expect(tile('album')).to_contain_text('3 cartas nuevas')
