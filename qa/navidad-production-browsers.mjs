@@ -260,13 +260,15 @@ async function run(){
   }
   for(const path of ['c2/F_navidadgamer.webp','cs2/F_navidadgamer.webp','fa/navidadgamer.webp','audio/8-bit-christmas-swing.mp3','qa/design-system/legendary/navidadgamer.webp'])assert.ok((await A.page.request.get(origin+'/'+path)).ok(),path);
   // Verify complete seasonal pool, artwork and release isolation before opening anything.
-  const manifest=await A.page.evaluate(()=>({
-   designs:NG_DESIGNS.length,keys:Object.keys(NG_CARDS),regular:Object.values(NG_CARDS).filter(c=>c.v!=='l').length,
-   legendary:Object.values(NG_CARDS).filter(c=>c.v==='l').map(c=>c.k),
-   assets:Object.values(NG_CARDS).flatMap(c=>c.original==='navidadgamer'&&c.v!=='l'?[ngImage(c),'cs2/'+(c.v==='f'?'F_navidadgamer':c.v==='b'?'navidadgamer':'navidadgamer_'+c.v)+'.webp']:[ngArt(c)]),
+  const manifest=await A.page.evaluate(()=>{const NAV=Object.fromEntries(Object.entries(NG_CARDS).filter(([,c])=>!c.season)),RAN=Object.values(NG_CARDS).filter(c=>c.season==='hoodieranger');return ({
+   ranger:{designs:NG_DESIGNS.filter(d=>d.season==='hoodieranger').length,cards:RAN.length,assets:RAN.flatMap(c=>[ngImage(c),ngArt(c),'cm/'+c.k+'.webp'])},designs:NG_DESIGNS.filter(d=>!d.season).length,keys:Object.keys(NAV),regular:Object.values(NAV).filter(c=>c.v!=='l').length,
+   legendary:Object.values(NAV).filter(c=>c.v==='l').map(c=>c.k),
+   assets:Object.values(NAV).flatMap(c=>c.original==='navidadgamer'&&c.v!=='l'?[ngImage(c),'cs2/'+(c.v==='f'?'F_navidadgamer':c.v==='b'?'navidadgamer':'navidadgamer_'+c.v)+'.webp']:[ngArt(c)]),
    original:player1.levels.reduce((n,l)=>n+l.designs.length,0),
    music:MUSIC_FILES.event
-  }));
+  })});
+  assert.deepEqual([manifest.ranger.designs,manifest.ranger.cards],[7,25]);
+  for(const path of manifest.ranger.assets)assert.ok((await A.page.request.get(origin+'/'+path)).ok(),path);
   assert.equal(manifest.designs,6);
   assert.equal(manifest.keys.length,25);
   assert.equal(manifest.regular,24);
@@ -443,7 +445,7 @@ async function run(){
   assert.equal(closed.status,'inactive');
   await B.page.evaluate(r=>{ngAccept(r);go('album')},closed);
   assert.equal(await B.page.evaluate(()=>ngTotal()),3);
-  assert.equal(await B.page.evaluate(()=>ngSeasonActive()),false);
+  assert.equal(await B.page.evaluate(()=>ngSeasonActive('navidad')),false);
   assert.equal(await B.page.locator('#grid [data-d="navidadgamer"]').count(),1);
   assert.ok([A,B,C].every(d=>!d.exceptions.length),JSON.stringify([A,B,C].flatMap(d=>d.exceptions)));
   console.log('PASS: cuenta A/B, cuenta C aislada, reintento idempotente, cuotas independientes, Legendary, persistencia tras cierre.');

@@ -455,33 +455,36 @@ export async function startCloudSync({readLocal,restoreLocal,onStatus,verifiedGu
   if(accountUid!==user.id)return {status:'pending'};
   return {status:'ready',userId:user.id};
  }
- async function navidadState(prepare=false){
+ // La temporada «navidad» conserva sus funciones; las siguientes comparten las genéricas (icmx_season_*).
+ const seasonKey=(season,uid,action)=>season==='navidad'?'icmx-navidad-request-v1:'+uid+':'+action:'icmx-season-request-v1:'+season+':'+uid+':'+action;
+ async function navidadState(prepare=false,season='navidad'){
   if(stopped)return null;
   if(!accountUid&&prepare){const gate=await readyForMutation();if(gate)return null;}
   if(!accountUid)return null;
   const uid=accountUid;
   try{const {data:identity,error:authError}=await client.auth.getUser();
    if(authError||identity?.user?.id!==uid||accountUid!==uid)return null;
-   const {data,error}=await client.rpc('icmx_navidad_state');
+   const {data,error}=season==='navidad'?await client.rpc('icmx_navidad_state'):await client.rpc('icmx_season_state',{p_season:season});
    if(error||accountUid!==uid||!data?.have||!Number.isSafeInteger(Number(data.revision)))return null;
-   return {uid,state:data};
+   return {uid,season,state:data};
   }catch(_){return null}
  }
- async function navidadAction(action,revision){
+ async function navidadAction(action,revision,season='navidad'){
   if(!['open','trade'].includes(action)||issuing)return {status:'busy'};
   const gate=await readyForMutation();if(gate)return {status:gate};
   if(issuing||!accountUid)return {status:'busy'};
-  const uid=accountUid,key='icmx-navidad-request-v1:'+uid+':'+action;issuing=true;
+  const uid=accountUid,key=seasonKey(season,uid,action);issuing=true;
   try{
    const {data:identity,error:authError}=await client.auth.getUser();
    if(authError||identity?.user?.id!==uid||accountUid!==uid)return {status:'auth_required'};
    let id=localStorage.getItem(key);if(!id){id=crypto.randomUUID();localStorage.setItem(key,id);if(localStorage.getItem(key)!==id)throw Error('request storage')}
-   const {data,error}=await client.rpc('icmx_navidad_action',{p_request_id:id,p_expected_revision:revision,p_action:action});
+   const params={p_request_id:id,p_expected_revision:revision,p_action:action};
+   const {data,error}=season==='navidad'?await client.rpc('icmx_navidad_action',params):await client.rpc('icmx_season_action',{p_season:season,...params});
    if(error||!data?.state||accountUid!==uid)return {status:'pending'};
    const {data:after,error:afterError}=await client.auth.getUser();
    if(afterError||after?.user?.id!==uid||accountUid!==uid)return {status:'pending'};
    if(['issued','exchanged','duplicate','conflict','no_packs','inactive','not_enough_duplicates','extra_limit'].includes(data.status))localStorage.removeItem(key);
-   return {...data,uid};
+   return {...data,uid,season};
   }catch(_){return {status:'pending'}}
   finally{issuing=false;if(rerun&&!stopped){rerun=false;setTimeout(check,80)}}
  }
@@ -751,7 +754,7 @@ export async function startCloudSync({readLocal,restoreLocal,onStatus,verifiedGu
  // Carta de descuento vigente (solo lectura). null: no tiene; undefined: no se pudo consultar. Un fallo no afecta la colección.
  async function myBonus(){try{const {data,error}=await client.rpc('icmx_my_bonus');return error?undefined:data||null}catch{return undefined}}
  async function myFree(){try{const {data,error}=await client.rpc('icmx_my_free');return error?undefined:data||null}catch{return undefined}}
- return {myBonus,myFree,changed,check,enrollGuestIdentity,issuePack,exchangeDuplicates,navidadState,navidadAction,navidadIdentity:()=>accountUid,navidadPending:action=>!!(accountUid&&localStorage.getItem('icmx-navidad-request-v1:'+accountUid+':'+action)),isAccount:()=>Boolean(accountUid),canImport:()=>importAvailable,importGuest,getConflict,useCloud,listConflictArchives,requiresServer:()=>Boolean(verifiedGuests||sessionActive||accountUid||localStorage.getItem(ACCOUNT_BINDING)||hasStoredSession()),stop(){
+ return {myBonus,myFree,changed,check,enrollGuestIdentity,issuePack,exchangeDuplicates,navidadState,navidadAction,navidadIdentity:()=>accountUid,navidadPending:(action,season='navidad')=>!!(accountUid&&localStorage.getItem(seasonKey(season,accountUid,action))),isAccount:()=>Boolean(accountUid),canImport:()=>importAvailable,importGuest,getConflict,useCloud,listConflictArchives,requiresServer:()=>Boolean(verifiedGuests||sessionActive||accountUid||localStorage.getItem(ACCOUNT_BINDING)||hasStoredSession()),stop(){
   stopped=true;clearTimeout(debounce);clearInterval(interval);
   listener?.subscription?.unsubscribe();
   window.removeEventListener('focus',onFocus);

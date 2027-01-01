@@ -24,8 +24,8 @@ const css=document.createElement('style');css.textContent=`
 @container (max-height:350px){#home .mc.has-state .lab{padding-top:16px}#home .mc .lab .me-line{font-size:12px;margin-top:3px}#home .mc .lab .me-line em{display:none}}
 `;document.head.append(css);
 const seenKey=()=>'icmx-album-visto-'+(cloudSync?.navidadIdentity?.()||'local');
-const waiting=()=>!!cloudSync?.navidadIdentity?.()&&!ngRemote;
-const owned=()=>[...Object.entries(S.have),...Object.entries(ngRead().have).filter(([k])=>NG_CARDS[k]&&!(k.startsWith('ngnavidadgamer_')&&S.have[k.slice(2)]))].filter(([,n])=>n>0).map(([k])=>k);
+const waiting=()=>!!cloudSync?.navidadIdentity?.()&&(!ngRemote||!ngPastReady());
+const owned=()=>[...Object.entries(S.have),...Object.entries(ngHave()).filter(([k])=>NG_CARDS[k]&&!(k.startsWith('ngnavidadgamer_')&&S.have[k.slice(2)]))].filter(([,n])=>n>0).map(([k])=>k);
 const markSeen=()=>{if(!waiting())try{localStorage.setItem(seenKey(),JSON.stringify(owned()))}catch{}};
 let newsKey='',newsCount=0;
 function news(){
@@ -33,6 +33,8 @@ function news(){
  try{const raw=localStorage.getItem(seenKey());if(!raw){markSeen();return newsCount=0}const old=new Set(JSON.parse(raw));return newsCount=now.filter(k=>!old.has(k)).length}catch{return newsCount=0}
 }
 // Iconos de línea con la regla del sitio (docs/design-system/ICONOGRAFIA.md): 24 px, trazo 2, sin relleno. De Lucide (licencia ISC), sin modificar.
+const RAYO='<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>'; // evento de Hoodie Ranger
+const icon=id=>id==='event'&&ngKey()!=='navidad'?RAYO:ICON[id];
 const ICON={'pack': '<path d="M7 2h10"/><path d="M5 6h14"/><rect width="18" height="12" x="3" y="10" rx="2"/>', 'tienda': '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>', 'event': '<path d="m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7H17Z"/><path d="M12 22v-3"/>', 'album': '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>', 'torneo': '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/>', 'tier': '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>', 'scores': '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>'};
 // Qué había la última vez que entraste a cada sección: c identifica la entrega (ciclo de sobres o carta de descuento) y x los sobres extra.
 const visitKey=()=>'icmx-menu-visto-'+(cloudSync?.navidadIdentity?.()||'local');
@@ -49,8 +51,8 @@ function packs(event){
  const full=event&&window.icmxEventComplete;
  if(full&&full.done())return {n:0,html:'Evento completado<em>'+full.name+' · '+full.total()+' de '+full.total()+'</em>',say:''};
  const s=packSelectorState(event);if(s.loading||s.unlimited)return null;
- const n=s.ready?Math.max(s.pending?1:0,s.count):0,note=event?(full?.count()?full.count()+' de '+full.total():'Navidad Gamer')+' · hasta el 31 dic':'Colección original';
- return {n,html:(n?some(n,'sobre listo','sobres listos'):'Sobre en '+s.timer)+'<em>'+note+'</em>',say:n+(n===1?' sobre listo':' sobres listos')};
+ const n=s.ready?Math.max(s.pending?1:0,s.count):0,note=event?(full?.count()?full.count()+' de '+full.total():ngSeason().name)+' · '+ngSeason().until.replace('Hasta','hasta'):'Colección original';
+ return {n,html:(n?some(n,'sobre listo','sobres listos'):(event&&ngCloses()?'Nuevo evento en ':'Sobre en ')+s.timer)+'<em>'+note+'</em>',say:n+(n===1?' sobre listo':' sobres listos')};
 }
 function state(id){
  if(id==='pack')return packs(false);
@@ -59,7 +61,9 @@ function state(id){
  const n=news();return n?{n,html:some(n,'carta nueva','cartas nuevas')+'<em>'+albumUniqueTotal()+' en tu colección</em>',say:n+(n===1?' carta nueva':' cartas nuevas')}:null;
 }
 function draw(){
- for(const tab of $('mTabs').children)if(!tab.querySelector('.me-w')&&ICON[tab.dataset.mode])tab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[tab.dataset.mode]+'</svg><span class="me-w">'+tab.textContent+'</span>';
+ for(const tab of $('mTabs').children)if(!tab.querySelector('.me-w')&&ICON[tab.dataset.mode])tab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icon(tab.dataset.mode)+'</svg><span class="me-w">'+tab.textContent+'</span>';
+ // Cambio de evento con el menú abierto: el icono también cambia.
+ const ev=$('mTabs').querySelector('[data-mode=event]');if(ev&&ev.dataset.season!==ngKey()){ev.dataset.season=ngKey();ev.querySelector('svg').innerHTML=icon('event')}
  for(const m of MODES()){
   if(!['pack','event','album','tienda'].includes(m.id))continue;
   const st=state(m.id),tile=document.querySelector('#mFan>[data-mode='+m.id+']'),tab=document.querySelector('#mTabs>[data-mode='+m.id+']'),line=tile?.querySelector('.lab span');

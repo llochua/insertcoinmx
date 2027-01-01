@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset=utf-8><style>@font-face{font-family:AV;src:url(../../../../../f/AvenirNextLTPro-Bold.otf);font-weight:700}*{margin:0}body{width:960px;height:1340px;background:transparent}svg{display:block}text{font-family:AV;font-weight:700}</style><div id=x></div>
+<script>
+// Cartas ilustradas (Holo): solo arte, línea y logo. El marco queda transparente: su material va debajo, en CSS.
+const q=new URLSearchParams(location.search),v='M54 24H906Q936 24 936 54V452L894 500 936 548V1124L530 1172 480 1115 430 1172 24 1124V548L66 500 24 452V54Q24 24 54 24Z';
+document.getElementById('x').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width=960 height=1340 viewBox="0 0 960 1340"><defs><clipPath id=i><path d="${v}"/></clipPath></defs>
+<image href="../../fuente/${q.get('id')}_${q.get('v')}.png" x=24 y=${24-(+q.get('dy')||0)} width=912 height=1368 preserveAspectRatio="xMidYMin slice" clip-path="url(#i)"/>
+<path d="${v}" fill=none stroke="#fff" stroke-width=9 stroke-linejoin=miter />
+<path d="M480 1115 530 1172 480 1229 430 1172Z" fill="${q.get('tela')}" stroke="#fff" stroke-width=9 stroke-linejoin=miter />
+<rect x=584 y=48 width=328 height=54 rx=27 fill="#131217" stroke="#fff" stroke-width="${q.get('aro')||0}"/><image href="../../../plantilla/moneda.png" x=594 y=56 width=38 height=38 /><text x=644 y=84.5 font-size=27 letter-spacing=1 fill="#fff">INSERT COIN MX</text></svg>`;
+</script>
